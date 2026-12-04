@@ -23,9 +23,10 @@
         ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
         : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
       const link = p.link ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">열기</a>` : "";
+      const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
       return `<li class="prod ${low ? "is-low" : ""}">
-        <span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
-          <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span>
+        <span style="display:flex;align-items:center">${thumb}<span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
+          <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span></span>
         <span class="prod-actions">${qtyCell}
           <button class="btn small" data-edit="${p.id}">수정</button>
           <button class="btn small" data-del="${p.id}">삭제</button></span>

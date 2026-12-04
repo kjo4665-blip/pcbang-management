@@ -17,6 +17,10 @@
     const prod = new Map(T.products.map((p) => [p.id, p]));
     const link = {};
     for (const l of T.purchase_links) if (l.url && !link[l.id]) link[l.id] = l;
+    const photo = {};
+    for (const ph of T.order_product_photos || []) {
+      if (ph.url && /^https?:\/\//.test(ph.url) && ph.url.length < 1000) photo[ph.item_id] = ph.url;
+    }
     const stockRows = [];
     for (const s of T.stock) {
       const p = prod.get(s.id);
@@ -29,10 +33,25 @@
         user_id: uid, source_id: s.id, name, cat: category,
         qty: s.qty ?? 0, min_qty: s.minimum ?? 0, target_qty: s.target ?? 0,
         unit: s.unit || "개", vendor: l ? l.provider || "" : "", link: l ? l.url : "",
+        photo_url: photo[s.id] || "",
       });
     }
     await Store.upsert("products", stockRows, "user_id,source_id");
     msg(`품목 ${stockRows.length}개 완료. 출퇴근 기록 옮기는 중...`);
+
+    // 1-b) 입고 기록 (품목 DB id로 연결)
+    const pmap = new Map((await Store.list("products")).map((p) => [p.source_id, p.id]));
+    const orderRows = [];
+    for (const o of T.orders || []) {
+      const pid = pmap.get(o.item_id);
+      if (!pid) continue;
+      orderRows.push({
+        user_id: uid, source_id: o.id, product_id: pid, amount: o.amount || 0, unit: o.unit || "",
+        supplier: o.supplier || "", actor: o.actor || "", note: o.note || "",
+        received: !!o.received, cancelled: !!o.cancelled,
+      });
+    }
+    await Store.upsert("orders", orderRows, "user_id,source_id");
 
     // 2) 출퇴근 (직원 이름은 employees에서 찾음)
     const empName = new Map(T.employees.map((e) => [e.id, e.name]));
@@ -43,7 +62,7 @@
       if (a.clock_out) att.push({ user_id: uid, source_id: a.id + "-out", worker, type: "out", at: a.clock_out });
     }
     await Store.upsert("attendance", att, "user_id,source_id");
-    msg(`품목 ${stockRows.length}개, 출퇴근 ${att.length}건 완료. 고장 기록 옮기는 중...`);
+    msg(`품목 ${stockRows.length}개, 입고 ${orderRows.length}건 완료. 출퇴근 옮기는 중...`);
 
     // 3) 고장 중인 PC (고친 것은 이미 지워진 것으로 보고 제외)
     const rep = T.pc_issues
