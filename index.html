@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=18" />
+  <link rel="stylesheet" href="css/style.css?v=19" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -27,6 +27,30 @@
     </div>
   </section>
 
+  <div id="toasts" class="toasts"></div>
+  <div id="al-panel" class="al-panel" hidden>
+    <div class="card-head"><h3>🔔 알림 설정</h3><button id="al-close" class="btn small">닫기</button></div>
+    <label class="fld"><span>확인 주기 (이 기기에만 적용)</span>
+      <select id="al-interval"></select></label>
+    <div id="al-custom-wrap" class="row" hidden>
+      <input id="al-custom" type="number" min="1" placeholder="숫자" style="max-width:110px" />
+      <select id="al-unit" class="narrow"><option value="m">분</option><option value="h">시간</option></select>
+      <button id="al-custom-ok" class="btn small">적용</button>
+    </div>
+    <div class="al-list">
+      <label><input type="checkbox" id="al-t-handover" style="flex:0" /> 인수인계 기한 지남</label>
+      <label><input type="checkbox" id="al-t-notice" style="flex:0" /> 새 공지</label>
+      <label><input type="checkbox" id="al-t-low" style="flex:0" /> 부족 재고</label>
+      <label><input type="checkbox" id="al-t-missing" style="flex:0" /> 퇴근 기록 없음 (12시간 초과)</label>
+      <label><input type="checkbox" id="al-sound" style="flex:0" /> 소리·진동</label>
+      <label><input type="checkbox" id="al-browser" style="flex:0" /> 폰 상단 알림(브라우저 알림)도 사용</label>
+    </div>
+    <p id="al-perm" class="muted"></p>
+    <div class="row"><button id="al-perm-btn" class="btn small">알림 권한 허용</button><button id="al-test" class="btn small">테스트</button><button id="al-now" class="btn small">지금 확인</button></div>
+    <p id="al-status" class="muted"></p>
+    <p class="muted">접속 중일 때만 울립니다. 앱을 닫았을 때의 푸시 알림은 다음 단계입니다.</p>
+  </div>
+
   <div id="app" hidden>
     <header class="topbar">
       <div class="brand">
@@ -42,6 +66,7 @@
           <button data-set-theme="b" class="theme-btn">B</button>
           <button data-set-theme="c" class="theme-btn">C</button>
         </div>
+        <button id="btn-alerts" class="btn small">🔔 알림</button>
         <button id="btn-goto-import" class="btn small">백업 가져오기</button>
         <button id="btn-logout" class="btn small">로그아웃</button>
       </div>
@@ -333,19 +358,20 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=18"></script>
-  <script src="js/store.js?v=18"></script>
-  <script src="js/app.js?v=18"></script>
-  <script src="js/attendance.js?v=18"></script>
-  <script src="js/catalog.js?v=18"></script>
-  <script src="js/stock.js?v=18"></script>
-  <script src="js/repair.js?v=18"></script>
-  <script src="js/checklist_data.js?v=18"></script>
-  <script src="js/checklist.js?v=18"></script>
-  <script src="js/cost.js?v=18"></script>
-  <script src="js/import.js?v=18"></script>
-  <script src="js/extra.js?v=18"></script>
-  <script src="js/settle.js?v=18"></script>
-  <script src="js/home.js?v=18"></script>
+  <script src="js/config.js?v=19"></script>
+  <script src="js/store.js?v=19"></script>
+  <script src="js/app.js?v=19"></script>
+  <script src="js/attendance.js?v=19"></script>
+  <script src="js/catalog.js?v=19"></script>
+  <script src="js/stock.js?v=19"></script>
+  <script src="js/repair.js?v=19"></script>
+  <script src="js/checklist_data.js?v=19"></script>
+  <script src="js/checklist.js?v=19"></script>
+  <script src="js/cost.js?v=19"></script>
+  <script src="js/import.js?v=19"></script>
+  <script src="js/extra.js?v=19"></script>
+  <script src="js/alerts.js?v=19"></script>
+  <script src="js/settle.js?v=19"></script>
+  <script src="js/home.js?v=19"></script>
 </body>
 </html>

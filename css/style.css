@@ -342,3 +342,11 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .cs-panel .dt tr:focus-within { background: color-mix(in srgb, var(--p) 14%, transparent); }
 .cs-panel .dt-total b { color: var(--p) !important; }
 .cs-panel h3::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--p); margin-right: 8px; }
+
+/* ===== 알림 ===== */
+.toasts { position: fixed; top: 16px; right: 16px; z-index: 50; display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.toast { background: var(--card); color: var(--text); border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 12px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); cursor: pointer; display: flex; flex-direction: column; gap: 4px; animation: tin .25s ease; }
+@keyframes tin { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.al-panel { position: fixed; top: 70px; right: 16px; z-index: 40; width: 360px; max-width: calc(100vw - 32px); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 12px 36px rgba(0,0,0,.3); }
+.al-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.al-list label { display: flex; gap: 8px; align-items: center; }
