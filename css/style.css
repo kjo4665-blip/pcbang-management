@@ -362,3 +362,8 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .pe-preview img { max-height: 160px; max-width: 100%; border-radius: 10px; }
 .od-group { margin-bottom: 22px; }
 @media (max-width: 560px) { .pe-grid { grid-template-columns: 1fr; } }
+
+#view-monthly { --cat: #2e9e5b; }
+.tab[data-tab="monthly"].is-active { border-bottom-color: #2e9e5b; }
+.neg { color: #e0302c; } .pos { color: #2e9e5b; }
+.wt tr.bad td { background: rgba(224,48,44,.07); }

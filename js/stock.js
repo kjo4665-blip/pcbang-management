@@ -47,6 +47,17 @@
 
   const findP = (id) => cache.find((x) => x.id === id);
 
+  // 수량 변경 + 이력 기록 (판매 반영 등 다른 화면에서도 사용)
+  async function changeQty(p, newQty, reason) {
+    newQty = Math.max(0, Number(newQty) || 0);
+    const delta = newQty - Number(p.qty);
+    await Store.update(T, p.id, { qty: newQty });
+    if (delta !== 0) await Store.insert("stock_moves", { product_id: p.id, product_name: p.name, delta, qty_after: newQty, reason });
+    p.qty = newQty;
+    return delta;
+  }
+  window.StockChange = { changeQty, products: () => cache, reload: () => render() };
+
   function ordPanel(p) {
     const mine = orders.filter((o) => o.product_id === p.id && !o.cancelled).slice(0, 20);
     const hist = mine.length
@@ -100,14 +111,14 @@
           product_id: p.id, amount: amt, unit: "", supplier: $("#ord-sup").value.trim(),
           actor: "", note: $("#ord-note").value.trim(), received: true, cancelled: false,
         });
-        await Store.update(T, p.id, { qty: Number(p.qty) + amt });
+        await changeQty(p, Number(p.qty) + amt, "입고");
         setMsg(`'${p.name}' ${amt}개 입고 기록됨`);
       } catch (err) { setMsg("입고 저장 실패: " + err.message); }
       return render();
     }
     try {
-      if (t.dataset.inc) { const p = findP(t.dataset.inc); await Store.update(T, p.id, { qty: Number(p.qty) + 1 }); }
-      if (t.dataset.dec) { const p = findP(t.dataset.dec); await Store.update(T, p.id, { qty: Math.max(0, Number(p.qty) - 1) }); }
+      if (t.dataset.inc) { const p = findP(t.dataset.inc); await changeQty(p, Number(p.qty) + 1, "수동 +1"); }
+      if (t.dataset.dec) { const p = findP(t.dataset.dec); await changeQty(p, Number(p.qty) - 1, "수동 −1"); }
       if (t.dataset.del) {
         const p = findP(t.dataset.del);
         if (confirm(`'${p.name}' 상품을 삭제할까요?`)) await Store.remove(T, p.id);
@@ -183,7 +194,8 @@
         const p = findP(i.dataset.count);
         const after = Math.max(0, Number(i.value) || 0);
         if (p && Number(p.qty) !== after) {
-          await Store.update(T, p.id, { qty: after, audited_at: new Date().toISOString() });
+          await changeQty(p, after, "재고조사");
+          await Store.update(T, p.id, { audited_at: new Date().toISOString() });
           changed++;
         }
       }

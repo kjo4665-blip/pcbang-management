@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=21" />
+  <link rel="stylesheet" href="css/style.css?v=22" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -101,6 +101,7 @@
       <button data-tab="order" class="tab">발주</button>
       <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
       <button data-tab="settle" class="tab">시재 정산</button>
+      <button data-tab="monthly" class="tab">월 정산</button>
       <button data-tab="handover" class="tab">인수인계</button>
       <button data-tab="notice" class="tab">공지</button>
       <button data-tab="checklist" class="tab">체크리스트</button>
@@ -205,6 +206,17 @@
               <input id="prod-link" placeholder="상품 링크 (선택)" />
               <button id="btn-prod-add" class="btn primary">추가</button>
             </div>
+          </details>
+          <details>
+            <summary class="muted">판매 내역 반영 (엑셀·CSV 업로드로 재고 자동 차감)</summary>
+            <p class="muted">카운터 프로그램의 판매 내역(상품명, 수량 열 포함)을 올리면 상품 재고에서 차감합니다. 원가율 탭에 메뉴와 재료를 등록해 두면, 메뉴 판매도 재료별로 차감됩니다.</p>
+            <div class="row"><input id="sl-file" type="file" accept=".xlsx,.xls,.csv" /><button id="btn-sl-apply" class="btn primary" hidden>재고에 반영</button></div>
+            <p id="sl-msg" class="muted"></p><p id="sl-unmatched" class="muted"></p>
+            <div class="table-wrap" id="sl-preview"></div>
+          </details>
+          <details>
+            <summary class="muted">재고 변동 이력 (최근 80건)</summary>
+            <ul id="mv-list" class="list"></ul>
           </details>
           <details>
             <summary class="muted">원본 사이트 백업 파일 가져오기</summary>
@@ -314,6 +326,20 @@
         </div>
       </section>
 
+      <section id="view-monthly" class="view">
+        <div class="card">
+          <div class="card-head"><h2>월 정산</h2><span><input id="mo-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-mo-csv" class="btn small">CSV 저장</button></span></div>
+          <div class="stats">
+            <div class="stat"><span class="muted">정산 건수</span><b id="mo-n">-</b></div>
+            <div class="stat"><span class="muted">오차 합계</span><b id="mo-diff">-</b></div>
+            <div class="stat"><span class="muted">오차 난 정산</span><b id="mo-bad">-</b></div>
+            <div class="stat"><span class="muted">금고 지출 합계</span><b id="mo-vault">-</b></div>
+          </div>
+          <p id="mo-msg" class="muted"></p>
+          <div class="table-wrap"><table id="mo-table" class="wt"></table></div>
+        </div>
+      </section>
+
       <section id="view-handover" class="view">
         <div class="card">
           <div class="card-head">
@@ -390,22 +416,24 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=21"></script>
-  <script src="js/store.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
-  <script src="js/attendance.js?v=21"></script>
-  <script src="js/catalog.js?v=21"></script>
-  <script src="js/stock.js?v=21"></script>
-  <script src="js/repair.js?v=21"></script>
-  <script src="js/checklist_data.js?v=21"></script>
-  <script src="js/checklist.js?v=21"></script>
-  <script src="js/cost.js?v=21"></script>
-  <script src="js/import.js?v=21"></script>
-  <script src="js/extra.js?v=21"></script>
-  <script src="js/alerts.js?v=21"></script>
-  <script src="js/order.js?v=21"></script>
-  <script src="js/settle.js?v=21"></script>
-  <script src="js/home.js?v=21"></script>
+  <script src="js/config.js?v=22"></script>
+  <script src="js/store.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
+  <script src="js/attendance.js?v=22"></script>
+  <script src="js/catalog.js?v=22"></script>
+  <script src="js/stock.js?v=22"></script>
+  <script src="js/repair.js?v=22"></script>
+  <script src="js/checklist_data.js?v=22"></script>
+  <script src="js/checklist.js?v=22"></script>
+  <script src="js/cost.js?v=22"></script>
+  <script src="js/import.js?v=22"></script>
+  <script src="js/extra.js?v=22"></script>
+  <script src="js/alerts.js?v=22"></script>
+  <script src="js/order.js?v=22"></script>
+  <script src="js/sales.js?v=22"></script>
+  <script src="js/monthly.js?v=22"></script>
+  <script src="js/settle.js?v=22"></script>
+  <script src="js/home.js?v=22"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
