@@ -367,3 +367,5 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .tab[data-tab="monthly"].is-active { border-bottom-color: #2e9e5b; }
 .neg { color: #e0302c; } .pos { color: #2e9e5b; }
 .wt tr.bad td { background: rgba(224,48,44,.07); }
+
+#stock-cats { margin-top: 4px; }

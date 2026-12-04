@@ -109,7 +109,7 @@
     const rows = records.slice(-30).reverse();
     $("#attendance-list").innerHTML = rows.length
       ? rows.map((l) => `<li><b>${esc(l.worker)}</b> · ${l.type === "in" ? "출근" : "퇴근"} · ${esc(new Date(l.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }))}
-          <button class="btn small" data-att-del="${l.id}">삭제</button></li>`).join("")
+          <button class="btn small" data-att-edit="${l.id}">시간 수정</button> <button class="btn small" data-att-del="${l.id}">삭제</button></li>`).join("")
       : '<li class="muted">기록이 없습니다.</li>';
   }
 
@@ -283,6 +283,17 @@
   $("#btn-in").addEventListener("click", () => record("in"));
   $("#btn-out").addEventListener("click", () => record("out"));
   $("#attendance-list").addEventListener("click", async (e) => {
+    const eid = e.target.dataset.attEdit;
+    if (eid) {
+      const r = records.find((x) => x.id === eid);
+      const cur = `${ymd(r.at)} ${hm(r.at)}`;
+      const v = prompt(`${r.worker} ${r.type === "in" ? "출근" : "퇴근"} 시간 수정 (예: 2026-12-05 14:30)`, cur);
+      if (!v || v === cur) return;
+      const d = new Date(v.replace(" ", "T"));
+      if (isNaN(d)) return msg("시간 형식이 맞지 않습니다. 예: 2026-12-05 14:30");
+      try { await window.Store.update("attendance", eid, { at: d.toISOString() }); } catch (err) { return msg("수정 실패: " + err.message); }
+      return render();
+    }
     const id = e.target.dataset.attDel;
     if (!id || !confirm("이 기록을 삭제할까요?")) return;
     try { await window.Store.remove("attendance", id); } catch (err) { return msg("삭제 실패: " + err.message); }

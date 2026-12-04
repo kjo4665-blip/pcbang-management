@@ -6,6 +6,7 @@
   let orders = [];
   let openOrd = null;
   let filter = "all";
+  let catFilter = "";
   const isLow = (p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
 
   function setMsg(t) { $("#stock-msg").textContent = t; }
@@ -22,7 +23,10 @@
     const rows = cache
       .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
       .filter((p) => filter !== "low" || isLow(p))
+      .filter((p) => !catFilter || (p.cat || "") === catFilter)
       .sort((a, b) => Number(isLow(b)) - Number(isLow(a)));
+    const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort();
+    $("#stock-cats").innerHTML = cats.length ? [`<button class="chip${catFilter ? "" : " is-active"}" data-cat="">전체 분류</button>`, ...cats.map((c) => `<button class="chip${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`)].join("") : "";
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">상품이 없습니다. "상품 추가"에서 등록하세요.</li>'; return; }
 
@@ -91,6 +95,7 @@
   });
 
   $("#stock-search").addEventListener("input", render);
+  $("#stock-cats").addEventListener("click", (e) => { const c = e.target.dataset.cat; if (c === undefined) return; catFilter = c; render(); });
   $("#stock-filter").addEventListener("click", (e) => {
     const f = e.target.dataset.filter;
     if (!f) return;
