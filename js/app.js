@@ -30,13 +30,32 @@
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
   setTheme(savedTheme || cfg.defaultTheme || "a");
 
-  // ---- 탭 전환 ----
+  // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
+  function showTab(name) {
+    if (!document.querySelector(`.tab[data-tab="${name}"]`)) name = "home";
+    $$(".tab").forEach((x) => x.classList.toggle("is-active", x.dataset.tab === name));
+    $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));
+    const act = document.querySelector(".tab.is-active");
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest", inline: "center" });
+    window.scrollTo(0, 0);
+  }
   $$(".tab").forEach((t) =>
     t.addEventListener("click", () => {
-      $$(".tab").forEach((x) => x.classList.toggle("is-active", x === t));
-      $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + t.dataset.tab));
+      const name = t.dataset.tab;
+      if (location.hash !== "#" + name) history.pushState({ tab: name }, "", "#" + name);
+      showTab(name);
     })
   );
+  window.addEventListener("popstate", () => {
+    // 열려 있는 창이 있으면 먼저 닫고, 없으면 이전 메뉴로
+    const dlg = document.querySelector("dialog[open]");
+    if (dlg) { dlg.close(); history.pushState({ tab: location.hash.slice(1) || "home" }, "", location.hash || "#home"); return; }
+    const al = document.querySelector("#al-panel");
+    if (al && !al.hidden) { al.hidden = true; history.pushState({ tab: location.hash.slice(1) || "home" }, "", location.hash || "#home"); return; }
+    showTab(location.hash.slice(1) || "home");
+  });
+  history.replaceState({ tab: "home" }, "", location.hash || "#home");
+  showTab(location.hash.slice(1) || "home");
 
   // ---- 로그인 ----
   const authMsg = (t) => { $("#auth-msg").textContent = t; };
