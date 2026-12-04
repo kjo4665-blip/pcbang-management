@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=15" />
+  <link rel="stylesheet" href="css/style.css?v=16" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -42,6 +42,7 @@
           <button data-set-theme="b" class="theme-btn">B</button>
           <button data-set-theme="c" class="theme-btn">C</button>
         </div>
+        <button id="btn-goto-import" class="btn small">백업 가져오기</button>
         <button id="btn-logout" class="btn small">로그아웃</button>
       </div>
     </header>
@@ -199,23 +200,43 @@
 
       <section id="view-settle" class="view">
         <div class="card">
-          <h2>시재 정산</h2>
-          <p class="muted">차이 = 카운터 합계 + 키오스크 합계 − 시스템 현금</p>
+          <h2>시재 정산표</h2>
+          <p class="muted">권종별 수량을 입력하면 합계와 오차가 자동 계산됩니다. 카운터 정산 오차 = 카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입 (키오스크·금고는 오차에 합산하지 않음)</p>
           <div class="row">
             <input id="cs-date" type="date" />
-            <input id="cs-shift" placeholder="교대 (오전/오후)" />
-            <input id="cs-actor" placeholder="담당자" />
+            <select id="cs-shift"></select>
+            <select id="cs-actor"></select>
           </div>
-          <div class="row">
-            <input id="cs-system" type="number" placeholder="시스템 현금" />
-            <input id="cs-counter" type="number" placeholder="카운터 합계" />
-            <input id="cs-kiosk" type="number" placeholder="키오스크 합계" />
-            <input id="cs-vault" type="number" placeholder="금고 합계" />
+          <div class="row"><input id="cs-system" type="number" inputmode="numeric" placeholder="월드클래스 전산 시재 (원)" /></div>
+          <h3>카운터 정산 <span class="muted" id="cs-counter-sum"></span></h3>
+          <div class="chips" id="cs-mode"><button class="chip is-active" data-v="counts">권종별 수량으로 계산</button><button class="chip" data-v="direct">현재 시재 직접 입력</button></div>
+          <div id="cs-counts-box" class="dn-grid"></div>
+          <div id="cs-direct-box" hidden><input id="cs-counter-direct" type="number" inputmode="numeric" placeholder="카운터에서 확인한 현금 합계" /></div>
+          <h3>키오스크 정산 <span class="muted" id="cs-kiosk-sum"></span></h3>
+          <div id="cs-kiosk-box" class="dn-grid"></div>
+          <div class="grid3">
+            <div><h3>카운터 현금 지출</h3><div class="row"><input id="xl-expenses" placeholder="내역" /><input id="xa-expenses" type="number" placeholder="금액" /><button class="btn small" data-xadd="expenses">추가</button></div><ul id="x-expenses" class="list"></ul></div>
+            <div><h3>카운터 현금 수입</h3><div class="row"><input id="xl-income" placeholder="내역" /><input id="xa-income" type="number" placeholder="금액" /><button class="btn small" data-xadd="income">추가</button></div><ul id="x-income" class="list"></ul></div>
+            <div><h3>금고 지출 내역</h3><div class="row"><input id="xl-vault" placeholder="내역" /><input id="xa-vault" type="number" placeholder="금액" /><button class="btn small" data-xadd="vault">추가</button></div><ul id="x-vault" class="list"></ul></div>
           </div>
-          <div class="row"><input id="cs-note" placeholder="메모" /><button id="btn-cs-add" class="btn primary">정산 저장</button></div>
-          <p id="cs-preview" class="muted"></p>
+          <textarea id="cs-note" rows="2" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea>
+        </div>
+        <div class="card result">
+          <h3>정산 결과</h3>
+          <table class="rt">
+            <tr><td>카운터 현금</td><td id="r-counter"></td></tr>
+            <tr><td>전산 시재</td><td id="r-system"></td></tr>
+            <tr><td>현금 지출 (+)</td><td id="r-exp"></td></tr>
+            <tr><td>현금 수입 (−)</td><td id="r-inc"></td></tr>
+            <tr class="big"><td>카운터 정산 오차</td><td id="r-diff"></td></tr>
+            <tr class="muted"><td>키오스크 (참고)</td><td id="r-kiosk"></td></tr>
+            <tr class="muted"><td>금고 지출 (참고)</td><td id="r-vault"></td></tr>
+          </table>
+          <button id="btn-cs-add" class="btn primary big">정산 저장</button>
           <p id="cs-msg" class="muted"></p>
-          <h3>기록</h3>
+        </div>
+        <div class="card">
+          <h3>교대별 정산 기록</h3>
           <ul id="settle-list" class="list"></ul>
         </div>
       </section>
@@ -296,18 +317,19 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=15"></script>
-  <script src="js/store.js?v=15"></script>
-  <script src="js/app.js?v=15"></script>
-  <script src="js/attendance.js?v=15"></script>
-  <script src="js/catalog.js?v=15"></script>
-  <script src="js/stock.js?v=15"></script>
-  <script src="js/repair.js?v=15"></script>
-  <script src="js/checklist_data.js?v=15"></script>
-  <script src="js/checklist.js?v=15"></script>
-  <script src="js/cost.js?v=15"></script>
-  <script src="js/import.js?v=15"></script>
-  <script src="js/extra.js?v=15"></script>
-  <script src="js/home.js?v=15"></script>
+  <script src="js/config.js?v=16"></script>
+  <script src="js/store.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
+  <script src="js/attendance.js?v=16"></script>
+  <script src="js/catalog.js?v=16"></script>
+  <script src="js/stock.js?v=16"></script>
+  <script src="js/repair.js?v=16"></script>
+  <script src="js/checklist_data.js?v=16"></script>
+  <script src="js/checklist.js?v=16"></script>
+  <script src="js/cost.js?v=16"></script>
+  <script src="js/import.js?v=16"></script>
+  <script src="js/extra.js?v=16"></script>
+  <script src="js/settle.js?v=16"></script>
+  <script src="js/home.js?v=16"></script>
 </body>
 </html>

@@ -101,7 +101,7 @@
       return {
         user_id: uid, source_id: c.id, date: c.date, shift: c.shift || "", actor: c.actor || "",
         system_cash: p.systemCash || 0, counter_total: c.counter_total || 0, kiosk_total: c.kiosk_total || 0,
-        difference: c.difference || 0, vault_total: c.vault_total || 0, note: p.note || "", voided: !!c.voided_at,
+        difference: c.difference || 0, vault_total: c.vault_total || 0, note: p.note || "", voided: !!c.voided_at, payload: p,
       };
     });
     await Store.upsert("cash_settlements", cash, "user_id,source_id");

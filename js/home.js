@@ -43,37 +43,6 @@
     }
   }
 
-  // ---- 시재 정산 입력 ----
-  function updatePreview() {
-    const diff = (Number($("#cs-counter").value) || 0) + (Number($("#cs-kiosk").value) || 0) - (Number($("#cs-system").value) || 0);
-    const el = $("#cs-preview");
-    const hasInput = ["#cs-system", "#cs-counter", "#cs-kiosk"].some((s) => $(s).value !== "");
-    el.textContent = hasInput ? `예상 차이: ${won(diff)} (계수 + 키오스크 − 시스템 현금)` : "";
-    el.className = diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
-  }
-  ["#cs-system", "#cs-counter", "#cs-kiosk"].forEach((s) => $(s).addEventListener("input", updatePreview));
-  $("#cs-date").value = new Date().toISOString().slice(0, 10);
-  $("#btn-cs-add").addEventListener("click", async () => {
-    const date = $("#cs-date").value;
-    if (!date) return ($("#cs-msg").textContent = "날짜를 입력해 주세요.");
-    const system = Number($("#cs-system").value) || 0;
-    const counter = Number($("#cs-counter").value) || 0;
-    const kiosk = Number($("#cs-kiosk").value) || 0;
-    const vault = Number($("#cs-vault").value) || 0;
-    const diff = counter + kiosk - system;
-    try {
-      await Store.insert("cash_settlements", {
-        date, shift: $("#cs-shift").value.trim(), actor: $("#cs-actor").value.trim(),
-        system_cash: system, counter_total: counter, kiosk_total: kiosk, difference: diff,
-        vault_total: vault, note: $("#cs-note").value.trim(), voided: false,
-      });
-      $("#cs-msg").textContent = `저장됨 · 차이 ${won(diff)}`;
-      ["#cs-shift", "#cs-actor", "#cs-system", "#cs-counter", "#cs-kiosk", "#cs-vault", "#cs-note"].forEach((s) => ($(s).value = ""));
-      updatePreview();
-      window.ExtraModule && window.ExtraModule.render();
-    } catch (e) { $("#cs-msg").textContent = "저장 실패: " + e.message; }
-  });
-
   // 로그인 후 전체 새로고침 때 홈도 같이 갱신
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); renderHome(); };

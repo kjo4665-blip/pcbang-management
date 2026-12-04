@@ -59,6 +59,12 @@
     if (data.session) return enter();
     authMsg("가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.");
   });
+  $("#btn-goto-import").addEventListener("click", () => {
+    document.querySelector('.tab[data-tab="stock"]').click();
+    const d = document.querySelector("#import-file").closest("details");
+    d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   $("#btn-logout").addEventListener("click", async () => { await Store.signOut(); leave(); });
 
   document.querySelectorAll(".stat[data-go]").forEach((el) =>
