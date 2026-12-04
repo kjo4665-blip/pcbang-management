@@ -3,78 +3,81 @@
 (function () {
   const { $, esc } = window.UI;
   const won = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR") + "원";
-  // [이름, 단위 금액]  500원 묶음=40개, 100원 묶음=50개
-  const DENOMS = [["5만원", 50000], ["1만원", 10000], ["5천원", 5000], ["1천원", 1000], ["500원", 500], ["100원", 100], ["50원", 50], ["10원", 10], ["500원 묶음(40개)", 20000], ["100원 묶음(50개)", 5000]];
+  const DENOMS = [["50,000원", 50000], ["10,000원", 10000], ["5,000원", 5000], ["1,000원", 1000], ["500원", 500], ["100원", 100], ["50원", 50], ["10원", 10], ["500원 묶음 (40개)", 20000], ["100원 묶음 (50개)", 5000]];
   const SHIFTS = [["morning", "오전"], ["afternoon", "오후"], ["night", "야간"]];
+  const SHIFT_NAME = Object.fromEntries(SHIFTS);
+  const KEYS = ["expenses", "income", "vault"];
   let mode = "counts";
   let extra = { expenses: [], income: [], vault: [] };
 
-  function build(boxId, prefix) {
-    $(boxId).innerHTML = DENOMS.map((d, i) => `<label class="dn"><span>${d[0]}</span><input type="number" min="0" inputmode="numeric" data-${prefix}="${i}" placeholder="0" /></label>`).join("");
+  function build(id, prefix) {
+    $(id).innerHTML = `<thead><tr><th>권종</th><th>수량</th><th class="r">금액</th></tr></thead><tbody>` +
+      DENOMS.map((d, i) => `<tr><td><b>${d[0]}</b></td><td><input type="number" min="0" inputmode="numeric" data-${prefix}="${i}" placeholder="0" /></td><td class="r" data-amt-${prefix}="${i}">0원</td></tr>`).join("") + "</tbody>";
   }
-  const counts = (prefix) => DENOMS.map((_, i) => Number(document.querySelector(`[data-${prefix}="${i}"]`).value) || 0);
+  const q = (p, i) => document.querySelector(`[data-${p}="${i}"]`);
+  const counts = (p) => DENOMS.map((_, i) => Number(q(p, i).value) || 0);
   const sumCounts = (arr) => arr.reduce((s, n, i) => s + n * DENOMS[i][1], 0);
-  const listSum = (a) => a.reduce((s, x) => s + x.amount, 0);
-
-  function counterTotal() { return mode === "counts" ? sumCounts(counts("c")) : Number($("#cs-counter-direct").value) || 0; }
-  const kioskTotal = () => sumCounts(counts("k"));
+  const listSum = (k) => extra[k].reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
   function recalc() {
-    const counter = counterTotal(), kiosk = kioskTotal();
+    for (const p of ["c", "k"]) DENOMS.forEach((d, i) => { document.querySelector(`[data-amt-${p}="${i}"]`).textContent = won((Number(q(p, i).value) || 0) * d[1]); });
+    const counter = mode === "counts" ? sumCounts(counts("c")) : Number($("#cs-counter-direct").value) || 0;
+    const kiosk = sumCounts(counts("k"));
+    const hasSys = $("#cs-system").value !== "";
     const system = Number($("#cs-system").value) || 0;
-    const exp = listSum(extra.expenses), inc = listSum(extra.income), vault = listSum(extra.vault);
+    const exp = listSum("expenses"), inc = listSum("income"), vault = listSum("vault");
     const diff = counter - system + exp - inc;
     $("#cs-counter-sum").textContent = won(counter);
     $("#cs-kiosk-sum").textContent = won(kiosk);
-    $("#r-counter").textContent = won(counter);
-    $("#r-system").textContent = $("#cs-system").value === "" ? "입력 필요" : won(system);
-    $("#r-exp").textContent = won(exp);
-    $("#r-inc").textContent = won(inc);
     $("#r-kiosk").textContent = won(kiosk);
     $("#r-vault").textContent = won(vault);
+    KEYS.forEach((k) => ($("#xs-" + k).textContent = won(listSum(k))));
     const el = $("#r-diff");
-    el.textContent = $("#cs-system").value === "" ? "전산 시재를 입력하세요" : (diff > 0 ? "+" : "") + won(diff);
-    el.className = diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
-    return { counter, kiosk, system, exp, inc, vault, diff };
+    el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "전산 시재 입력 필요";
+    el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
+    $("#r-diff-note").textContent = !hasSys ? "전산 시재를 입력하면 비교합니다." : diff === 0 ? "전산 시재와 정확히 일치합니다." : diff < 0 ? "카운터 현금이 전산보다 부족합니다." : "카운터 현금이 전산보다 많습니다.";
+    return { counter, kiosk, system, vault, diff };
   }
 
   function renderExtra() {
-    for (const k of ["expenses", "income", "vault"]) {
-      $("#x-" + k).innerHTML = extra[k].map((x, i) => `<li>${esc(x.label || "내역")} <b>${won(x.amount)}</b> <button class="btn small" data-xrm="${k}:${i}">빼기</button></li>`).join("");
+    for (const k of KEYS) {
+      $("#x-" + k).innerHTML = extra[k].map((x, i) => `<li><input placeholder="내역" value="${esc(x.label)}" data-xl="${k}:${i}" /><input type="number" placeholder="금액" value="${x.amount || ""}" data-xa="${k}:${i}" style="max-width:130px" /><button class="btn small" data-xrm="${k}:${i}">✕</button></li>`).join("");
+      document.querySelector(`[data-empty="${k}"]`).hidden = extra[k].length > 0;
     }
     recalc();
   }
-
-  document.querySelectorAll("[data-xadd]").forEach((btn) => btn.addEventListener("click", () => {
-    const k = btn.dataset.xadd;
-    const label = $(`#xl-${k}`).value.trim(), amount = Number($(`#xa-${k}`).value) || 0;
-    if (!amount) return;
-    extra[k].push({ label, amount });
-    $(`#xl-${k}`).value = ""; $(`#xa-${k}`).value = "";
-    renderExtra();
-  }));
-  document.addEventListener("click", (e) => {
-    const v = e.target.dataset && e.target.dataset.xrm;
-    if (!v) return;
-    const [k, i] = v.split(":");
-    extra[k].splice(Number(i), 1);
-    renderExtra();
-  });
-
-  $("#cs-mode").addEventListener("click", (e) => {
-    const v = e.target.dataset.v; if (!v) return;
-    mode = v;
-    $("#cs-mode").querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-active", c.dataset.v === v));
-    $("#cs-counts-box").hidden = v !== "counts";
-    $("#cs-direct-box").hidden = v !== "direct";
+  document.querySelectorAll("[data-xadd]").forEach((b) => b.addEventListener("click", () => { extra[b.dataset.xadd].push({ label: "", amount: 0 }); renderExtra(); }));
+  $("#view-settle").addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.xl) { const [k, i] = t.dataset.xl.split(":"); extra[k][i].label = t.value; return; }
+    if (t.dataset.xa) { const [k, i] = t.dataset.xa.split(":"); extra[k][i].amount = Number(t.value) || 0; }
     recalc();
   });
-  $("#view-settle").addEventListener("input", recalc);
+  $("#view-settle").addEventListener("click", (e) => {
+    const v = e.target.dataset.xrm; if (!v) return;
+    const [k, i] = v.split(":"); extra[k].splice(Number(i), 1); renderExtra();
+  });
+  document.querySelectorAll('input[name="csmode"]').forEach((r) => r.addEventListener("change", () => {
+    mode = document.querySelector('input[name="csmode"]:checked').value;
+    $("#cs-counts-box").hidden = mode !== "counts";
+    $("#cs-direct-box").hidden = mode !== "direct";
+    recalc();
+  }));
 
   async function loadActors() {
     try {
       const emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active);
-      $("#cs-actor").innerHTML = '<option value="">정산자 선택</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
+      $("#cs-actor").innerHTML = '<option value="">직원을 선택하세요</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
+    } catch (e) {}
+  }
+  async function loadLast() {
+    try {
+      const rows = (await Store.list("cash_settlements", { order: "created_at", ascending: false, limit: 10 })).filter((r) => !r.voided);
+      const r = rows[0];
+      $("#cs-last").innerHTML = r
+        ? `<div><span class="muted">현재 시재</span><b class="big">${won(r.counter_total)}</b><span class="muted">${esc(r.date)} · ${esc(SHIFT_NAME[r.shift] || r.shift)} · ${esc(r.actor)} · ${new Date(r.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })} 저장</span></div>
+           <div class="last-diff"><span class="muted">해당 정산 오차</span><b class="${Number(r.difference) < 0 ? "neg" : ""}">${won(r.difference)}</b></div>`
+        : '<div class="muted">저장된 정산이 아직 없습니다.</div>';
     } catch (e) {}
   }
 
@@ -85,34 +88,32 @@
     if (!actor) return msg("정산자를 선택해 주세요.");
     if ($("#cs-system").value === "") return msg("전산 시재를 입력해 주세요.");
     const r = recalc();
-    const shift = $("#cs-shift").value;
+    const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
-      kiosk: counts("k"), expenses: extra.expenses, income: extra.income, vault: extra.vault };
+      kiosk: counts("k"), expenses: clean("expenses"), income: clean("income"), vault: clean("vault") };
     try {
       await Store.insert("cash_settlements", {
-        date, shift, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
+        date, shift: $("#cs-shift").value, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
         difference: r.diff, vault_total: r.vault, note: $("#cs-note").value.trim(), voided: false, payload,
       });
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
       document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
       $("#cs-note").value = "";
       extra = { expenses: [], income: [], vault: [] };
-      renderExtra();
+      renderExtra(); loadLast();
       window.ExtraModule && window.ExtraModule.render();
     } catch (e) { msg("저장 실패: " + e.message); }
   });
 
-  function init() {
-    build("#cs-counts-box", "c");
-    build("#cs-kiosk-box", "k");
-    $("#cs-date").value = new Date().toISOString().slice(0, 10);
-    $("#cs-shift").innerHTML = SHIFTS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join("");
-    const h = new Date().getHours();
-    $("#cs-shift").value = h >= 23 || h < 7 ? "night" : h >= 15 ? "afternoon" : "morning";
-    recalc();
-  }
-  init();
+  build("#cs-counts-box", "c");
+  build("#cs-kiosk-box", "k");
+  $("#cs-date").value = new Date().toISOString().slice(0, 10);
+  $("#settle-month").value = new Date().toISOString().slice(0, 7);
+  $("#cs-shift").innerHTML = SHIFTS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join("");
+  const h = new Date().getHours();
+  $("#cs-shift").value = h >= 23 || h < 7 ? "night" : h >= 15 ? "afternoon" : "morning";
+  renderExtra();
 
   const prev = window.loadAllModules;
-  window.loadAllModules = function () { prev && prev(); loadActors(); };
+  window.loadAllModules = function () { prev && prev(); loadActors(); loadLast(); };
 })();

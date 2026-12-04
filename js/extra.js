@@ -112,11 +112,12 @@
   // ---- 시재 정산 기록: 차이 색 표시, 취소(무효) 처리 가능 ----
   async function renderSettle() {
     try {
-      const rows = await Store.list("cash_settlements", { order: "date", ascending: false, limit: 60 });
+      const month = $("#settle-month") ? $("#settle-month").value : "";
+      const rows = (await Store.list("cash_settlements", { order: "date", ascending: false, limit: 300 })).filter((c) => !month || String(c.date).startsWith(month));
       $("#settle-list").innerHTML = rows.length ? rows.map((c) => {
         const diff = Number(c.difference || 0);
         const cls = c.voided ? "muted" : diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
-        return `<li class="prod ${cls}"><span><b>${esc(c.date)}</b> · ${esc(c.shift)} · ${esc(c.actor)}
+        return `<li class="prod ${cls}"><span><b>${esc(c.date)}</b> · ${esc({ morning: "오전", afternoon: "오후", night: "야간" }[c.shift] || c.shift)} · ${esc(c.actor)}
           <span class="muted">· 시스템 ${won(c.system_cash)} / 계수 ${won(c.counter_total)} / 키오스크 ${won(c.kiosk_total)}</span>
           <b class="diff">차이 ${won(diff)}</b>${c.voided ? ' <span class="badge">취소됨</span>' : ""}
           ${c.note ? '<br /><span class="muted">' + esc(c.note) + "</span>" : ""}</span>
@@ -132,6 +133,8 @@
     catch (err) { return alert("처리 실패: " + err.message); }
     renderSettle();
   });
+
+  if ($("#settle-month")) $("#settle-month").addEventListener("change", renderSettle);
 
   window.ExtraModule = {
     render() { renderHandover(); renderNotice(); renderRecipe(); renderSettle(); },
