@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-theme="a">
@@ -46,7 +46,8 @@
     </header>
 
     <nav class="tabs" id="tabs">
-      <button data-tab="attendance" class="tab is-active">출퇴근</button>
+      <button data-tab="home" class="tab is-active">홈</button>
+      <button data-tab="attendance" class="tab">출퇴근</button>
       <button data-tab="stock" class="tab">재고</button>
       <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
       <button data-tab="settle" class="tab">시재 정산</button>
@@ -56,7 +57,22 @@
     </nav>
 
     <main>
-      <section id="view-attendance" class="view is-active">
+      <section id="view-home" class="view is-active">
+        <div class="stats">
+          <div class="stat"><span class="muted">부족 재고</span><b id="st-low">-</b></div>
+          <div class="stat"><span class="muted">고장 중 PC</span><b id="st-rep">-</b></div>
+          <div class="stat"><span class="muted">오늘 출근</span><b id="st-att">-</b></div>
+          <div class="stat"><span class="muted">긴급 인수인계</span><b id="st-hand">-</b></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>재고 보충 필요</h3><ul id="home-low" class="list"></ul></div>
+          <div class="card"><h3>오늘 출퇴근</h3><ul id="home-att" class="list"></ul></div>
+          <div class="card"><h3>고장 중인 PC</h3><ul id="home-rep" class="list"></ul></div>
+          <div class="card"><h3>인수인계 · 공지</h3><ul id="home-notice" class="list"></ul></div>
+        </div>
+      </section>
+
+      <section id="view-attendance" class="view">
         <div class="card">
           <h2>오늘 출퇴근</h2>
           <p class="muted" id="clock-now"></p>
@@ -122,8 +138,22 @@
 
       <section id="view-settle" class="view">
         <div class="card">
-          <h2>시재 정산 기록</h2>
-          <p class="muted">원본 사이트의 정산 기록입니다. 새 정산 입력은 다음 단계에서 추가합니다.</p>
+          <h2>시재 정산</h2>
+          <p class="muted">차이 = 카운터 합계 + 키오스크 합계 − 시스템 현금</p>
+          <div class="row">
+            <input id="cs-date" type="date" />
+            <input id="cs-shift" placeholder="교대 (오전/오후)" />
+            <input id="cs-actor" placeholder="담당자" />
+          </div>
+          <div class="row">
+            <input id="cs-system" type="number" placeholder="시스템 현금" />
+            <input id="cs-counter" type="number" placeholder="카운터 합계" />
+            <input id="cs-kiosk" type="number" placeholder="키오스크 합계" />
+            <input id="cs-vault" type="number" placeholder="금고 합계" />
+          </div>
+          <div class="row"><input id="cs-note" placeholder="메모" /><button id="btn-cs-add" class="btn primary">정산 저장</button></div>
+          <p id="cs-msg" class="muted"></p>
+          <h3>기록</h3>
           <ul id="settle-list" class="list"></ul>
         </div>
       </section>
@@ -166,13 +196,14 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=4"></script>
-  <script src="js/store.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script src="js/catalog.js?v=4"></script>
-  <script src="js/stock.js?v=4"></script>
-  <script src="js/repair.js?v=4"></script>
-  <script src="js/import.js?v=4"></script>
-  <script src="js/extra.js?v=4"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script src="js/catalog.js?v=5"></script>
+  <script src="js/stock.js?v=5"></script>
+  <script src="js/repair.js?v=5"></script>
+  <script src="js/import.js?v=5"></script>
+  <script src="js/extra.js?v=5"></script>
+  <script src="js/home.js?v=5"></script>
 </body>
 </html>
