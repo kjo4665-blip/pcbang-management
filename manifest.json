@@ -1,0 +1,9 @@
+{
+  "name": "팝콘 PC CAFE 까치산점 관리",
+  "short_name": "까치산 관리",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff7ea",
+  "theme_color": "#f4a300",
+  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

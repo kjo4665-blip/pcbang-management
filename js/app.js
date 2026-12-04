@@ -4,7 +4,14 @@
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (d) => new Date(d).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
-  window.UI = { $, $$, esc, fmt };
+  function downloadCsv(rows, name) {
+    const text = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" }));
+    a.download = name + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  window.UI = { $, $$, esc, fmt, downloadCsv };
 
   // ---- 설정 적용 ----
   $("#store-name").textContent = cfg.storeName || "";
@@ -82,6 +89,7 @@
     window.RepairModule && window.RepairModule.render();
     window.ChecklistModule && window.ChecklistModule.render();
     window.CostModule && window.CostModule.render();
+    window.OrderModule && window.OrderModule.render();
   };
 
   // ---- 시작 ----

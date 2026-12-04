@@ -350,3 +350,15 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .al-panel { position: fixed; top: 70px; right: 16px; z-index: 40; width: 360px; max-width: calc(100vw - 32px); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 12px 36px rgba(0,0,0,.3); }
 .al-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .al-list label { display: flex; gap: 8px; align-items: center; }
+
+/* ===== 상품 수정 창 / 발주 ===== */
+#view-order { --cat: #d6561c; }
+.tab[data-tab="order"].is-active { border-bottom-color: #d6561c; }
+.pe { border: none; border-radius: 18px; padding: 24px; width: 560px; max-width: calc(100vw - 24px); background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pe::backdrop { background: rgba(0,0,0,.5); }
+.pe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.pe .fld { margin-bottom: 10px; }
+.pe-preview { min-height: 90px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line); border-radius: 12px; margin: 8px 0; }
+.pe-preview img { max-height: 160px; max-width: 100%; border-radius: 10px; }
+.od-group { margin-bottom: 22px; }
+@media (max-width: 560px) { .pe-grid { grid-template-columns: 1fr; } }

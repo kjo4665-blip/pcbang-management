@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=20" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#f4a300" />
+  <link rel="stylesheet" href="css/style.css?v=21" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -26,6 +28,24 @@
       <p id="auth-msg" class="muted"></p>
     </div>
   </section>
+
+  <dialog id="pe-dialog" class="pe">
+    <h3>상품 수정</h3>
+    <div class="pe-grid">
+      <label class="fld"><span>상품명</span><input id="pe-name" /></label>
+      <label class="fld"><span>분류</span><input id="pe-cat" /></label>
+      <label class="fld"><span>구매처</span><input id="pe-vendor" placeholder="쿠팡 / 네이버 / 빅푸드 ..." /></label>
+      <label class="fld"><span>단위</span><input id="pe-unit" placeholder="개, 박스..." /></label>
+      <label class="fld"><span>최소 수량</span><input id="pe-min" type="number" min="0" /></label>
+      <label class="fld"><span>목표 수량</span><input id="pe-target" type="number" min="0" /></label>
+    </div>
+    <label class="fld"><span>상품 링크 (상품을 바꿀 때 여기만 바꾸세요)</span><input id="pe-link" placeholder="https://..." /></label>
+    <label class="fld"><span>사진 주소</span><input id="pe-photo" placeholder="https://... (비워도 됩니다)" /></label>
+    <div class="row"><button id="pe-fetch" class="btn small" type="button">링크에서 이미지 가져오기</button></div>
+    <div id="pe-preview" class="pe-preview"></div>
+    <p id="pe-msg" class="muted"></p>
+    <div class="row" style="justify-content:flex-end"><button id="pe-cancel" class="btn" type="button">취소</button><button id="pe-save" class="btn primary" type="button">저장</button></div>
+  </dialog>
 
   <div id="toasts" class="toasts"></div>
   <div id="al-panel" class="al-panel" hidden>
@@ -78,6 +98,7 @@
       <button data-tab="attendance" class="tab">출퇴근</button>
       <button data-tab="staff" class="tab">직원</button>
       <button data-tab="stock" class="tab">재고</button>
+      <button data-tab="order" class="tab">발주</button>
       <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
       <button data-tab="settle" class="tab">시재 정산</button>
       <button data-tab="handover" class="tab">인수인계</button>
@@ -171,6 +192,7 @@
           <div class="row">
             <input id="stock-search" placeholder="상품 검색" />
             <button id="btn-stock-audit" class="btn">재고조사 모드</button>
+            <button id="btn-stock-csv" class="btn">CSV 저장</button>
           </div>
           <details>
             <summary class="muted">상품 추가</summary>
@@ -196,6 +218,15 @@
           <div class="card-head"><div class="chips" id="stock-filter"><button class="chip is-active" data-filter="all">전체</button><button class="chip" data-filter="low">부족만</button></div><span id="stock-count" class="muted"></span></div>
           <p id="stock-msg" class="muted"></p>
           <ul id="stock-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-order" class="view">
+        <div class="card">
+          <div class="card-head"><h2>발주</h2><span><span class="badge low" id="od-count"></span> <button id="btn-od-all" class="btn small">부족 품목 링크 모두 열기</button></span></div>
+          <p class="muted">부족한 품목을 구매처별로 모았습니다. 주문 수량은 (목표 − 현재)로 제안하며 바꿀 수 있습니다. 링크를 열어 장바구니에 담고, 주문하면 "주문함"을 눌러 두세요.</p>
+          <p id="od-msg" class="muted"></p>
+          <div id="od-list"></div>
         </div>
       </section>
 
@@ -277,7 +308,7 @@
         <div class="cs-save"><span class="muted">저장 시각은 서버 시간으로 기록합니다.</span><span id="cs-msg" class="muted"></span><button id="btn-cs-add" class="btn primary big">💾 정산 저장</button></div>
 
         <div class="card">
-          <div class="card-head"><h3>교대별 정산 기록</h3><input id="settle-month" type="month" class="narrow" style="max-width:180px" /></div>
+          <div class="card-head"><h3>교대별 정산 기록</h3><span><input id="settle-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-settle-csv" class="btn small">CSV 저장</button></span></div>
           <p class="muted">원본을 보관합니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
           <ul id="settle-list" class="list"></ul>
         </div>
@@ -359,20 +390,22 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=20"></script>
-  <script src="js/store.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
-  <script src="js/attendance.js?v=20"></script>
-  <script src="js/catalog.js?v=20"></script>
-  <script src="js/stock.js?v=20"></script>
-  <script src="js/repair.js?v=20"></script>
-  <script src="js/checklist_data.js?v=20"></script>
-  <script src="js/checklist.js?v=20"></script>
-  <script src="js/cost.js?v=20"></script>
-  <script src="js/import.js?v=20"></script>
-  <script src="js/extra.js?v=20"></script>
-  <script src="js/alerts.js?v=20"></script>
-  <script src="js/settle.js?v=20"></script>
-  <script src="js/home.js?v=20"></script>
+  <script src="js/config.js?v=21"></script>
+  <script src="js/store.js?v=21"></script>
+  <script src="js/app.js?v=21"></script>
+  <script src="js/attendance.js?v=21"></script>
+  <script src="js/catalog.js?v=21"></script>
+  <script src="js/stock.js?v=21"></script>
+  <script src="js/repair.js?v=21"></script>
+  <script src="js/checklist_data.js?v=21"></script>
+  <script src="js/checklist.js?v=21"></script>
+  <script src="js/cost.js?v=21"></script>
+  <script src="js/import.js?v=21"></script>
+  <script src="js/extra.js?v=21"></script>
+  <script src="js/alerts.js?v=21"></script>
+  <script src="js/order.js?v=21"></script>
+  <script src="js/settle.js?v=21"></script>
+  <script src="js/home.js?v=21"></script>
+  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

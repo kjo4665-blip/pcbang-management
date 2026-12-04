@@ -135,6 +135,13 @@
   });
 
   if ($("#settle-month")) $("#settle-month").addEventListener("change", renderSettle);
+  $("#btn-settle-csv").addEventListener("click", async () => {
+    const month = $("#settle-month").value;
+    const rows = (await Store.list("cash_settlements", { order: "date", ascending: true, limit: 1000 })).filter((c) => !month || String(c.date).startsWith(month));
+    const names = { morning: "오전", afternoon: "오후", night: "야간" };
+    window.UI.downloadCsv([["날짜", "근무", "정산자", "전산 시재", "카운터", "키오스크", "금고 지출", "오차", "취소", "메모"],
+      ...rows.map((c) => [c.date, names[c.shift] || c.shift, c.actor, c.system_cash, c.counter_total, c.kiosk_total, c.vault_total, c.difference, c.voided ? "취소" : "", c.note])], `시재정산_${month || "전체"}`);
+  });
 
   window.ExtraModule = {
     render() { renderHandover(); renderNotice(); renderRecipe(); renderSettle(); },

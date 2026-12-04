@@ -238,7 +238,8 @@
   function renderStaff() {
     $("#emp-list").innerHTML = employees.length
       ? employees.map((e) => `<li class="prod"><span><span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'}</span>
-          <span class="prod-actions"><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
+          <span class="muted">${e.phone ? esc(e.phone) : ""}${e.hire_date ? " · 입사 " + esc(e.hire_date) : ""}${e.notes ? " · " + esc(e.notes) : ""}</span>
+          <span class="prod-actions"><button class="btn small" data-emp-edit="${e.id}">정보 수정</button><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
           <button class="btn small" data-emp-del="${e.id}">삭제</button></span></li>`).join("")
       : '<li class="muted">등록된 직원이 없습니다.</li>';
   }
@@ -262,13 +263,20 @@
         const emp = employees.find((x) => x.id === t.dataset.empToggle);
         await window.Store.update("employees", emp.id, { active: !emp.active });
       }
+      if (t.dataset.empEdit) {
+        const emp = employees.find((x) => x.id === t.dataset.empEdit);
+        const phone = prompt("연락처", emp.phone || ""); if (phone === null) return;
+        const hire = prompt("입사일 (예: 2026-11-09)", emp.hire_date || ""); if (hire === null) return;
+        const notes = prompt("메모", emp.notes || ""); if (notes === null) return;
+        await window.Store.update("employees", emp.id, { phone: phone.trim(), hire_date: hire.trim(), notes: notes.trim() });
+      }
       if (t.dataset.empDel) {
         const emp = employees.find((x) => x.id === t.dataset.empDel);
         if (!confirm(`${emp.name} 직원을 삭제할까요? 출퇴근 기록은 남습니다. (퇴사 처리만 하려면 취소)`)) return;
         await window.Store.remove("employees", emp.id);
       }
     } catch (err) { return setEmpMsg("처리 실패: " + err.message); }
-    if (t.dataset.empToggle || t.dataset.empDel) await render();
+    if (t.dataset.empToggle || t.dataset.empDel || t.dataset.empEdit) await render();
   });
 
   // ---- 이벤트 연결 ----

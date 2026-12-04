@@ -32,7 +32,7 @@
         ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
         : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
       const link = p.link ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">열기</a>` : "";
-      const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
+      const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
       const panel = openOrd === p.id ? ordPanel(p) : "";
       return `<li class="prod ${low ? "is-low" : ""}">
         <span style="display:flex;align-items:center">${thumb}<span>${low ? '<span class="badge low">부족</span> ' : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
@@ -117,18 +117,56 @@
     if (t.dataset.inc || t.dataset.dec || t.dataset.del || t.dataset.edit) render();
   });
 
-  async function editProduct(p) {
-    const name = prompt("상품명", p.name); if (name === null) return;
-    const cat = prompt("분류", p.cat || ""); if (cat === null) return;
-    const min = prompt("최소수량", p.min_qty); if (min === null) return;
-    const target = prompt("목표수량", p.target_qty); if (target === null) return;
-    const vendor = prompt("구매처", p.vendor || ""); if (vendor === null) return;
-    const link = prompt("상품 링크", p.link || ""); if (link === null) return;
-    await Store.update(T, p.id, {
-      name: name.trim() || p.name, cat: cat.trim(), min_qty: Number(min) || 0,
-      target_qty: Number(target) || 0, vendor: vendor.trim(), link: link.trim(),
-    });
+  // 상품 수정 창: 링크·사진 주소도 여기서 바꿉니다 (상품을 바꿀 때 링크만 새로 넣으면 됨)
+  let editing = null;
+  function editProduct(p) {
+    editing = p;
+    const set = (id, v) => ($(id).value = v ?? "");
+    set("#pe-name", p.name); set("#pe-cat", p.cat); set("#pe-vendor", p.vendor); set("#pe-unit", p.unit);
+    set("#pe-min", p.min_qty); set("#pe-target", p.target_qty); set("#pe-link", p.link); set("#pe-photo", p.photo_url);
+    $("#pe-msg").textContent = "";
+    updatePhotoPreview();
+    $("#pe-dialog").showModal();
   }
+  function updatePhotoPreview() {
+    const u = $("#pe-photo").value.trim();
+    $("#pe-preview").innerHTML = u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" />` : '<span class="muted">사진 없음</span>';
+  }
+  $("#pe-photo").addEventListener("input", updatePhotoPreview);
+  $("#pe-fetch").addEventListener("click", async () => {
+    const url = $("#pe-link").value.trim();
+    if (!url) return ($("#pe-msg").textContent = "상품 링크를 먼저 넣어 주세요.");
+    $("#pe-msg").textContent = "링크에서 이미지를 찾는 중...";
+    try {
+      const { data, error } = await Store.client().functions.invoke("og-image", { body: { url } });
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+      $("#pe-photo").value = data.image;
+      updatePhotoPreview();
+      $("#pe-msg").textContent = "이미지를 가져왔습니다. 저장을 눌러 주세요.";
+    } catch (e) { $("#pe-msg").textContent = "가져오기 실패: " + e.message; }
+  });
+  $("#pe-cancel").addEventListener("click", () => $("#pe-dialog").close());
+  $("#pe-save").addEventListener("click", async () => {
+    const name = $("#pe-name").value.trim();
+    if (!name) return ($("#pe-msg").textContent = "상품명을 입력해 주세요.");
+    try {
+      await Store.update(T, editing.id, {
+        name, cat: $("#pe-cat").value.trim(), vendor: $("#pe-vendor").value.trim(), unit: $("#pe-unit").value.trim(),
+        min_qty: Number($("#pe-min").value) || 0, target_qty: Number($("#pe-target").value) || 0,
+        link: $("#pe-link").value.trim(), photo_url: $("#pe-photo").value.trim(),
+      });
+      $("#pe-dialog").close();
+      setMsg(`'${name}' 저장됨`);
+      render();
+    } catch (e) { $("#pe-msg").textContent = "저장 실패: " + e.message; }
+  });
+
+  // CSV 내보내기
+  $("#btn-stock-csv").addEventListener("click", () => {
+    const rows = [["상품명", "분류", "수량", "최소", "목표", "단위", "구매처", "링크"], ...cache.map((p) => [p.name, p.cat, p.qty, p.min_qty, p.target_qty, p.unit, p.vendor, p.link])];
+    window.UI.downloadCsv(rows, `재고_${new Date().toISOString().slice(0, 10)}`);
+  });
 
   // 재고조사 모드: 실제 센 수량을 입력하고 한 번에 저장
   $("#btn-stock-audit").addEventListener("click", async () => {
