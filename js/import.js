@@ -105,6 +105,11 @@
       };
     });
     await Store.upsert("cash_settlements", cash, "user_id,source_id");
+    const cm = (T.cost_menus || []).filter((m) => !m.archived).map((m) => {
+      let comps = []; try { comps = JSON.parse(m.components || "[]"); } catch (e) {}
+      return { user_id: uid, source_id: m.id, name: m.name, category: m.category || "", selling_price: m.selling_price || 0, components: comps };
+    });
+    if (cm.length) await Store.upsert("cost_menus", cm, "user_id,source_id");
 
     msg(`가져오기 완료: 품목 ${stockRows.length}, 출퇴근 ${att.length}, 고장 ${rep.length}, 인수인계 ${hand.length}, 공지 ${notice.length}, 레시피 ${recipes.length}, 정산 ${cash.length}`);
     window.StockModule && window.StockModule.render();

@@ -159,3 +159,10 @@ select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
 .prod.is-minus .diff { color: #e0302c; }
 .prod.is-plus .diff { color: #2e9e5b; }
 .prod.is-minus, .prod.is-plus { border-left: 3px solid currentColor; }
+
+/* ===== 체크리스트 / 원가율 ===== */
+.bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+.ck-item label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.ck-item input[type=checkbox] { width: 22px; height: 22px; margin-top: 2px; flex: 0 0 22px; }
+.ck-item.is-done b { text-decoration: line-through; opacity: .6; }

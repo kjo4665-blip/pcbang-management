@@ -74,6 +74,8 @@
     window.AttendanceModule && window.AttendanceModule.render();
     window.StockModule && window.StockModule.render();
     window.RepairModule && window.RepairModule.render();
+    window.ChecklistModule && window.ChecklistModule.render();
+    window.CostModule && window.CostModule.render();
   };
 
   // ---- 시작 ----
