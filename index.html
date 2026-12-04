@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=12" />
+  <link rel="stylesheet" href="css/style.css?v=13" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -136,6 +136,40 @@
         </div>
       </section>
 
+      <section id="view-stock" class="view">
+        <div class="card">
+          <h2>재고</h2>
+          <div class="row">
+            <input id="stock-search" placeholder="상품 검색" />
+            <button id="btn-stock-audit" class="btn">재고조사 모드</button>
+          </div>
+          <details>
+            <summary class="muted">상품 추가</summary>
+            <div class="row">
+              <input id="prod-name" placeholder="상품명" />
+              <input id="prod-cat" placeholder="분류 (예: 음료)" />
+              <input id="prod-min" type="number" min="0" placeholder="최소수량" />
+              <input id="prod-target" type="number" min="0" placeholder="목표수량" />
+              <input id="prod-vendor" placeholder="구매처" />
+              <input id="prod-link" placeholder="상품 링크 (선택)" />
+              <button id="btn-prod-add" class="btn primary">추가</button>
+            </div>
+          </details>
+          <details>
+            <summary class="muted">원본 사이트 백업 파일 가져오기</summary>
+            <p class="muted">원본 사이트 설정의 "전체 데이터 백업" 파일(.json)을 선택하세요. 품목, 출퇴근, 고장 기록을 옮깁니다.</p>
+            <div class="row">
+              <input id="import-file" type="file" accept=".json,application/json" />
+              <button id="btn-import" class="btn primary">가져오기</button>
+            </div>
+            <p id="import-msg" class="muted"></p>
+          </details>
+          <div class="card-head"><div class="chips" id="stock-filter"><button class="chip is-active" data-filter="all">전체</button><button class="chip" data-filter="low">부족만</button></div><span id="stock-count" class="muted"></span></div>
+          <p id="stock-msg" class="muted"></p>
+          <ul id="stock-list" class="list"></ul>
+        </div>
+      </section>
+
       <section id="view-repair" class="view">
         <div class="card">
           <div class="card-head">
@@ -233,15 +267,15 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=12"></script>
-  <script src="js/store.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
-  <script src="js/attendance.js?v=12"></script>
-  <script src="js/catalog.js?v=12"></script>
-  <script src="js/stock.js?v=12"></script>
-  <script src="js/repair.js?v=12"></script>
-  <script src="js/import.js?v=12"></script>
-  <script src="js/extra.js?v=12"></script>
-  <script src="js/home.js?v=12"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/store.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
+  <script src="js/attendance.js?v=13"></script>
+  <script src="js/catalog.js?v=13"></script>
+  <script src="js/stock.js?v=13"></script>
+  <script src="js/repair.js?v=13"></script>
+  <script src="js/import.js?v=13"></script>
+  <script src="js/extra.js?v=13"></script>
+  <script src="js/home.js?v=13"></script>
 </body>
 </html>
