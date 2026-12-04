@@ -4,7 +4,7 @@
   const KEY = "pcbang.alerts";
   const PRESETS = [1, 5, 10, 30, 60, 240, 720]; // 분
   const label = (m) => (m < 60 ? `${m}분` : `${m / 60}시간`);
-  const defaults = { interval: 1, sound: true, browser: true, types: { handover: true, notice: true, low: true, missing: true }, done: {}, noticeBase: null };
+  const defaults = { interval: 1, sound: true, voice: true, browser: true, types: { handover: true, notice: true, low: true, missing: true }, done: {}, noticeBase: null };
   let cfg = load();
   let timer = null;
 
@@ -25,7 +25,27 @@
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     } catch (e) {}
   }
-  function toast(title, body, tab) {
+  // 음성: 기기 기본 한국어 음성으로 읽어줌 (처음 화면을 한 번 터치해야 모바일에서 소리가 납니다)
+  let unlocked = false;
+  function unlock() {
+    if (unlocked || !("speechSynthesis" in window)) return;
+    unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  }
+  ["click", "touchstart", "keydown"].forEach((ev) => document.addEventListener(ev, unlock, { once: true, passive: true }));
+  function speak(text) {
+    if (!cfg.voice || !text || !("speechSynthesis" in window)) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR"; u.rate = 1; u.volume = 1;
+      const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith("ko"));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function toast(title, body, tab, say) {
     const box = $("#toasts");
     const el = document.createElement("div");
     el.className = "toast";
@@ -33,7 +53,8 @@
     el.addEventListener("click", () => { if (tab) document.querySelector(`.tab[data-tab="${tab}"]`).click(); el.remove(); });
     box.appendChild(el);
     setTimeout(() => el.remove(), 12000);
-    beep();
+    if (!(say && speak(say))) beep();
+    else if (navigator.vibrate && cfg.sound) navigator.vibrate([200, 100, 200]);
     if (cfg.browser && "Notification" in window && Notification.permission === "granted") {
       try { new Notification(title, { body }); } catch (e) {}
     }
@@ -42,34 +63,34 @@
   // ---- 확인 ----
   async function check() {
     const fresh = [];
-    const once = (key, title, body, tab) => { if (cfg.done[key]) return; cfg.done[key] = Date.now(); fresh.push([title, body, tab]); };
+    const once = (key, title, body, tab, say) => { if (cfg.done[key]) return; cfg.done[key] = Date.now(); fresh.push([title, body, tab, say]); };
     try {
       if (cfg.types.handover) {
         const hs = await Store.list("handovers", { order: "created_at", ascending: false, limit: 100 });
-        hs.filter((h) => !h.done && h.due && new Date(h.due).getTime() < Date.now()).forEach((h) => once("ho:" + h.id, "⏰ 인수인계 기한 지남", h.title + (h.assignee ? ` (담당 ${h.assignee})` : ""), "handover"));
+        hs.filter((h) => !h.done && h.due && new Date(h.due).getTime() < Date.now()).forEach((h) => once("ho:" + h.id, "⏰ 인수인계 기한 지남", h.title + (h.assignee ? ` (담당 ${h.assignee})` : ""), "handover", "인수인계 기한이 지났습니다. " + h.title));
       }
       if (cfg.types.notice) {
         const ns = await Store.list("notices", { order: "created_at", ascending: false, limit: 20 });
         if (!cfg.noticeBase) cfg.noticeBase = new Date().toISOString();
-        ns.filter((n) => n.created_at > cfg.noticeBase).forEach((n) => once("nt:" + n.id, "📢 새 공지", n.title, "notice"));
+        ns.filter((n) => n.created_at > cfg.noticeBase).forEach((n) => once("nt:" + n.id, "📢 새 공지", n.title, "notice", "새 공지가 있습니다. " + n.title));
       }
       if (cfg.types.low) {
         const ps = await Store.list("products", { order: "name", ascending: true });
         const low = ps.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
-        if (low.length) once("low:" + low.map((p) => p.id + ":" + p.qty).sort().join(",").slice(0, 400), `📦 부족 재고 ${low.length}개`, low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외" : ""), "stock");
+        if (low.length) once("low:" + low.map((p) => p.id + ":" + p.qty).sort().join(",").slice(0, 400), `📦 부족 재고 ${low.length}개`, low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외" : ""), "stock", "재고가 부족합니다. " + low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외 " + (low.length - 3) + "개" : ""));
       }
       if (cfg.types.missing) {
         const as = await Store.list("attendance", { order: "at", ascending: false, limit: 300 });
         const last = {};
         as.forEach((a) => { if (!last[a.worker]) last[a.worker] = a; });
         Object.values(last).filter((a) => a.type === "in" && Date.now() - new Date(a.at).getTime() > 12 * 3600 * 1000)
-          .forEach((a) => once("att:" + a.id, "🕒 퇴근 기록 없음", `${a.worker}님이 12시간 넘게 근무 중으로 표시됩니다.`, "attendance"));
+          .forEach((a) => once("att:" + a.id, "🕒 퇴근 기록 없음", `${a.worker}님이 12시간 넘게 근무 중으로 표시됩니다.`, "attendance", a.worker + "님 퇴근 기록이 없습니다."));
       }
     } catch (e) { setStatus("확인 실패: " + e.message); return; }
     // 오래된 기록 정리
     Object.keys(cfg.done).forEach((k) => { if (Date.now() - cfg.done[k] > 30 * 86400000) delete cfg.done[k]; });
     save();
-    fresh.forEach((f, i) => setTimeout(() => toast(f[0], f[1], f[2]), i * 600));
+    fresh.forEach((f, i) => setTimeout(() => toast(f[0], f[1], f[2], f[3]), i * 3500));
     setStatus(`마지막 확인 ${new Date().toLocaleTimeString("ko-KR")} · ${label(cfg.interval)}마다 확인`);
   }
   function setStatus(t) { const el = $("#al-status"); if (el) el.textContent = t; }
@@ -86,6 +107,7 @@
     $("#al-custom-wrap").hidden = isPreset;
     $("#al-custom").value = isPreset ? "" : cfg.interval;
     $("#al-sound").checked = cfg.sound;
+    $("#al-voice").checked = cfg.voice;
     $("#al-browser").checked = cfg.browser;
     for (const k of Object.keys(cfg.types)) $("#al-t-" + k).checked = cfg.types[k];
     const perm = "Notification" in window ? Notification.permission : "unsupported";
@@ -104,6 +126,7 @@
     if (m < 1) return setStatus("1분 이상으로 입력해 주세요.");
     cfg.interval = m; save(); schedule(); renderPanel(); setStatus(`${label(m)}마다 확인`);
   });
+  $("#al-voice").addEventListener("change", (e) => { cfg.voice = e.target.checked; save(); if (cfg.voice) speak("음성 알림이 켜졌습니다."); });
   $("#al-sound").addEventListener("change", (e) => { cfg.sound = e.target.checked; save(); });
   $("#al-browser").addEventListener("change", (e) => { cfg.browser = e.target.checked; save(); });
   for (const k of Object.keys(cfg.types)) $("#al-t-" + k).addEventListener("change", (e) => { cfg.types[k] = e.target.checked; save(); });
@@ -111,7 +134,7 @@
     if (!("Notification" in window)) return;
     await Notification.requestPermission(); renderPanel();
   });
-  $("#al-test").addEventListener("click", () => toast("🔔 테스트 알림", "알림이 이렇게 표시됩니다.", null));
+  $("#al-test").addEventListener("click", () => toast("🔔 테스트 알림", "재고가 부족합니다.", null, "재고가 부족합니다. 테스트 알림입니다."));
   $("#al-now").addEventListener("click", () => check());
 
   const prev = window.loadAllModules;

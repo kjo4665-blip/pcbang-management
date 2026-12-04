@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=19" />
+  <link rel="stylesheet" href="css/style.css?v=20" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -42,7 +42,8 @@
       <label><input type="checkbox" id="al-t-notice" style="flex:0" /> 새 공지</label>
       <label><input type="checkbox" id="al-t-low" style="flex:0" /> 부족 재고</label>
       <label><input type="checkbox" id="al-t-missing" style="flex:0" /> 퇴근 기록 없음 (12시간 초과)</label>
-      <label><input type="checkbox" id="al-sound" style="flex:0" /> 소리·진동</label>
+      <label><input type="checkbox" id="al-voice" style="flex:0" /> 음성으로 읽어주기 ("재고가 부족합니다")</label>
+      <label><input type="checkbox" id="al-sound" style="flex:0" /> 띠 소리·진동 (음성이 안 될 때 대신 울림)</label>
       <label><input type="checkbox" id="al-browser" style="flex:0" /> 폰 상단 알림(브라우저 알림)도 사용</label>
     </div>
     <p id="al-perm" class="muted"></p>
@@ -358,20 +359,20 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=19"></script>
-  <script src="js/store.js?v=19"></script>
-  <script src="js/app.js?v=19"></script>
-  <script src="js/attendance.js?v=19"></script>
-  <script src="js/catalog.js?v=19"></script>
-  <script src="js/stock.js?v=19"></script>
-  <script src="js/repair.js?v=19"></script>
-  <script src="js/checklist_data.js?v=19"></script>
-  <script src="js/checklist.js?v=19"></script>
-  <script src="js/cost.js?v=19"></script>
-  <script src="js/import.js?v=19"></script>
-  <script src="js/extra.js?v=19"></script>
-  <script src="js/alerts.js?v=19"></script>
-  <script src="js/settle.js?v=19"></script>
-  <script src="js/home.js?v=19"></script>
+  <script src="js/config.js?v=20"></script>
+  <script src="js/store.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
+  <script src="js/attendance.js?v=20"></script>
+  <script src="js/catalog.js?v=20"></script>
+  <script src="js/stock.js?v=20"></script>
+  <script src="js/repair.js?v=20"></script>
+  <script src="js/checklist_data.js?v=20"></script>
+  <script src="js/checklist.js?v=20"></script>
+  <script src="js/cost.js?v=20"></script>
+  <script src="js/import.js?v=20"></script>
+  <script src="js/extra.js?v=20"></script>
+  <script src="js/alerts.js?v=20"></script>
+  <script src="js/settle.js?v=20"></script>
+  <script src="js/home.js?v=20"></script>
 </body>
 </html>
