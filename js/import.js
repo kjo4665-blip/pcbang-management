@@ -51,7 +51,41 @@
       .map((r) => ({ user_id: uid, source_id: r.id, pc: r.pc, description: r.body }));
     await Store.upsert("repairs", rep, "user_id,source_id");
 
-    msg(`가져오기 완료: 품목 ${stockRows.length}개, 출퇴근 ${att.length}건, 고장 ${rep.length}건`);
+    // 4) 인수인계, 공지, 레시피, 시재 정산
+    const hand = T.handovers.map((h) => ({
+      user_id: uid, source_id: h.id, title: h.title, body: h.body || "", author: h.author || "",
+      assignee: h.assignee || "", due: h.due || "", urgent: !!h.urgent,
+      done: !!h.resolved_at, resolution: h.resolution || "",
+    }));
+    await Store.upsert("handovers", hand, "user_id,source_id");
+
+    const notice = T.notices.filter((n) => !n.deleted).map((n) => ({
+      user_id: uid, source_id: n.id, title: n.title, body: n.body || "", author: n.author || "",
+    }));
+    await Store.upsert("notices", notice, "user_id,source_id");
+
+    const recipes = T.recipe_entries.filter((r) => !r.deleted).map((r) => {
+      let p = {};
+      try { p = JSON.parse(r.payload) || {}; } catch (e) {}
+      return {
+        user_id: uid, source_id: r.id, name: p.name || "이름 없음", category: p.category || "",
+        ingredients: p.ingredients || "", steps: p.steps || [], notes: p.notes || "",
+      };
+    });
+    await Store.upsert("recipes", recipes, "user_id,source_id");
+
+    const cash = T.cash_settlements.map((c) => {
+      let p = {};
+      try { p = JSON.parse(c.payload) || {}; } catch (e) {}
+      return {
+        user_id: uid, source_id: c.id, date: c.date, shift: c.shift || "", actor: c.actor || "",
+        system_cash: p.systemCash || 0, counter_total: c.counter_total || 0, kiosk_total: c.kiosk_total || 0,
+        difference: c.difference || 0, vault_total: c.vault_total || 0, note: p.note || "", voided: !!c.voided_at,
+      };
+    });
+    await Store.upsert("cash_settlements", cash, "user_id,source_id");
+
+    msg(`가져오기 완료: 품목 ${stockRows.length}, 출퇴근 ${att.length}, 고장 ${rep.length}, 인수인계 ${hand.length}, 공지 ${notice.length}, 레시피 ${recipes.length}, 정산 ${cash.length}`);
     window.StockModule && window.StockModule.render();
     window.RepairModule && window.RepairModule.render();
     window.loadAllModules && window.loadAllModules();

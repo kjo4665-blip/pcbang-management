@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-theme="a">
@@ -50,6 +50,9 @@
       <button data-tab="stock" class="tab">재고</button>
       <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
       <button data-tab="settle" class="tab">시재 정산</button>
+      <button data-tab="handover" class="tab">인수인계</button>
+      <button data-tab="notice" class="tab">공지</button>
+      <button data-tab="recipe" class="tab">레시피</button>
     </nav>
 
     <main>
@@ -119,19 +122,57 @@
 
       <section id="view-settle" class="view">
         <div class="card">
-          <h2>시재 정산</h2>
-          <p class="muted">다음 단계에서 추가합니다.</p>
+          <h2>시재 정산 기록</h2>
+          <p class="muted">원본 사이트의 정산 기록입니다. 새 정산 입력은 다음 단계에서 추가합니다.</p>
+          <ul id="settle-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-handover" class="view">
+        <div class="card">
+          <h2>인수인계</h2>
+          <div class="row">
+            <input id="ho-title" placeholder="제목" />
+            <input id="ho-assignee" placeholder="담당자" />
+            <input id="ho-due" type="datetime-local" />
+            <label class="muted"><input type="checkbox" id="ho-urgent" style="flex:0" /> 긴급</label>
+            <button id="btn-ho-add" class="btn primary">등록</button>
+          </div>
+          <textarea id="ho-body" placeholder="내용" rows="2"></textarea>
+          <p id="ho-msg" class="muted"></p>
+          <ul id="ho-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-notice" class="view">
+        <div class="card">
+          <h2>공지</h2>
+          <div class="row">
+            <input id="nt-title" placeholder="제목" />
+            <button id="btn-nt-add" class="btn primary">등록</button>
+          </div>
+          <textarea id="nt-body" placeholder="내용" rows="2"></textarea>
+          <ul id="nt-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section id="view-recipe" class="view">
+        <div class="card">
+          <h2>레시피</h2>
+          <input id="rc-search" placeholder="레시피 검색" />
+          <ul id="rc-list" class="list"></ul>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="js/config.js?v=3"></script>
-  <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
-  <script src="js/catalog.js?v=3"></script>
-  <script src="js/stock.js?v=3"></script>
-  <script src="js/repair.js?v=3"></script>
-  <script src="js/import.js?v=3"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/store.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+  <script src="js/catalog.js?v=4"></script>
+  <script src="js/stock.js?v=4"></script>
+  <script src="js/repair.js?v=4"></script>
+  <script src="js/import.js?v=4"></script>
+  <script src="js/extra.js?v=4"></script>
 </body>
 </html>
