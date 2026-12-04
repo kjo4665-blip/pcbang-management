@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body data-theme="a">
   <div class="bg-popcorn" aria-hidden="true"></div>
@@ -48,6 +49,7 @@
     <nav class="tabs" id="tabs">
       <button data-tab="home" class="tab is-active">홈</button>
       <button data-tab="attendance" class="tab">출퇴근</button>
+      <button data-tab="staff" class="tab">직원</button>
       <button data-tab="stock" class="tab">재고</button>
       <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
       <button data-tab="settle" class="tab">시재 정산</button>
@@ -74,10 +76,10 @@
 
       <section id="view-attendance" class="view">
         <div class="card">
-          <h2>오늘 출퇴근</h2>
+          <h2>출퇴근</h2>
           <p class="muted" id="clock-now"></p>
           <div class="row">
-            <input id="worker-name" placeholder="직원 이름" />
+            <select id="worker-select"></select>
             <button id="btn-in" class="btn primary">출근</button>
             <button id="btn-out" class="btn">퇴근</button>
           </div>
@@ -88,42 +90,35 @@
           <ul id="att-today" class="list"></ul>
         </div>
         <div class="card">
+          <div class="card-head">
+            <div class="row"><button id="cal-prev" class="btn small">◀ 이전달</button><b id="cal-title"></b><button id="cal-next" class="btn small">다음달 ▶</button></div>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>일별 근무시간</h3>
+            <div class="row"><button id="btn-xlsx" class="btn primary small">엑셀로 저장</button><button id="btn-gsheet" class="btn small">구글시트용 저장</button></div>
+          </div>
+          <div class="table-wrap"><table id="work-table" class="wt"></table></div>
+          <p id="work-msg" class="muted"></p>
+        </div>
+        <div class="card">
           <h3>최근 기록</h3>
           <ul id="attendance-list" class="list"></ul>
         </div>
       </section>
 
-      <section id="view-stock" class="view">
+      <section id="view-staff" class="view">
         <div class="card">
-          <h2>재고</h2>
+          <h2>직원 관리</h2>
+          <p class="muted">직원을 등록하면 출퇴근 화면에서 이름을 골라 기록합니다.</p>
           <div class="row">
-            <input id="stock-search" placeholder="상품 검색" />
-            <button id="btn-stock-audit" class="btn">재고조사 모드</button>
+            <input id="emp-name" placeholder="직원 이름" />
+            <button id="btn-emp-add" class="btn primary">등록</button>
           </div>
-          <details>
-            <summary class="muted">상품 추가</summary>
-            <div class="row">
-              <input id="prod-name" placeholder="상품명" />
-              <input id="prod-cat" placeholder="분류 (예: 음료)" />
-              <input id="prod-min" type="number" min="0" placeholder="최소수량" />
-              <input id="prod-target" type="number" min="0" placeholder="목표수량" />
-              <input id="prod-vendor" placeholder="구매처" />
-              <input id="prod-link" placeholder="상품 링크 (선택)" />
-              <button id="btn-prod-add" class="btn primary">추가</button>
-            </div>
-          </details>
-          <details>
-            <summary class="muted">원본 사이트 백업 파일 가져오기</summary>
-            <p class="muted">원본 사이트 설정의 "전체 데이터 백업" 파일(.json)을 선택하세요. 품목, 출퇴근, 고장 기록을 옮깁니다.</p>
-            <div class="row">
-              <input id="import-file" type="file" accept=".json,application/json" />
-              <button id="btn-import" class="btn primary">가져오기</button>
-            </div>
-            <p id="import-msg" class="muted"></p>
-          </details>
-          <div class="card-head"><div class="chips" id="stock-filter"><button class="chip is-active" data-filter="all">전체</button><button class="chip" data-filter="low">부족만</button></div><span id="stock-count" class="muted"></span></div>
-          <p id="stock-msg" class="muted"></p>
-          <ul id="stock-list" class="list"></ul>
+          <p id="emp-msg" class="muted"></p>
+          <ul id="emp-list" class="list"></ul>
         </div>
       </section>
 
@@ -202,14 +197,15 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=8"></script>
-  <script src="js/store.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
-  <script src="js/catalog.js?v=8"></script>
-  <script src="js/stock.js?v=8"></script>
-  <script src="js/repair.js?v=8"></script>
-  <script src="js/import.js?v=8"></script>
-  <script src="js/extra.js?v=8"></script>
-  <script src="js/home.js?v=8"></script>
+  <script src="js/config.js?v=9"></script>
+  <script src="js/store.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
+  <script src="js/attendance.js?v=9"></script>
+  <script src="js/catalog.js?v=9"></script>
+  <script src="js/stock.js?v=9"></script>
+  <script src="js/repair.js?v=9"></script>
+  <script src="js/import.js?v=9"></script>
+  <script src="js/extra.js?v=9"></script>
+  <script src="js/home.js?v=9"></script>
 </body>
 </html>

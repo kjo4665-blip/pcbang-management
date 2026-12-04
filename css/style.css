@@ -111,3 +111,23 @@ body[data-theme="c"] .chip.is-active { color: #0f1418; }
   .prod-actions { justify-content: flex-end; }
   .tab { padding: 10px 12px; }
 }
+
+/* ===== 출퇴근 달력 / 근무시간 표 / 직원 탭 ===== */
+select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 16px; min-width: 0; flex: 1; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-h { text-align: center; font-size: 12px; opacity: .6; padding: 4px 0; }
+.cal-h.sun, .sun { color: #e0302c; }
+.cal-h.sat, .sat { color: #3a7bd5; }
+.cal-cell { min-height: 78px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: 11px; background: var(--card); overflow: hidden; }
+.cal-cell.empty { border: none; background: transparent; }
+.cal-day { font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+.cal-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+.wt { border-collapse: collapse; width: 100%; min-width: 420px; font-size: 13px; }
+.wt th, .wt td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: right; white-space: nowrap; }
+.wt th:first-child, .wt td:first-child { text-align: left; }
+.wt tfoot td { font-weight: 700; }
+@media (max-width: 560px) {
+  .cal-cell { min-height: 62px; font-size: 10px; padding: 3px; }
+  .cal-h { font-size: 11px; }
+}

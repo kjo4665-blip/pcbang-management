@@ -56,6 +56,8 @@
     // 2) 출퇴근 (직원 이름은 employees에서 찾음)
     const empName = new Map(T.employees.map((e) => [e.id, e.name]));
     const att = [];
+    const emps = (T.employees || []).filter((e) => e.name).map((e) => ({ user_id: uid, source_id: e.id, name: e.name, active: !!e.active }));
+    if (emps.length) await Store.upsert("employees", emps, "user_id,name");
     for (const a of T.attendance) {
       const worker = empName.get(a.employee_id) || "직원";
       att.push({ user_id: uid, source_id: a.id + "-in", worker, type: "in", at: a.clock_in });
