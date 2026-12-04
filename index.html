@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=22" />
+  <link rel="stylesheet" href="css/style.css?v=23" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -69,7 +69,11 @@
     <p id="al-perm" class="muted"></p>
     <div class="row"><button id="al-perm-btn" class="btn small">알림 권한 허용</button><button id="al-test" class="btn small">테스트</button><button id="al-now" class="btn small">지금 확인</button></div>
     <p id="al-status" class="muted"></p>
-    <p class="muted">접속 중일 때만 울립니다. 앱을 닫았을 때의 푸시 알림은 다음 단계입니다.</p>
+    <hr />
+    <h3>📲 앱을 닫아도 오는 푸시 알림</h3>
+    <p class="muted">서버가 5분마다 확인해서 알려줍니다. 음성은 지원하지 않고 기본 알림음이 울립니다. 이 기기에서만 따로 켜야 합니다.</p>
+    <div class="row"><button id="al-push-on" class="btn primary small">이 기기 푸시 켜기</button><button id="al-push-off" class="btn small" hidden>푸시 끄기</button><button id="al-push-test" class="btn small">푸시 테스트</button></div>
+    <p id="al-push-msg" class="muted"></p>
   </div>
 
   <div id="app" hidden>
@@ -416,24 +420,24 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=22"></script>
-  <script src="js/store.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
-  <script src="js/attendance.js?v=22"></script>
-  <script src="js/catalog.js?v=22"></script>
-  <script src="js/stock.js?v=22"></script>
-  <script src="js/repair.js?v=22"></script>
-  <script src="js/checklist_data.js?v=22"></script>
-  <script src="js/checklist.js?v=22"></script>
-  <script src="js/cost.js?v=22"></script>
-  <script src="js/import.js?v=22"></script>
-  <script src="js/extra.js?v=22"></script>
-  <script src="js/alerts.js?v=22"></script>
-  <script src="js/order.js?v=22"></script>
-  <script src="js/sales.js?v=22"></script>
-  <script src="js/monthly.js?v=22"></script>
-  <script src="js/settle.js?v=22"></script>
-  <script src="js/home.js?v=22"></script>
+  <script src="js/config.js?v=23"></script>
+  <script src="js/store.js?v=23"></script>
+  <script src="js/app.js?v=23"></script>
+  <script src="js/attendance.js?v=23"></script>
+  <script src="js/catalog.js?v=23"></script>
+  <script src="js/stock.js?v=23"></script>
+  <script src="js/repair.js?v=23"></script>
+  <script src="js/checklist_data.js?v=23"></script>
+  <script src="js/checklist.js?v=23"></script>
+  <script src="js/cost.js?v=23"></script>
+  <script src="js/import.js?v=23"></script>
+  <script src="js/extra.js?v=23"></script>
+  <script src="js/alerts.js?v=23"></script>
+  <script src="js/order.js?v=23"></script>
+  <script src="js/sales.js?v=23"></script>
+  <script src="js/monthly.js?v=23"></script>
+  <script src="js/settle.js?v=23"></script>
+  <script src="js/home.js?v=23"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

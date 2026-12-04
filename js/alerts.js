@@ -134,6 +134,46 @@
     if (!("Notification" in window)) return;
     await Notification.requestPermission(); renderPanel();
   });
+  // ---- 앱을 닫아도 오는 푸시 알림 (서버가 5분마다 확인) ----
+  const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+  const pmsg = (t) => ($("#al-push-msg").textContent = t);
+  async function pushState() {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return pmsg("이 기기·브라우저는 푸시를 지원하지 않습니다. (아이폰은 사파리에서 홈 화면에 추가한 앱으로 열어야 합니다)");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      $("#al-push-on").hidden = !!sub; $("#al-push-off").hidden = !sub;
+      pmsg(sub ? "이 기기는 푸시 알림이 켜져 있습니다. (서버가 5분마다 확인)" : "이 기기는 푸시 알림이 꺼져 있습니다.");
+    } catch (e) { pmsg("확인 실패: " + e.message); }
+  }
+  $("#al-push-on").addEventListener("click", async () => {
+    try {
+      if ((await Notification.requestPermission()) !== "granted") return pmsg("알림 권한을 허용해야 합니다.");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64((window.APP_CONFIG || {}).vapidPublicKey) });
+      const j = sub.toJSON();
+      const { error } = await Store.client().from("push_subs").upsert({ user_id: await Store.uid(), endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+      if (error) throw error;
+      pushState();
+    } catch (e) { pmsg("켜기 실패: " + e.message); }
+  });
+  $("#al-push-off").addEventListener("click", async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await Store.client().from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+      pushState();
+    } catch (e) { pmsg("끄기 실패: " + e.message); }
+  });
+  $("#al-push-test").addEventListener("click", async () => {
+    try {
+      const { data, error } = await Store.client().functions.invoke("send-push", { body: { test: true } });
+      if (error) throw error;
+      pmsg(data && data.sent ? "테스트 푸시를 보냈습니다. 잠시 후 알림을 확인하세요." : "보낼 기기가 없습니다. 먼저 푸시를 켜세요.");
+    } catch (e) { pmsg("테스트 실패: " + e.message); }
+  });
+  $("#btn-alerts").addEventListener("click", pushState);
+
   $("#al-test").addEventListener("click", () => toast("🔔 테스트 알림", "재고가 부족합니다.", null, "재고가 부족합니다. 테스트 알림입니다."));
   $("#al-now").addEventListener("click", () => check());
 
