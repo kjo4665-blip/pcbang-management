@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-theme="a">
@@ -59,10 +59,10 @@
     <main>
       <section id="view-home" class="view is-active">
         <div class="stats">
-          <div class="stat"><span class="muted">부족 재고</span><b id="st-low">-</b></div>
-          <div class="stat"><span class="muted">고장 중 PC</span><b id="st-rep">-</b></div>
-          <div class="stat"><span class="muted">오늘 출근</span><b id="st-att">-</b></div>
-          <div class="stat"><span class="muted">긴급 인수인계</span><b id="st-hand">-</b></div>
+          <div class="stat" data-go="stock"><span class="muted">부족 재고</span><b id="st-low">-</b></div>
+          <div class="stat" data-go="repair"><span class="muted">고장 중 PC</span><b id="st-rep">-</b></div>
+          <div class="stat" data-go="attendance"><span class="muted">오늘 출근</span><b id="st-att">-</b></div>
+          <div class="stat" data-go="handover"><span class="muted">긴급 인수인계</span><b id="st-hand">-</b></div>
         </div>
         <div class="grid2">
           <div class="card"><h3>재고 보충 필요</h3><ul id="home-low" class="list"></ul></div>
@@ -82,6 +82,10 @@
             <button id="btn-out" class="btn">퇴근</button>
           </div>
           <p id="attendance-msg" class="muted"></p>
+        </div>
+        <div class="card">
+          <h3>오늘 근무 현황</h3>
+          <ul id="att-today" class="list"></ul>
         </div>
         <div class="card">
           <h3>최근 기록</h3>
@@ -117,6 +121,7 @@
             </div>
             <p id="import-msg" class="muted"></p>
           </details>
+          <div class="card-head"><div class="chips" id="stock-filter"><button class="chip is-active" data-filter="all">전체</button><button class="chip" data-filter="low">부족만</button></div><span id="stock-count" class="muted"></span></div>
           <p id="stock-msg" class="muted"></p>
           <ul id="stock-list" class="list"></ul>
         </div>
@@ -152,6 +157,7 @@
             <input id="cs-vault" type="number" placeholder="금고 합계" />
           </div>
           <div class="row"><input id="cs-note" placeholder="메모" /><button id="btn-cs-add" class="btn primary">정산 저장</button></div>
+          <p id="cs-preview" class="muted"></p>
           <p id="cs-msg" class="muted"></p>
           <h3>기록</h3>
           <ul id="settle-list" class="list"></ul>
@@ -196,14 +202,14 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=7"></script>
-  <script src="js/store.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
-  <script src="js/catalog.js?v=7"></script>
-  <script src="js/stock.js?v=7"></script>
-  <script src="js/repair.js?v=7"></script>
-  <script src="js/import.js?v=7"></script>
-  <script src="js/extra.js?v=7"></script>
-  <script src="js/home.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/store.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
+  <script src="js/catalog.js?v=8"></script>
+  <script src="js/stock.js?v=8"></script>
+  <script src="js/repair.js?v=8"></script>
+  <script src="js/import.js?v=8"></script>
+  <script src="js/extra.js?v=8"></script>
+  <script src="js/home.js?v=8"></script>
 </body>
 </html>

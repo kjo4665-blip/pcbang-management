@@ -44,6 +44,14 @@
   }
 
   // ---- 시재 정산 입력 ----
+  function updatePreview() {
+    const diff = (Number($("#cs-counter").value) || 0) + (Number($("#cs-kiosk").value) || 0) - (Number($("#cs-system").value) || 0);
+    const el = $("#cs-preview");
+    const hasInput = ["#cs-system", "#cs-counter", "#cs-kiosk"].some((s) => $(s).value !== "");
+    el.textContent = hasInput ? `예상 차이: ${won(diff)} (계수 + 키오스크 − 시스템 현금)` : "";
+    el.className = diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
+  }
+  ["#cs-system", "#cs-counter", "#cs-kiosk"].forEach((s) => $(s).addEventListener("input", updatePreview));
   $("#cs-date").value = new Date().toISOString().slice(0, 10);
   $("#btn-cs-add").addEventListener("click", async () => {
     const date = $("#cs-date").value;
@@ -61,6 +69,7 @@
       });
       $("#cs-msg").textContent = `저장됨 · 차이 ${won(diff)}`;
       ["#cs-shift", "#cs-actor", "#cs-system", "#cs-counter", "#cs-kiosk", "#cs-vault", "#cs-note"].forEach((s) => ($(s).value = ""));
+      updatePreview();
       window.ExtraModule && window.ExtraModule.render();
     } catch (e) { $("#cs-msg").textContent = "저장 실패: " + e.message; }
   });

@@ -5,6 +5,8 @@
   let cache = [];
   let orders = [];
   let openOrd = null;
+  let filter = "all";
+  const isLow = (p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
 
   function setMsg(t) { $("#stock-msg").textContent = t; }
 
@@ -17,11 +19,15 @@
   async function render() {
     try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
     const q = $("#stock-search").value.trim().toLowerCase();
-    const rows = cache.filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q));
+    const rows = cache
+      .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
+      .filter((p) => filter !== "low" || isLow(p))
+      .sort((a, b) => Number(isLow(b)) - Number(isLow(a)));
+    $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">상품이 없습니다. "상품 추가"에서 등록하세요.</li>'; return; }
 
     $("#stock-list").innerHTML = rows.map((p) => {
-      const low = Number(p.qty) <= Number(p.min_qty || 0);
+      const low = isLow(p);
       const qtyCell = auditMode
         ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
         : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
@@ -29,7 +35,7 @@
       const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
       const panel = openOrd === p.id ? ordPanel(p) : "";
       return `<li class="prod ${low ? "is-low" : ""}">
-        <span style="display:flex;align-items:center">${thumb}<span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
+        <span style="display:flex;align-items:center">${thumb}<span>${low ? '<span class="badge low">부족</span> ' : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
           <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span></span>
         <span class="prod-actions">${qtyCell}
           <button class="btn small" data-ord="${p.id}">입고</button>
@@ -74,6 +80,13 @@
   });
 
   $("#stock-search").addEventListener("input", render);
+  $("#stock-filter").addEventListener("click", (e) => {
+    const f = e.target.dataset.filter;
+    if (!f) return;
+    filter = f;
+    $$("#stock-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.filter === f));
+    render();
+  });
 
   $("#stock-list").addEventListener("click", async (e) => {
     const t = e.target;
