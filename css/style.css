@@ -52,3 +52,22 @@ body[data-theme="c"] {
   background: var(--bg);
 }
 body[data-theme="c"] .btn.primary, body[data-theme="c"] .theme-btn.is-active { color: #0f1418; }
+
+/* ===== 추가: 로그인, 상단 우측, 목록 (모바일 대응) ===== */
+[hidden] { display: none !important; }
+.auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; position: relative; z-index: 1; }
+.auth-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+.auth-card input { width: 100%; }
+.auth-logo { width: 56px; height: 56px; object-fit: contain; align-self: center; }
+.top-right { display: flex; align-items: center; gap: 8px; }
+.btn.small { padding: 6px 10px; font-size: 13px; }
+.prod { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.prod-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.prod.is-low { background: rgba(224, 48, 44, .06); }
+details { margin: 10px 0; }
+summary { cursor: pointer; padding: 6px 0; }
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; gap: 10px; }
+  .top-right { width: 100%; justify-content: space-between; }
+  .row input { flex: 1 1 140px; }
+}

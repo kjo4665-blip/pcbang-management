@@ -1,81 +1,113 @@
 (function () {
-  const $ = (s) => document.querySelector(s);
+  const { $, $$, esc } = window.UI;
   const T = "products";
   let auditMode = false;
-
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function render() {
-    const q = $("#stock-search").value.trim().toLowerCase();
-    const rows = Store.list(T)
-      .filter((p) => !q || (p.name + " " + (p.cat || "")).toLowerCase().includes(q))
-      .sort((a, b) => (a.cat || "").localeCompare(b.cat || "") || a.name.localeCompare(b.name));
-
-    if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">등록된 상품이 없습니다.</li>'; return; }
-
-    $("#stock-list").innerHTML = rows.map((p) => {
-      const low = Number(p.qty) <= Number(p.min || 0);
-      const qtyCell = auditMode
-        ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
-        : `<button class="btn" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn" data-inc="${p.id}">+</button>`;
-      return `<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}</span>
-          ${low ? '<span class="muted">· 부족</span>' : ""}</span>
-        <span>${qtyCell} <button class="btn" data-del="${p.id}" title="상품 삭제">삭제</button></span>
-      </li>`;
-    }).join("");
-
-    if (auditMode) {
-      $("#stock-list").insertAdjacentHTML("afterend", "");
-    }
-  }
+  let cache = [];
 
   function setMsg(t) { $("#stock-msg").textContent = t; }
 
-  $("#btn-prod-add").addEventListener("click", () => {
+  async function load() {
+    cache = await Store.list(T, { order: "name", ascending: true });
+    return cache;
+  }
+
+  async function render() {
+    try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
+    const q = $("#stock-search").value.trim().toLowerCase();
+    const rows = cache.filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q));
+    if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">상품이 없습니다. "상품 추가"에서 등록하세요.</li>'; return; }
+
+    $("#stock-list").innerHTML = rows.map((p) => {
+      const low = Number(p.qty) <= Number(p.min_qty || 0);
+      const qtyCell = auditMode
+        ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
+        : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
+      const link = p.link ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">열기</a>` : "";
+      return `<li class="prod ${low ? "is-low" : ""}">
+        <span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
+          <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span>
+        <span class="prod-actions">${qtyCell}
+          <button class="btn small" data-edit="${p.id}">수정</button>
+          <button class="btn small" data-del="${p.id}">삭제</button></span>
+      </li>`;
+    }).join("");
+  }
+
+  const findP = (id) => cache.find((x) => x.id === id);
+
+  $("#btn-prod-add").addEventListener("click", async () => {
     const name = $("#prod-name").value.trim();
     if (!name) return setMsg("상품명을 입력해 주세요.");
-    Store.insert(T, { name, cat: $("#prod-cat").value.trim(), min: Number($("#prod-min").value) || 0, qty: 0 });
-    $("#prod-name").value = ""; $("#prod-cat").value = ""; $("#prod-min").value = "";
-    setMsg(`'${name}' 추가됨`);
-    render();
+    try {
+      await Store.insert(T, {
+        name,
+        cat: $("#prod-cat").value.trim(),
+        min_qty: Number($("#prod-min").value) || 0,
+        target_qty: Number($("#prod-target").value) || 0,
+        vendor: $("#prod-vendor").value.trim(),
+        link: $("#prod-link").value.trim(),
+        qty: 0,
+      });
+      ["#prod-name", "#prod-cat", "#prod-min", "#prod-target", "#prod-vendor", "#prod-link"].forEach((s) => ($(s).value = ""));
+      setMsg(`'${name}' 추가됨`);
+      render();
+    } catch (e) { setMsg("추가 실패: " + e.message); }
   });
 
   $("#stock-search").addEventListener("input", render);
 
-  $("#stock-list").addEventListener("click", (e) => {
+  $("#stock-list").addEventListener("click", async (e) => {
     const t = e.target;
-    if (t.dataset.inc) { const p = Store.list(T).find((x) => x.id === t.dataset.inc); Store.update(T, p.id, { qty: Number(p.qty) + 1 }); }
-    if (t.dataset.dec) { const p = Store.list(T).find((x) => x.id === t.dataset.dec); Store.update(T, p.id, { qty: Math.max(0, Number(p.qty) - 1) }); }
-    if (t.dataset.del) {
-      const p = Store.list(T).find((x) => x.id === t.dataset.del);
-      if (confirm(`'${p.name}' 상품을 삭제할까요?`)) Store.remove(T, p.id);
-    }
-    render();
+    try {
+      if (t.dataset.inc) { const p = findP(t.dataset.inc); await Store.update(T, p.id, { qty: Number(p.qty) + 1 }); }
+      if (t.dataset.dec) { const p = findP(t.dataset.dec); await Store.update(T, p.id, { qty: Math.max(0, Number(p.qty) - 1) }); }
+      if (t.dataset.del) {
+        const p = findP(t.dataset.del);
+        if (confirm(`'${p.name}' 상품을 삭제할까요?`)) await Store.remove(T, p.id);
+      }
+      if (t.dataset.edit) { await editProduct(findP(t.dataset.edit)); }
+    } catch (err) { setMsg("처리 실패: " + err.message); }
+    if (t.dataset.inc || t.dataset.dec || t.dataset.del || t.dataset.edit) render();
   });
 
+  async function editProduct(p) {
+    const name = prompt("상품명", p.name); if (name === null) return;
+    const cat = prompt("분류", p.cat || ""); if (cat === null) return;
+    const min = prompt("최소수량", p.min_qty); if (min === null) return;
+    const target = prompt("목표수량", p.target_qty); if (target === null) return;
+    const vendor = prompt("구매처", p.vendor || ""); if (vendor === null) return;
+    const link = prompt("상품 링크", p.link || ""); if (link === null) return;
+    await Store.update(T, p.id, {
+      name: name.trim() || p.name, cat: cat.trim(), min_qty: Number(min) || 0,
+      target_qty: Number(target) || 0, vendor: vendor.trim(), link: link.trim(),
+    });
+  }
+
   // 재고조사 모드: 실제 센 수량을 입력하고 한 번에 저장
-  $("#btn-stock-audit").addEventListener("click", () => {
+  $("#btn-stock-audit").addEventListener("click", async () => {
     if (!auditMode) {
       auditMode = true;
       $("#btn-stock-audit").textContent = "조사 저장";
       setMsg("실제 센 수량을 입력한 뒤 '조사 저장'을 누르세요.");
       render();
-    } else {
-      const inputs = document.querySelectorAll("[data-count]");
-      let changed = 0;
-      inputs.forEach((i) => {
-        const id = i.dataset.count;
-        const before = Store.list(T).find((x) => x.id === id);
-        const after = Math.max(0, Number(i.value) || 0);
-        if (before && Number(before.qty) !== after) { Store.update(T, id, { qty: after, auditedAt: new Date().toISOString() }); changed++; }
-      });
-      auditMode = false;
-      $("#btn-stock-audit").textContent = "재고조사 모드";
-      setMsg(`재고조사 저장 완료 (변경 ${changed}건, ${new Date().toLocaleString("ko-KR")})`);
-      render();
+      return;
     }
+    let changed = 0;
+    try {
+      for (const i of document.querySelectorAll("[data-count]")) {
+        const p = findP(i.dataset.count);
+        const after = Math.max(0, Number(i.value) || 0);
+        if (p && Number(p.qty) !== after) {
+          await Store.update(T, p.id, { qty: after, audited_at: new Date().toISOString() });
+          changed++;
+        }
+      }
+    } catch (err) { setMsg("저장 실패: " + err.message); }
+    auditMode = false;
+    $("#btn-stock-audit").textContent = "재고조사 모드";
+    setMsg(`재고조사 저장 완료 (변경 ${changed}건, ${new Date().toLocaleString("ko-KR")})`);
+    render();
   });
 
-  render();
+  window.StockModule = { render };
 })();

@@ -1,27 +1,51 @@
-// 데이터 저장소. 지금은 이 기기 브라우저(localStorage)에 저장합니다.
-// 나중에 Supabase를 연결할 때 이 파일 안의 함수만 바꾸면 됩니다.
+// 데이터 저장소 (Supabase). 화면 코드는 이 함수들만 사용합니다.
 window.Store = (function () {
-  const key = (table) => "pcbang." + table;
+  let sb = null;
 
-  function list(table) {
-    try { return JSON.parse(localStorage.getItem(key(table))) || []; } catch (e) { return []; }
+  function init() {
+    const cfg = window.APP_CONFIG;
+    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+    return sb;
   }
-  function save(table, rows) {
-    localStorage.setItem(key(table), JSON.stringify(rows));
+  const client = () => sb;
+
+  async function session() {
+    const { data } = await sb.auth.getSession();
+    return data.session || null;
   }
-  function insert(table, row) {
-    const rows = list(table);
-    const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...row, createdAt: new Date().toISOString() };
-    rows.push(item);
-    save(table, rows);
-    return item;
+  const signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
+  const signUp = (email, password) => sb.auth.signUp({ email, password });
+  const signOut = () => sb.auth.signOut();
+
+  async function list(table, { order = "created_at", ascending = true, limit } = {}) {
+    let q = sb.from(table).select("*").order(order, { ascending });
+    if (limit) q = q.limit(limit);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data || [];
   }
-  function update(table, id, patch) {
-    const rows = list(table).map((r) => (r.id === id ? { ...r, ...patch } : r));
-    save(table, rows);
+  async function insert(table, row) {
+    const { data, error } = await sb.from(table).insert(row).select().single();
+    if (error) throw error;
+    return data;
   }
-  function remove(table, id) {
-    save(table, list(table).filter((r) => r.id !== id));
+  async function update(table, id, patch) {
+    const { error } = await sb.from(table).update(patch).eq("id", id);
+    if (error) throw error;
   }
-  return { list, save, insert, update, remove };
+  async function remove(table, id) {
+    const { error } = await sb.from(table).delete().eq("id", id);
+    if (error) throw error;
+  }
+  async function uid() {
+    const s = await session();
+    return s ? s.user.id : null;
+  }
+  async function upsert(table, rows, onConflict) {
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await sb.from(table).upsert(rows.slice(i, i + 200), { onConflict });
+      if (error) throw error;
+    }
+  }
+  return { init, client, session, signIn, signUp, signOut, list, insert, update, remove, uid, upsert };
 })();
