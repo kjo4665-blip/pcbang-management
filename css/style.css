@@ -1,0 +1,54 @@
+/* ===== 공통 ===== */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif; min-height: 100vh; position: relative; }
+h2 { margin: 0 0 8px; font-size: 20px; }
+h3 { margin: 0 0 8px; font-size: 16px; }
+.muted { opacity: .65; font-size: 14px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; min-width: 0; flex: 1; }
+.btn { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font-size: 15px; }
+.btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+/* ===== 헤더 / 탭 ===== */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { width: 40px; height: 40px; object-fit: contain; }
+.brand-name { font-weight: 700; font-size: 16px; }
+.brand-sub { font-size: 12px; opacity: .6; }
+.theme-switch { display: flex; gap: 6px; }
+.theme-btn { width: 36px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font-weight: 700; }
+.theme-btn.is-active { background: var(--accent); color: #fff; border-color: transparent; }
+.tabs { display: flex; gap: 6px; padding: 0 16px; overflow-x: auto; position: relative; z-index: 1; }
+.tab { padding: 10px 14px; border: none; background: transparent; color: var(--text); opacity: .6; cursor: pointer; font-size: 14px; white-space: nowrap; border-bottom: 3px solid transparent; }
+.tab.is-active { opacity: 1; border-bottom-color: var(--accent); font-weight: 700; }
+main { padding: 16px; position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+.view { display: none; }
+.view.is-active { display: block; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+
+/* ===== 배경 캐릭터 (opacity로 은은하게) ===== */
+.bg-popcorn { position: fixed; inset: 0; pointer-events: none; z-index: 0; background: var(--bg-art) center 85% / 320px no-repeat; opacity: var(--bg-opacity, .16); }
+
+/* ===== 스타일 A: 밝은 카드형 ===== */
+body[data-theme="a"] {
+  --bg: #fff7ea; --card: #ffffff; --text: #2b2418; --line: #f0e2c8; --accent: #f4a300;
+  --bg-opacity: .16; --bg-art: none;
+  background: var(--bg);
+}
+
+/* ===== 스타일 B: 팝콘 PC CAFE 브랜드 배경 ===== */
+body[data-theme="b"] {
+  --bg: #1f1a14; --card: rgba(255, 250, 240, .96); --text: #2b2418; --line: #e8d9bd; --accent: #e0302c;
+  --bg-opacity: .22; --bg-art: none;
+  background: var(--bg);
+}
+
+/* ===== 스타일 C: 다크 네온 ===== */
+body[data-theme="c"] {
+  --bg: #0f1418; --card: #161e25; --text: #e7f5f3; --line: #23313b; --accent: #2de2c5;
+  --bg-opacity: .10; --bg-art: none;
+  background: var(--bg);
+}
+body[data-theme="c"] .btn.primary, body[data-theme="c"] .theme-btn.is-active { color: #0f1418; }

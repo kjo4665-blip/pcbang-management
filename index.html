@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>팝콘 PC CAFE · 까치산점 관리</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="a">
+  <div class="bg-popcorn" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img id="brand-logo" alt="로고" />
+      <div>
+        <div class="brand-name" id="store-name"></div>
+        <div class="brand-sub">재고 · 출퇴근 · 정산</div>
+      </div>
+    </div>
+    <div class="theme-switch" role="group" aria-label="스타일 선택">
+      <button data-set-theme="a" class="theme-btn">A</button>
+      <button data-set-theme="b" class="theme-btn">B</button>
+      <button data-set-theme="c" class="theme-btn">C</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="attendance" class="tab is-active">출퇴근</button>
+    <button data-tab="stock" class="tab">재고</button>
+    <button data-tab="repair" class="tab">컴퓨터 유지보수</button>
+    <button data-tab="settle" class="tab">시재 정산</button>
+  </nav>
+
+  <main>
+    <section id="view-attendance" class="view is-active">
+      <div class="card">
+        <h2>오늘 출퇴근</h2>
+        <p class="muted" id="clock-now"></p>
+        <div class="row">
+          <input id="worker-name" placeholder="직원 이름" />
+          <button id="btn-in" class="btn primary">출근</button>
+          <button id="btn-out" class="btn">퇴근</button>
+        </div>
+        <p id="attendance-msg" class="muted"></p>
+      </div>
+      <div class="card">
+        <h3>최근 기록</h3>
+        <ul id="attendance-list" class="list"></ul>
+      </div>
+    </section>
+
+    <section id="view-stock" class="view">
+      <div class="card">
+        <h2>재고</h2>
+        <p class="muted">상품 DB 연결 전입니다. 다음 단계에서 추가합니다.</p>
+      </div>
+    </section>
+
+    <section id="view-repair" class="view">
+      <div class="card">
+        <h2>컴퓨터 유지보수</h2>
+        <p class="muted">고장 기록 화면은 다음 단계에서 추가합니다.</p>
+      </div>
+    </section>
+
+    <section id="view-settle" class="view">
+      <div class="card">
+        <h2>시재 정산</h2>
+        <p class="muted">정산 화면은 다음 단계에서 추가합니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
