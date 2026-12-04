@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -138,15 +138,26 @@
 
       <section id="view-repair" class="view">
         <div class="card">
-          <h2>컴퓨터 유지보수</h2>
-          <p class="muted">고장 난 PC를 등록하고, 고치면 목록에서 지웁니다.</p>
+          <div class="card-head">
+            <h2>컴퓨터 유지보수</h2>
+            <div class="stats-inline"><span class="badge low" id="rep-count">고장 0대</span></div>
+          </div>
+          <p class="muted">고장 난 PC를 등록합니다. 고치면 "고침"을 누르고, 이력에 자동으로 남습니다.</p>
           <div class="row">
-            <input id="rep-pc" type="number" min="1" placeholder="PC 번호" />
+            <input id="rep-pc" type="number" min="1" placeholder="PC 번호" style="max-width:120px" />
             <input id="rep-desc" placeholder="증상 (예: 키보드 안 됨)" />
             <button id="btn-rep-add" class="btn primary">고장 등록</button>
           </div>
           <p id="repair-msg" class="muted"></p>
+          <h3>고장 중인 PC</h3>
           <ul id="repair-list" class="list"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>수리 이력</h3>
+            <input id="rep-hist-search" placeholder="PC 번호로 찾기" class="narrow" style="max-width:180px" />
+          </div>
+          <ul id="repair-history" class="list"></ul>
         </div>
       </section>
 
@@ -211,15 +222,15 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=10"></script>
-  <script src="js/store.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
-  <script src="js/attendance.js?v=10"></script>
-  <script src="js/catalog.js?v=10"></script>
-  <script src="js/stock.js?v=10"></script>
-  <script src="js/repair.js?v=10"></script>
-  <script src="js/import.js?v=10"></script>
-  <script src="js/extra.js?v=10"></script>
-  <script src="js/home.js?v=10"></script>
+  <script src="js/config.js?v=11"></script>
+  <script src="js/store.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+  <script src="js/attendance.js?v=11"></script>
+  <script src="js/catalog.js?v=11"></script>
+  <script src="js/stock.js?v=11"></script>
+  <script src="js/repair.js?v=11"></script>
+  <script src="js/import.js?v=11"></script>
+  <script src="js/extra.js?v=11"></script>
+  <script src="js/home.js?v=11"></script>
 </body>
 </html>

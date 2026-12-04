@@ -150,3 +150,6 @@ select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
   .stats3 { grid-template-columns: 1fr; }
   .btn.big { padding: 14px; }
 }
+
+/* ===== 유지보수 ===== */
+.stats-inline { display: flex; gap: 6px; align-items: center; }
