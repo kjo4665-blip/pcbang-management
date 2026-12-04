@@ -300,3 +300,45 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
   .cs-top, .cs-two, .cs-three { grid-template-columns: 1fr; }
   .cs-hero h2 { font-size: 20px; } .cs-last .big { font-size: 32px; }
 }
+
+/* ===== 카테고리 구분: 은은한 배경 틴트 + 상단 색선 (과하지 않게) ===== */
+#view-home { --cat: #f4a300; }
+#view-attendance { --cat: #3a7bd5; }
+#view-staff { --cat: #7a4fd6; }
+#view-stock { --cat: #e8741c; }
+#view-repair { --cat: #e0302c; }
+#view-settle { --cat: #2e9e5b; }
+#view-handover { --cat: #1ea7b8; }
+#view-notice { --cat: #b38f00; }
+#view-checklist { --cat: #5b8c2a; }
+#view-recipe { --cat: #c040c9; }
+#view-cost { --cat: #8a5a3c; }
+.view .card:not(.cs-panel) { background: color-mix(in srgb, var(--cat, transparent) 6%, var(--card)); border-top: 4px solid color-mix(in srgb, var(--cat, var(--line)) 70%, var(--card)); }
+.view .card h2, .view .card h3 { color: color-mix(in srgb, var(--cat, currentColor) 55%, var(--text)); }
+.view .stat { background: color-mix(in srgb, var(--cat, transparent) 7%, var(--card)); }
+/* 현재 탭 밑줄도 카테고리 색 */
+.tab[data-tab="attendance"].is-active { border-bottom-color: #3a7bd5; }
+.tab[data-tab="staff"].is-active { border-bottom-color: #7a4fd6; }
+.tab[data-tab="stock"].is-active { border-bottom-color: #e8741c; }
+.tab[data-tab="repair"].is-active { border-bottom-color: #e0302c; }
+.tab[data-tab="settle"].is-active { border-bottom-color: #2e9e5b; }
+.tab[data-tab="handover"].is-active { border-bottom-color: #1ea7b8; }
+.tab[data-tab="notice"].is-active { border-bottom-color: #b38f00; }
+.tab[data-tab="checklist"].is-active { border-bottom-color: #5b8c2a; }
+.tab[data-tab="recipe"].is-active { border-bottom-color: #c040c9; }
+.tab[data-tab="cost"].is-active { border-bottom-color: #8a5a3c; }
+
+/* 시재 정산: 카운터(초록) / 키오스크(파랑) / 지출(빨강) / 수입(노랑) / 금고(보라) — 연한 배경으로 구분 */
+.cs-panel { border-top-width: 4px; border-top-style: solid; }
+.cs-panel.counter { --p: #2e9e5b; border-top-color: var(--p); }
+.cs-panel.kiosk { --p: #3a7bd5; border-top-color: var(--p); }
+.cs-panel.exp { --p: #e0302c; border-top-color: var(--p); }
+.cs-panel.inc { --p: #d69a00; border-top-color: var(--p); }
+.cs-panel.vlt { --p: #7a4fd6; border-top-color: var(--p); }
+.view .cs-panel { background: color-mix(in srgb, var(--p) 7%, var(--card)); border-color: color-mix(in srgb, var(--p) 25%, var(--line)); }
+.cs-panel h3 { color: var(--p) !important; }
+.cs-panel .dt th, .cs-panel .dt-total { background: color-mix(in srgb, var(--p) 11%, var(--card)); }
+.cs-panel .dt td { border-top-color: color-mix(in srgb, var(--p) 18%, var(--line)); }
+.cs-panel .dt tr:focus-within { background: color-mix(in srgb, var(--p) 14%, transparent); }
+.cs-panel .dt-total b { color: var(--p) !important; }
+.cs-panel h3::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--p); margin-right: 8px; }
