@@ -2,30 +2,44 @@
 (function () {
   const { $, esc, fmt } = window.UI;
   const won = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
+  const chipsHtml = (items, active) => items.map((c) => `<button class="chip${c.v === active ? " is-active" : ""}" data-v="${esc(c.v)}">${esc(c.label)}</button>`).join("");
+  const setChip = (box, v) => box.querySelectorAll(".chip").forEach((c) => c.classList.toggle("is-active", c.dataset.v === v));
 
-  // ---- 인수인계 ----
+  // ---- 인수인계: 미완료 우선, 긴급·기한 지남 표시 ----
+  let hoAll = [];
+  let hoFilter = "open";
   async function renderHandover() {
-    try {
-      const rows = await Store.list("handovers", { order: "created_at", ascending: false, limit: 100 });
-      $("#ho-list").innerHTML = rows.length ? rows.map((h) => `
-        <li class="prod ${h.done ? "muted" : ""}">
-          <span>${h.urgent ? "🔴 " : ""}<b>${esc(h.title)}</b>${h.assignee ? " · 담당 " + esc(h.assignee) : ""}
-            ${h.due ? '<span class="muted">· 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
-            <br /><span class="muted">${esc(h.body)}</span></span>
-          <span class="prod-actions">
-            <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "다시 열기" : "완료"}</button>
-            <button class="btn small" data-ho-del="${h.id}">삭제</button>
-          </span>
-        </li>`).join("") : '<li class="muted">인수인계가 없습니다.</li>';
-    } catch (e) { $("#ho-msg").textContent = "불러오기 실패: " + e.message; }
+    try { hoAll = await Store.list("handovers", { order: "created_at", ascending: false, limit: 200 }); }
+    catch (e) { return ($("#ho-msg").textContent = "불러오기 실패: " + e.message); }
+    const now = Date.now();
+    const openCount = hoAll.filter((h) => !h.done).length;
+    $("#ho-count").textContent = `미완료 ${openCount}건`;
+    let rows = hoAll.filter((h) => hoFilter === "all" || (hoFilter === "open" ? !h.done : h.urgent && !h.done));
+    rows = rows.slice().sort((a, b) => Number(b.urgent && !b.done) - Number(a.urgent && !a.done) || Number(a.done) - Number(b.done));
+    $("#ho-list").innerHTML = rows.length ? rows.map((h) => {
+      const overdue = h.due && !h.done && new Date(h.due).getTime() < now;
+      return `<li class="prod ${h.done ? "is-done" : ""}">
+        <span>${h.urgent && !h.done ? '<span class="badge low">긴급</span> ' : ""}${overdue ? '<span class="badge low">기한 지남</span> ' : ""}
+          <b>${esc(h.title)}</b>${h.assignee ? ' <span class="muted">· 담당 ' + esc(h.assignee) + "</span>" : ""}
+          ${h.due ? '<span class="muted">· 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
+          ${h.body ? '<br /><span class="muted">' + esc(h.body) + "</span>" : ""}</span>
+        <span class="prod-actions">
+          <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "다시 열기" : "완료"}</button>
+          <button class="btn small" data-ho-del="${h.id}">삭제</button>
+        </span></li>`;
+    }).join("") : '<li class="muted">해당하는 인수인계가 없습니다.</li>';
   }
+  $("#ho-filter").addEventListener("click", (e) => {
+    const v = e.target.dataset.v; if (!v) return;
+    hoFilter = v; setChip($("#ho-filter"), v); renderHandover();
+  });
   $("#btn-ho-add").addEventListener("click", async () => {
     const title = $("#ho-title").value.trim();
     if (!title) return ($("#ho-msg").textContent = "제목을 입력해 주세요.");
     try {
       await Store.insert("handovers", {
         title, body: $("#ho-body").value.trim(), assignee: $("#ho-assignee").value.trim(),
-        due: $("#ho-due").value, urgent: $("#ho-urgent").checked, done: false,
+        due: $("#ho-due").value || null, urgent: $("#ho-urgent").checked, done: false,
       });
       ["#ho-title", "#ho-body", "#ho-assignee", "#ho-due"].forEach((s) => ($(s).value = ""));
       $("#ho-urgent").checked = false;
@@ -36,62 +50,88 @@
   $("#ho-list").addEventListener("click", async (e) => {
     const t = e.target;
     try {
-      if (t.dataset.hoDone) { await Store.update("handovers", t.dataset.hoDone, { done: t.dataset.val === "1" }); }
-      if (t.dataset.hoDel && confirm("삭제할까요?")) { await Store.remove("handovers", t.dataset.hoDel); }
+      if (t.dataset.hoDone) await Store.update("handovers", t.dataset.hoDone, { done: t.dataset.val === "1" });
+      if (t.dataset.hoDel && confirm("삭제할까요?")) await Store.remove("handovers", t.dataset.hoDel);
     } catch (err) { $("#ho-msg").textContent = "처리 실패: " + err.message; }
     if (t.dataset.hoDone || t.dataset.hoDel) renderHandover();
   });
 
-  // ---- 공지 ----
+  // ---- 공지: 고정 공지 먼저 ----
   async function renderNotice() {
     try {
       const rows = await Store.list("notices", { order: "created_at", ascending: false, limit: 100 });
+      rows.sort((a, b) => Number(b.pinned) - Number(a.pinned));
       $("#nt-list").innerHTML = rows.length ? rows.map((n) => `
-        <li class="prod"><span><b>${esc(n.title)}</b><br /><span class="muted">${esc(n.body)}</span></span>
-          <span class="prod-actions"><button class="btn small" data-nt-del="${n.id}">삭제</button></span></li>`).join("")
+        <li class="prod"><span>${n.pinned ? '<span class="badge ok">고정</span> ' : ""}<b>${esc(n.title)}</b> <span class="muted">· ${fmt(n.created_at)}</span>
+          ${n.body ? '<br /><span class="muted">' + esc(n.body).replace(/\n/g, "<br />") + "</span>" : ""}</span>
+          <span class="prod-actions">
+            <button class="btn small" data-nt-pin="${n.id}" data-val="${n.pinned ? 0 : 1}">${n.pinned ? "고정 해제" : "고정"}</button>
+            <button class="btn small" data-nt-del="${n.id}">삭제</button></span></li>`).join("")
         : '<li class="muted">공지가 없습니다.</li>';
     } catch (e) { $("#nt-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
   $("#btn-nt-add").addEventListener("click", async () => {
     const title = $("#nt-title").value.trim();
     if (!title) return;
-    await Store.insert("notices", { title, body: $("#nt-body").value.trim() });
-    $("#nt-title").value = ""; $("#nt-body").value = "";
+    try { await Store.insert("notices", { title, body: $("#nt-body").value.trim(), pinned: $("#nt-pin").checked }); }
+    catch (e) { return ($("#nt-msg").textContent = "등록 실패: " + e.message); }
+    $("#nt-title").value = ""; $("#nt-body").value = ""; $("#nt-pin").checked = false; $("#nt-msg").textContent = "";
     renderNotice();
   });
   $("#nt-list").addEventListener("click", async (e) => {
-    const id = e.target.dataset.ntDel;
-    if (!id || !confirm("삭제할까요?")) return;
-    await Store.remove("notices", id);
-    renderNotice();
+    const t = e.target;
+    try {
+      if (t.dataset.ntPin) await Store.update("notices", t.dataset.ntPin, { pinned: t.dataset.val === "1" });
+      if (t.dataset.ntDel) { if (!confirm("삭제할까요?")) return; await Store.remove("notices", t.dataset.ntDel); }
+    } catch (err) { $("#nt-msg").textContent = "처리 실패: " + err.message; }
+    if (t.dataset.ntPin || t.dataset.ntDel) renderNotice();
   });
 
-  // ---- 레시피 ----
+  // ---- 레시피: 분류 칩 + 검색 + 펼쳐보기 ----
   let recipes = [];
+  let rcCat = "";
   async function renderRecipe() {
     try { recipes = await Store.list("recipes", { order: "name", ascending: true }); } catch (e) { return; }
+    const cats = [...new Set(recipes.map((r) => r.category).filter(Boolean))];
+    $("#rc-cats").innerHTML = chipsHtml([{ v: "", label: "전체" }, ...cats.map((c) => ({ v: c, label: c }))], rcCat);
     const q = $("#rc-search").value.trim().toLowerCase();
-    const rows = recipes.filter((r) => !q || (r.name + " " + r.category).toLowerCase().includes(q));
+    const rows = recipes.filter((r) => (!rcCat || r.category === rcCat) && (!q || (r.name + " " + (r.category || "")).toLowerCase().includes(q)));
     $("#rc-list").innerHTML = rows.length ? rows.map((r) => `
-      <li><details><summary><b>${esc(r.name)}</b> <span class="muted">${esc(r.category)}</span></summary>
+      <li><details><summary><b>${esc(r.name)}</b> ${r.category ? '<span class="badge">' + esc(r.category) + "</span>" : ""}</summary>
         ${r.ingredients ? `<p><b>재료</b><br />${esc(r.ingredients).replace(/\n/g, "<br />")}</p>` : ""}
         ${(r.steps || []).length ? `<ol>${r.steps.map((s) => `<li>${esc(s).replace(/\n/g, "<br />")}</li>`).join("")}</ol>` : ""}
         ${r.notes ? `<p class="muted">${esc(r.notes)}</p>` : ""}
       </details></li>`).join("") : '<li class="muted">레시피가 없습니다.</li>';
   }
   $("#rc-search").addEventListener("input", renderRecipe);
+  $("#rc-cats").addEventListener("click", (e) => {
+    const v = e.target.dataset.v; if (v === undefined) return;
+    rcCat = v; renderRecipe();
+  });
 
-  // ---- 시재 정산 기록 ----
+  // ---- 시재 정산 기록: 차이 색 표시, 취소(무효) 처리 가능 ----
   async function renderSettle() {
     try {
       const rows = await Store.list("cash_settlements", { order: "date", ascending: false, limit: 60 });
-      $("#settle-list").innerHTML = rows.length ? rows.map((c) => `
-        <li class="${c.voided ? "muted" : ""}"><b>${esc(c.date)}</b> · ${esc(c.shift)} · ${esc(c.actor)}
-          <span class="muted">· 시스템 ${won(c.system_cash)} / 카운터 ${won(c.counter_total)} / 차이 ${won(c.difference)}</span>
-          ${c.voided ? " (취소됨)" : ""}${c.note ? '<br /><span class="muted">' + esc(c.note) + "</span>" : ""}</li>`).join("")
-        : '<li class="muted">정산 기록이 없습니다.</li>';
+      $("#settle-list").innerHTML = rows.length ? rows.map((c) => {
+        const diff = Number(c.difference || 0);
+        const cls = c.voided ? "muted" : diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
+        return `<li class="prod ${cls}"><span><b>${esc(c.date)}</b> · ${esc(c.shift)} · ${esc(c.actor)}
+          <span class="muted">· 시스템 ${won(c.system_cash)} / 계수 ${won(c.counter_total)} / 키오스크 ${won(c.kiosk_total)}</span>
+          <b class="diff">차이 ${won(diff)}</b>${c.voided ? ' <span class="badge">취소됨</span>' : ""}
+          ${c.note ? '<br /><span class="muted">' + esc(c.note) + "</span>" : ""}</span>
+          <span class="prod-actions"><button class="btn small" data-cs-void="${c.id}" data-val="${c.voided ? 0 : 1}">${c.voided ? "취소 해제" : "기록 취소"}</button></span></li>`;
+      }).join("") : '<li class="muted">정산 기록이 없습니다.</li>';
     } catch (e) { $("#settle-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
+  $("#settle-list").addEventListener("click", async (e) => {
+    const t = e.target;
+    if (!t.dataset.csVoid) return;
+    if (!confirm(t.dataset.val === "1" ? "이 정산 기록을 취소 처리할까요? (삭제는 되지 않고 취소 표시만 됩니다)" : "취소를 해제할까요?")) return;
+    try { await Store.update("cash_settlements", t.dataset.csVoid, { voided: t.dataset.val === "1" }); }
+    catch (err) { return alert("처리 실패: " + err.message); }
+    renderSettle();
+  });
 
   window.ExtraModule = {
     render() { renderHandover(); renderNotice(); renderRecipe(); renderSettle(); },

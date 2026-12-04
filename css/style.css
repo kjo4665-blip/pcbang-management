@@ -153,3 +153,9 @@ select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
 
 /* ===== 유지보수 ===== */
 .stats-inline { display: flex; gap: 6px; align-items: center; }
+
+/* ===== 인수인계 / 공지 / 레시피 / 정산 기록 ===== */
+.prod.is-done { opacity: .5; }
+.prod.is-minus .diff { color: #e0302c; }
+.prod.is-plus .diff { color: #2e9e5b; }
+.prod.is-minus, .prod.is-plus { border-left: 3px solid currentColor; }

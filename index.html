@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>팝콘 PC CAFE · 까치산점 관리</title>
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=12" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -186,7 +186,10 @@
 
       <section id="view-handover" class="view">
         <div class="card">
-          <h2>인수인계</h2>
+          <div class="card-head">
+            <h2>인수인계</h2>
+            <span class="badge" id="ho-count"></span>
+          </div>
           <div class="row">
             <input id="ho-title" placeholder="제목" />
             <input id="ho-assignee" placeholder="담당자" />
@@ -196,6 +199,11 @@
           </div>
           <textarea id="ho-body" placeholder="내용" rows="2"></textarea>
           <p id="ho-msg" class="muted"></p>
+          <div class="chips" id="ho-filter">
+            <button class="chip is-active" data-v="open">미완료</button>
+            <button class="chip" data-v="urgent">긴급만</button>
+            <button class="chip" data-v="all">전체</button>
+          </div>
           <ul id="ho-list" class="list"></ul>
         </div>
       </section>
@@ -205,9 +213,11 @@
           <h2>공지</h2>
           <div class="row">
             <input id="nt-title" placeholder="제목" />
+            <label class="muted"><input type="checkbox" id="nt-pin" style="flex:0" /> 고정</label>
             <button id="btn-nt-add" class="btn primary">등록</button>
           </div>
           <textarea id="nt-body" placeholder="내용" rows="2"></textarea>
+          <p id="nt-msg" class="muted"></p>
           <ul id="nt-list" class="list"></ul>
         </div>
       </section>
@@ -216,21 +226,22 @@
         <div class="card">
           <h2>레시피</h2>
           <input id="rc-search" placeholder="레시피 검색" />
+          <div class="chips" id="rc-cats"></div>
           <ul id="rc-list" class="list"></ul>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="js/config.js?v=11"></script>
-  <script src="js/store.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
-  <script src="js/attendance.js?v=11"></script>
-  <script src="js/catalog.js?v=11"></script>
-  <script src="js/stock.js?v=11"></script>
-  <script src="js/repair.js?v=11"></script>
-  <script src="js/import.js?v=11"></script>
-  <script src="js/extra.js?v=11"></script>
-  <script src="js/home.js?v=11"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/store.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
+  <script src="js/attendance.js?v=12"></script>
+  <script src="js/catalog.js?v=12"></script>
+  <script src="js/stock.js?v=12"></script>
+  <script src="js/repair.js?v=12"></script>
+  <script src="js/import.js?v=12"></script>
+  <script src="js/extra.js?v=12"></script>
+  <script src="js/home.js?v=12"></script>
 </body>
 </html>
