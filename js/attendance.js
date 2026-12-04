@@ -1,23 +1,32 @@
-// 출퇴근: 직원 선택 → 출근/퇴근, 오늘 현황, 월 달력, 일별 근무시간 표, 엑셀/CSV 저장
+// 출퇴근: 직원 선택 → 출근/퇴근, 현재 근무 중, 직원별 색 달력, 직원×날짜 근무시간 표, 엑셀/CSV 저장
 (function () {
   const { $, esc } = window.UI;
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  const COLORS = ["#6d4fd6", "#e0457b", "#e8741c", "#1fa37a", "#1ea7b8", "#3b6fd1", "#b38f00", "#c040c9", "#5b8c2a", "#8a5a3c"];
+
   let employees = [];
-  let records = [];          // 전체 기록(시간순)
-  let segs = [];             // 출근~퇴근 구간
+  let records = [];
+  let segs = [];
   let calMonth = firstOfMonth(new Date());
+  let calFilter = "";
 
   function firstOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
   const pad = (n) => String(n).padStart(2, "0");
   const ymd = (d) => { const x = new Date(d); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
   const hm = (d) => `${pad(new Date(d).getHours())}:${pad(new Date(d).getMinutes())}`;
-  const hoursOf = (s) => (s.outAt ? (new Date(s.outAt) - new Date(s.inAt)) / 3600000 : 0);
-  const hmText = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${pad(m % 60)}`; };
+  const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  const floor10 = (min) => Math.floor(min / 10) * 10;          // 10분 단위 내림
+  const hmText = (min) => `${Math.floor(min / 60)}:${pad(min % 60)}`;
   const round2 = (n) => Math.round(n * 100) / 100;
   const msg = (t) => { $("#attendance-msg").textContent = t; };
   const activeNames = () => employees.filter((e) => e.active).map((e) => e.name);
+  const colorOf = (name) => {
+    const i = employees.findIndex((e) => e.name === name);
+    return COLORS[(i < 0 ? 0 : i) % COLORS.length];
+  };
+  const monthInfo = () => ({ y: calMonth.getFullYear(), m: calMonth.getMonth(), days: new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate() });
 
-  // 직원별로 출근→퇴근 구간을 만든다. 퇴근이 없으면 근무중(outAt null).
+  // 출근~퇴근 구간 만들기. 퇴근이 없으면 근무중(outAt null)
   function buildSegments(list) {
     const by = {};
     for (const r of list) (by[r.worker] ||= []).push(r);
@@ -38,6 +47,44 @@
     return out;
   }
 
+  // 자정을 넘는 근무는 날짜별로 나눈다
+  function dayParts(s) {
+    if (!s.outAt) return [];
+    const parts = [];
+    let a = new Date(s.inAt);
+    const b = new Date(s.outAt);
+    while (a < b) {
+      const next = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
+      const end = b < next ? b : next;
+      parts.push({ key: ymd(a), min: (end - a) / 60000 });
+      a = end;
+    }
+    return parts;
+  }
+
+  // 이번 달 집계: mins[직원][날짜] (완료 기록만), open[직원][날짜] (근무중)
+  function monthAgg() {
+    const { y, m, days } = monthInfo();
+    const prefix = `${y}-${pad(m + 1)}-`;
+    const mins = {}, open = {};
+    for (const s of segs) {
+      if (!s.outAt) {
+        const k = ymd(s.inAt);
+        if (k.startsWith(prefix)) (open[s.name] ||= {})[k] = true;
+        continue;
+      }
+      for (const p of dayParts(s)) {
+        if (!p.key.startsWith(prefix)) continue;
+        const row = (mins[s.name] ||= {});
+        row[p.key] = (row[p.key] || 0) + p.min;
+      }
+    }
+    const names = [...new Set([...activeNames(), ...Object.keys(mins), ...Object.keys(open)])];
+    return { y, m, days, names, mins, open };
+  }
+
+  const cellMin = (agg, name, key) => floor10((agg.mins[name] && agg.mins[name][key]) || 0);
+
   async function load() {
     employees = await Store.list("employees", { order: "name", ascending: true });
     records = await Store.list("attendance", { order: "at", ascending: true, limit: 5000 });
@@ -51,23 +98,11 @@
     if (names.includes(keep)) sel.value = keep;
   }
 
-  function renderToday() {
-    const today = ymd(new Date());
-    const mine = segs.filter((s) => ymd(s.inAt) === today);
-    const by = {};
-    for (const s of mine) {
-      const w = (by[s.name] ||= { first: s.inAt, open: false, h: 0 });
-      if (new Date(s.inAt) < new Date(w.first)) w.first = s.inAt;
-      if (!s.outAt) w.open = true;
-      w.h += hoursOf(s);
-    }
-    const names = Object.keys(by);
-    $("#att-today").innerHTML = names.length
-      ? names.map((n) => {
-          const w = by[n];
-          return `<li><b>${esc(n)}</b> <span class="badge ${w.open ? "ok" : ""}">${w.open ? "근무중" : "퇴근"}</span> <span class="muted">첫 출근 ${hm(w.first)} · 누적 ${hmText(w.h)}</span></li>`;
-        }).join("")
-      : '<li class="muted">오늘 출근 기록이 없습니다.</li>';
+  function renderNow() {
+    const open = segs.filter((s) => !s.outAt).sort((a, b) => new Date(a.inAt) - new Date(b.inAt));
+    $("#att-now").innerHTML = open.length
+      ? open.map((s) => `<li><span class="emp-chip" style="--c:${colorOf(s.name)}">${esc(s.name)}</span> 출근 ${esc(new Date(s.inAt).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }))}</li>`).join("")
+      : '<li class="muted">현재 근무 중인 직원이 없습니다.</li>';
   }
 
   function renderRecent() {
@@ -78,74 +113,82 @@
       : '<li class="muted">기록이 없습니다.</li>';
   }
 
-  function monthInfo() {
-    const y = calMonth.getFullYear(), m = calMonth.getMonth();
-    return { y, m, days: new Date(y, m + 1, 0).getDate() };
-  }
-
   function renderCalendar() {
     const { y, m, days } = monthInfo();
     $("#cal-title").textContent = `${y}년 ${m + 1}월`;
+    $("#cal-filter").innerHTML = `<option value="">전체 직원</option>` +
+      employees.map((e) => `<option value="${esc(e.name)}" ${calFilter === e.name ? "selected" : ""}>${esc(e.name)}${e.active ? "" : " (퇴사)"}</option>`).join("");
+    $("#cal-legend").innerHTML = employees.map((e) => `<span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span>`).join("");
+
     const byDay = {};
-    for (const s of segs) (byDay[ymd(s.inAt)] ||= []).push(s);
+    for (const s of segs) {
+      if (calFilter && s.name !== calFilter) continue;
+      (byDay[ymd(s.inAt)] ||= []).push(s);
+    }
+    const today = ymd(new Date());
     let html = DOW.map((d, i) => `<div class="cal-h${i === 0 ? " sun" : i === 6 ? " sat" : ""}">${d}</div>`).join("");
     for (let i = 0; i < new Date(y, m, 1).getDay(); i++) html += '<div class="cal-cell empty"></div>';
     for (let d = 1; d <= days; d++) {
-      const key = ymd(new Date(y, m, d));
+      const date = new Date(y, m, d), key = ymd(date);
       const items = (byDay[key] || []).slice().sort((a, b) => new Date(a.inAt) - new Date(b.inAt))
-        .map((s) => `<div class="cal-item"><b>${esc(s.name)}</b> ${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : "근무중"}</div>`).join("");
-      html += `<div class="cal-cell"><div class="cal-day">${d}</div>${items}</div>`;
+        .map((s) => `<div class="cal-item" style="--c:${colorOf(s.name)}"><b>${esc(s.name)}</b> ${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : "근무중"}</div>`).join("");
+      html += `<div class="cal-cell${key === today ? " today" : ""}"><div class="cal-day${date.getDay() === 0 ? " sun" : date.getDay() === 6 ? " sat" : ""}">${d}</div>${items}</div>`;
     }
     $("#cal-grid").innerHTML = html;
   }
 
-  // 이번 달 일별·직원별 근무시간 (표와 엑셀이 같이 씀)
-  function monthData() {
-    const { y, m, days } = monthInfo();
-    const inMonth = segs.filter((s) => { const d = new Date(s.inAt); return d.getFullYear() === y && d.getMonth() === m; });
-    const names = [...activeNames(), ...new Set(inMonth.map((s) => s.name))].filter((n, i, a) => a.indexOf(n) === i);
-    const hours = {}, open = {};
-    for (const s of inMonth) {
-      const k = ymd(s.inAt);
-      (hours[k] ||= {})[s.name] = ((hours[k] || {})[s.name] || 0) + hoursOf(s);
-      if (!s.outAt) (open[k] ||= {})[s.name] = true;
-    }
-    return { y, m, days, names, hours, open };
-  }
-
   function renderTable() {
-    const { y, m, days, names, hours, open } = monthData();
-    const totals = names.map(() => 0);
-    let head = `<thead><tr><th>날짜</th>${names.map((n) => `<th>${esc(n)}</th>`).join("")}<th>합계</th></tr></thead>`;
-    let body = "";
-    for (let d = 1; d <= days; d++) {
-      const date = new Date(y, m, d), key = ymd(date), dow = date.getDay();
+    const agg = monthAgg();
+    const { y, m, days } = agg;
+    const names = calFilter ? agg.names.filter((n) => n === calFilter) : agg.names;
+    const dayTot = {}, dayCnt = {};
+    let grand = 0, workedDays = new Set(), people = new Set();
+
+    const head = `<thead><tr><th class="lbl">직원</th>${range(days).map((d) => {
+      const dow = new Date(y, m, d).getDay();
+      return `<th class="${dow === 0 ? "sun" : dow === 6 ? "sat" : ""}">${d}<br><small>${DOW[dow]}</small></th>`;
+    }).join("")}<th>합계</th></tr></thead>`;
+
+    const body = names.map((n) => {
       let rowSum = 0;
-      const cells = names.map((n, i) => {
-        const h = (hours[key] || {})[n] || 0;
-        totals[i] += h; rowSum += h;
-        if (open[key] && open[key][n]) return `<td>근무중</td>`;
-        return `<td>${h ? hmText(h) : "-"}</td>`;
+      const cells = range(days).map((d) => {
+        const key = ymd(new Date(y, m, d));
+        if (agg.open[n] && agg.open[n][key]) return `<td class="open">근무중</td>`;
+        const v = cellMin(agg, n, key);
+        rowSum += v;
+        dayTot[d] = (dayTot[d] || 0) + v;
+        if (v > 0) { dayCnt[d] = (dayCnt[d] || 0) + 1; workedDays.add(key); people.add(n); }
+        return `<td>${v ? hmText(v) : "-"}</td>`;
       }).join("");
-      body += `<tr><td class="${dow === 0 ? "sun" : dow === 6 ? "sat" : ""}">${m + 1}/${d} (${DOW[dow]})</td>${cells}<td><b>${rowSum ? hmText(rowSum) : "-"}</b></td></tr>`;
-    }
-    const grand = totals.reduce((a, b) => a + b, 0);
-    const foot = `<tfoot><tr><td>월 합계</td>${totals.map((t) => `<td>${hmText(t)}</td>`).join("")}<td>${hmText(grand)}</td></tr></tfoot>`;
-    $("#work-table").innerHTML = head + `<tbody>${body}</tbody>` + foot;
+      grand += rowSum;
+      return `<tr><th class="lbl"><span class="emp-chip" style="--c:${colorOf(n)}">${esc(n)}</span></th>${cells}<td><b>${rowSum ? hmText(rowSum) : "-"}</b></td></tr>`;
+    }).join("");
+
+    const totRow = `<tr class="sumrow"><th class="lbl">일별 총 근무시간</th>${range(days).map((d) => `<td>${dayTot[d] ? hmText(dayTot[d]) : "-"}</td>`).join("")}<td><b>${grand ? hmText(grand) : "-"}</b></td></tr>`;
+    const cntRow = `<tr class="sumrow"><th class="lbl">일별 근무 인원</th>${range(days).map((d) => `<td>${dayCnt[d] || 0}명</td>`).join("")}<td></td></tr>`;
+    $("#work-table").innerHTML = head + `<tbody>${body || '<tr><td class="muted">기록이 없습니다.</td></tr>'}${totRow}${cntRow}</tbody>`;
+
+    const activeDays = workedDays.size;
+    $("#sum-title").textContent = `${y}년 ${m + 1}월 근무 기록`;
+    $("#sum-people").textContent = `${people.size}명`;
+    $("#sum-total").textContent = hmText(grand) + " (시간)";
+    $("#sum-avg").textContent = activeDays ? hmText(Math.round(grand / activeDays)) : "0:00";
   }
 
-  // 엑셀/CSV 공통 표 (시간은 소수 시간으로 저장해 합계 계산이 가능하게)
+  // 엑셀/CSV 공통 표 (시간은 소수 시간으로 저장해 엑셀에서 계산 가능)
   function exportRows() {
-    const { y, m, days, names, hours } = monthData();
+    const agg = monthAgg();
+    const { y, m, days, names } = agg;
     const rows = [["날짜", "요일", ...names.map((n) => n + " (시간)"), "합계 (시간)"]];
     const totals = names.map(() => 0);
     for (let d = 1; d <= days; d++) {
       const date = new Date(y, m, d), key = ymd(date);
       let sum = 0;
-      const vals = names.map((n, i) => { const h = (hours[key] || {})[n] || 0; totals[i] += h; sum += h; return round2(h); });
-      rows.push([key, DOW[date.getDay()], ...vals, round2(sum)]);
+      const vals = names.map((n, i) => { const v = cellMin(agg, n, key); totals[i] += v; sum += v; return round2(v / 60); });
+      rows.push([key, DOW[date.getDay()], ...vals, round2(sum / 60)]);
     }
-    rows.push(["월 합계", "", ...totals.map(round2), round2(totals.reduce((a, b) => a + b, 0))]);
+    const all = totals.reduce((a, b) => a + b, 0);
+    rows.push(["월 합계", "", ...totals.map((t) => round2(t / 60)), round2(all / 60)]);
     return { rows, file: `근무기록_${y}-${pad(m + 1)}` };
   }
 
@@ -160,7 +203,7 @@
     $("#work-msg").textContent = `${file}.xlsx 저장 완료`;
   }
 
-  // 구글 시트는 로그인 연동 없이 CSV로 저장합니다. 드라이브에 올리면 구글 시트로 열 수 있습니다.
+  // 구글 시트는 로그인 연동 없이 CSV로 저장합니다. 드라이브에 올린 뒤 Google 스프레드시트로 열면 됩니다.
   function saveCsv() {
     const { rows, file } = exportRows();
     const text = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -174,10 +217,10 @@
 
   async function render() {
     try { await load(); } catch (e) { return msg("불러오기 실패: " + e.message); }
-    renderToday();
-    renderRecent();
+    renderNow();
     renderCalendar();
     renderTable();
+    renderRecent();
     renderStaff();
   }
 
@@ -194,7 +237,7 @@
   // ---- 직원 관리 (직원 탭) ----
   function renderStaff() {
     $("#emp-list").innerHTML = employees.length
-      ? employees.map((e) => `<li class="prod"><span><b>${esc(e.name)}</b> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'}</span>
+      ? employees.map((e) => `<li class="prod"><span><span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'}</span>
           <span class="prod-actions"><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
           <button class="btn small" data-emp-del="${e.id}">삭제</button></span></li>`).join("")
       : '<li class="muted">등록된 직원이 없습니다.</li>';
@@ -237,8 +280,11 @@
     try { await window.Store.remove("attendance", id); } catch (err) { return msg("삭제 실패: " + err.message); }
     await render();
   });
-  $("#cal-prev").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); renderTable(); });
-  $("#cal-next").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); renderTable(); });
+  const moveMonth = (delta) => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1); renderCalendar(); renderTable(); };
+  $("#cal-prev").addEventListener("click", () => moveMonth(-1));
+  $("#cal-next").addEventListener("click", () => moveMonth(1));
+  $("#cal-this").addEventListener("click", () => { calMonth = firstOfMonth(new Date()); renderCalendar(); renderTable(); });
+  $("#cal-filter").addEventListener("change", (e) => { calFilter = e.target.value; renderCalendar(); renderTable(); });
   $("#btn-xlsx").addEventListener("click", saveExcel);
   $("#btn-gsheet").addEventListener("click", saveCsv);
 
