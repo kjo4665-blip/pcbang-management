@@ -3,11 +3,14 @@
   const T = "products";
   let auditMode = false;
   let cache = [];
+  let orders = [];
+  let openOrd = null;
 
   function setMsg(t) { $("#stock-msg").textContent = t; }
 
   async function load() {
     cache = await Store.list(T, { order: "name", ascending: true });
+    orders = await Store.list("orders", { order: "created_at", ascending: false });
     return cache;
   }
 
@@ -24,17 +27,32 @@
         : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
       const link = p.link ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">열기</a>` : "";
       const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
+      const panel = openOrd === p.id ? ordPanel(p) : "";
       return `<li class="prod ${low ? "is-low" : ""}">
         <span style="display:flex;align-items:center">${thumb}<span>${low ? "⚠️ " : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
           <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span></span>
         <span class="prod-actions">${qtyCell}
+          <button class="btn small" data-ord="${p.id}">입고</button>
           <button class="btn small" data-edit="${p.id}">수정</button>
           <button class="btn small" data-del="${p.id}">삭제</button></span>
-      </li>`;
+      </li>${panel}`;
     }).join("");
   }
 
   const findP = (id) => cache.find((x) => x.id === id);
+
+  function ordPanel(p) {
+    const mine = orders.filter((o) => o.product_id === p.id && !o.cancelled).slice(0, 20);
+    const hist = mine.length
+      ? mine.map((o) => `<div class="muted">${new Date(o.created_at).toLocaleDateString("ko-KR")} · +${o.amount}${o.unit ? " " + esc(o.unit) : ""}${o.supplier ? " · " + esc(o.supplier) : ""}${o.note ? " · " + esc(o.note) : ""}</div>`).join("")
+      : '<div class="muted">입고 기록이 없습니다.</div>';
+    return `<li class="prod-ord"><div class="row">
+      <input id="ord-amt" type="number" min="1" placeholder="입고 수량" style="max-width:110px" />
+      <input id="ord-sup" placeholder="공급처" value="${esc(p.vendor || "")}" />
+      <input id="ord-note" placeholder="메모 (선택)" />
+      <button class="btn primary small" data-ord-add="${p.id}">입고 추가</button>
+    </div>${hist}</li>`;
+  }
 
   $("#btn-prod-add").addEventListener("click", async () => {
     const name = $("#prod-name").value.trim();
@@ -59,6 +77,21 @@
 
   $("#stock-list").addEventListener("click", async (e) => {
     const t = e.target;
+    if (t.dataset.ord) { openOrd = openOrd === t.dataset.ord ? null : t.dataset.ord; return render(); }
+    if (t.dataset.ordAdd) {
+      const p = findP(t.dataset.ordAdd);
+      const amt = Number($("#ord-amt").value);
+      if (!(amt > 0)) return setMsg("입고 수량을 입력해 주세요.");
+      try {
+        await Store.insert("orders", {
+          product_id: p.id, amount: amt, unit: "", supplier: $("#ord-sup").value.trim(),
+          actor: "", note: $("#ord-note").value.trim(), received: true, cancelled: false,
+        });
+        await Store.update(T, p.id, { qty: Number(p.qty) + amt });
+        setMsg(`'${p.name}' ${amt}개 입고 기록됨`);
+      } catch (err) { setMsg("입고 저장 실패: " + err.message); }
+      return render();
+    }
     try {
       if (t.dataset.inc) { const p = findP(t.dataset.inc); await Store.update(T, p.id, { qty: Number(p.qty) + 1 }); }
       if (t.dataset.dec) { const p = findP(t.dataset.dec); await Store.update(T, p.id, { qty: Math.max(0, Number(p.qty) - 1) }); }
