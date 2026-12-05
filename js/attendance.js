@@ -225,7 +225,7 @@
   }
 
   // 경고음: 삑-삑 (브라우저 내장 소리, 파일 필요 없음)
-  function warnBeep() {
+  function warnBeep(text) {
     try {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       const c = new A(), t0 = c.currentTime;
@@ -233,6 +233,12 @@
         g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22); o.start(t0 + d); o.stop(t0 + d + 0.24); });
       setTimeout(() => c.close(), 900);
     } catch (e) { /* 소리 실패는 무시 */ }
+    // 음성 안내: "이미 출근하셨습니다"
+    try {
+      const m = String(text || "");
+      const say = /이미 출근/.test(m) ? "이미 출근하셨습니다" : /이미 퇴근/.test(m) ? "이미 퇴근하셨습니다" : /출근 기록이 없/.test(m) ? "출근 기록이 없습니다. 먼저 출근해 주세요" : "";
+      if (say && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1; setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 650); }
+    } catch (e) { /* 음성 실패는 무시 */ }
   }
   let recording = false;
   async function record(type) {
@@ -244,8 +250,8 @@
       // 이미 같은 기록이 마지막이면 막기 (출근 후엔 퇴근만, 퇴근 후엔 출근만)
       const recs = (await window.Store.list("attendance", { order: "at", ascending: false, limit: 300 })).filter((a) => a.worker === worker);
       const last = recs[0];
-      if (last && last.type === type) return warnBeep(), msg(`⚠️ ${worker}님은 이미 ${label}하였습니다. (${new Date(last.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })})`);
-      if (!last && type === "out") return warnBeep(), msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
+      if (last && last.type === type) return warnBeep(`이미 ${label}`), msg(`⚠️ ${worker}님은 이미 ${label}하였습니다. (${new Date(last.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })})`);
+      if (!last && type === "out") return warnBeep("출근 기록이 없"), msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
     } catch (e) { /* 확인 실패 시 그대로 진행 */ }
     try {
       await window.Store.insert("attendance", { worker, type, at: new Date().toISOString() });
