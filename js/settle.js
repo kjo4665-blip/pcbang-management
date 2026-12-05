@@ -86,9 +86,11 @@
     t.innerHTML = `<small>${h < 12 ? "오전" : "오후"}</small> ${h % 12 || 12}:${p2(d.getMinutes())}<small class="sec">:${p2(d.getSeconds())}</small>`;
     $("#cs-clock-d").textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})`;
   }
+  let punching = false;
   setInterval(tickClock, 1000);
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-punch]"); if (!b) return;
+    if (punching) return; punching = true; setTimeout(() => (punching = false), 1500); // 연타 방지
     const type = b.dataset.punch, label = type === "in" ? "출근" : "퇴근", out = $("#cs-punch-msg");
     const worker = $("#cs-actor") ? $("#cs-actor").value : "";
     if (!worker) { out.textContent = "⚠️ 아래 「정산자」에서 직원을 먼저 선택해 주세요."; out.className = "cs-punch-msg bad"; return; }
