@@ -604,3 +604,13 @@ details > *:not(summary) { margin-top: 10px; }
 /* 권종 아이콘 */
 .cs-dn { display: inline-flex; align-items: center; gap: 10px; }
 .cs-ic { flex: 0 0 auto; display: block; }
+
+.cs-clock-row { display: flex; align-items: center; justify-content: center; gap: 24px; width: 100%; }
+.cs-clock-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cs-punch { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 120px; padding: 18px 20px; border-radius: 18px; border: 2px solid; font-size: 30px; font-weight: 800; cursor: pointer; background: #fff; }
+.cs-punch span { font-size: 22px; }
+.cs-punch.in { border-color: #2e9e4f; color: #1f7a39; background: #eaf8ee; }
+.cs-punch.out { border-color: #d64545; color: #b02a2a; background: #fdeeee; }
+.cs-punch:active { transform: scale(.97); } .cs-punch:disabled { opacity: .5; }
+.cs-punch-msg { margin-top: 10px; font-weight: 700; min-height: 1.2em; } .cs-punch-msg.ok { color: #1f7a39; } .cs-punch-msg.bad { color: #b02a2a; }
+@media (max-width: 760px) { .cs-clock-row { gap: 8px; } .cs-punch { min-width: 76px; padding: 12px 8px; font-size: 24px; } .cs-punch span { font-size: 16px; } .cs-clock b { font-size: 40px !important; } .cs-clock-mid .muted { font-size: 11px; } }

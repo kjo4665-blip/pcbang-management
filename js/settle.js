@@ -87,6 +87,21 @@
     $("#cs-clock-d").textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})`;
   }
   setInterval(tickClock, 1000);
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-punch]"); if (!b) return;
+    const type = b.dataset.punch, label = type === "in" ? "출근" : "퇴근", out = $("#cs-punch-msg");
+    const worker = $("#cs-actor") ? $("#cs-actor").value : "";
+    if (!worker) { out.textContent = "⚠️ 아래 「정산자」에서 직원을 먼저 선택해 주세요."; out.className = "cs-punch-msg bad"; return; }
+    const now = new Date();
+    if (!confirm(`${worker}님 ${label}를 기록할까요?\n현재 시각 ${now.toLocaleTimeString("ko-KR")}`)) return;
+    b.disabled = true;
+    try {
+      await Store.insert("attendance", { worker, type, at: now.toISOString() });
+      out.textContent = `✅ ${worker}님 ${label} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`; out.className = "cs-punch-msg ok";
+      if (window.AttendanceModule) window.AttendanceModule.render();
+    } catch (err) { out.textContent = "⚠️ 저장 실패: " + err.message; out.className = "cs-punch-msg bad"; }
+    b.disabled = false;
+  });
   async function loadLast() {
     try {
       const rows = (await Store.list("cash_settlements", { order: "created_at", ascending: false, limit: 10 })).filter((r) => !r.voided);
@@ -95,7 +110,7 @@
         ? `<div><span class="muted">현재 시재</span><b class="big">${won(r.counter_total)}</b><span class="muted">${esc(r.date)} · ${esc(SHIFT_NAME[r.shift] || r.shift)} · ${esc(r.actor)} · ${new Date(r.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })} 저장</span></div>
            <div class="last-diff"><span class="muted">해당 정산 오차</span><b class="${Number(r.difference) < 0 ? "neg" : ""}">${won(r.difference)}</b></div>`
         : '<div class="muted">저장된 정산이 아직 없습니다.</div>';
-      $("#cs-last").insertAdjacentHTML("beforeend", '<div class="cs-clock"><span class="muted">현재 시각 (출퇴근 확인용)</span><b id="cs-clock-t"></b><span id="cs-clock-d" class="muted"></span></div>');
+      $("#cs-last").insertAdjacentHTML("beforeend", '<div class="cs-clock"><div class="cs-clock-row"><button type="button" class="cs-punch in" data-punch="in">🟢<span>출근</span></button><div class="cs-clock-mid"><span class="muted">현재 시각 (출퇴근 확인용)</span><b id="cs-clock-t"></b><span id="cs-clock-d" class="muted"></span></div><button type="button" class="cs-punch out" data-punch="out">🔴<span>퇴근</span></button></div><div id="cs-punch-msg" class="cs-punch-msg"></div></div>');
       tickClock();
     } catch (e) {}
   }
