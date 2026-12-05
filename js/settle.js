@@ -3,6 +3,15 @@
 (function () {
   const { $, esc } = window.UI;
   const won = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR") + "원";
+  // 권종 아이콘 (간단한 모양 그림 — 지폐는 색깔 직사각형, 동전은 원)
+  const BILL = { 50000: ["#f6c445", "#b57e08", "5만"], 10000: ["#7cc576", "#3d8b37", "1만"], 5000: ["#e8a27c", "#b8623a", "5천"], 1000: ["#8fb8e8", "#3f78b8", "1천"] };
+  const COIN = { 500: [26, "#d9dde2", "#9aa1ab"], 100: [22, "#d9dde2", "#9aa1ab"], 50: [19, "#cfa95b", "#9a7a2e"], 10: [17, "#d08a4f", "#97592a"] };
+  function icon(v, label) {
+    if (BILL[v]) { const b = BILL[v]; return `<svg class="cs-ic" viewBox="0 0 44 26" width="44" height="26"><rect x="1" y="1" width="42" height="24" rx="3" fill="${b[0]}" stroke="${b[1]}" stroke-width="1.5"/><circle cx="9" cy="13" r="5" fill="none" stroke="${b[1]}" stroke-width="1.2" opacity=".6"/><text x="29" y="17" text-anchor="middle" font-size="11" font-weight="800" fill="${b[1]}">${b[2]}</text></svg>`; }
+    if (COIN[v]) { const c = COIN[v], r = c[0] / 2; return `<svg class="cs-ic" viewBox="0 0 44 26" width="44" height="26"><circle cx="22" cy="13" r="${r - 0.5}" fill="${c[1]}" stroke="${c[2]}" stroke-width="1.5"/><circle cx="22" cy="13" r="${r - 4}" fill="none" stroke="${c[2]}" stroke-width="0.8" opacity=".6"/><text x="22" y="16.5" text-anchor="middle" font-size="9" font-weight="800" fill="${c[2]}">${v}</text></svg>`; }
+    const roll = label.startsWith("500") ? ["#d9dde2", "#9aa1ab"] : ["#d9dde2", "#9aa1ab"];
+    return `<svg class="cs-ic" viewBox="0 0 44 26" width="44" height="26"><rect x="4" y="9" width="36" height="10" rx="2" fill="${roll[0]}" stroke="${roll[1]}" stroke-width="1.3"/><ellipse cx="6" cy="14" rx="3" ry="6" fill="${roll[0]}" stroke="${roll[1]}" stroke-width="1.3"/><ellipse cx="38" cy="14" rx="3" ry="6" fill="${roll[0]}" stroke="${roll[1]}" stroke-width="1.3"/><text x="22" y="17" text-anchor="middle" font-size="8" font-weight="800" fill="${roll[1]}">${label.startsWith("500") ? "500×40" : "100×50"}</text></svg>`;
+  }
   const DENOMS = [["50,000원", 50000], ["10,000원", 10000], ["5,000원", 5000], ["1,000원", 1000], ["500원", 500], ["100원", 100], ["50원", 50], ["10원", 10], ["500원 묶음 (40개)", 20000], ["100원 묶음 (50개)", 5000]];
   const SHIFTS = [["morning", "오전"], ["afternoon", "오후"], ["night", "야간"]];
   const SHIFT_NAME = Object.fromEntries(SHIFTS);
@@ -12,7 +21,7 @@
 
   function build(id, prefix) {
     $(id).innerHTML = `<thead><tr><th>권종</th><th>수량</th><th class="r">금액</th></tr></thead><tbody>` +
-      DENOMS.map((d, i) => `<tr><td><b>${d[0]}</b></td><td><input type="number" min="0" inputmode="numeric" data-${prefix}="${i}" placeholder="0" /></td><td class="r" data-amt-${prefix}="${i}">0원</td></tr>`).join("") + "</tbody>";
+      DENOMS.map((d, i) => `<tr><td><span class="cs-dn">${icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0])}<b>${d[0]}</b></span></td><td><input type="number" min="0" inputmode="numeric" data-${prefix}="${i}" placeholder="0" /></td><td class="r" data-amt-${prefix}="${i}">0원</td></tr>`).join("") + "</tbody>";
   }
   const q = (p, i) => document.querySelector(`[data-${p}="${i}"]`);
   const counts = (p) => DENOMS.map((_, i) => Number(q(p, i).value) || 0);

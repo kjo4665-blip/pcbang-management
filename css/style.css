@@ -600,3 +600,7 @@ details > *:not(summary) { margin-top: 10px; }
 .cs-clock b small.sec { margin: 0 0 0 4px; color: var(--muted, #888); font-size: 0.45em; }
 .cs-clock #cs-clock-d { font-size: 18px; }
 @media (max-width: 760px) { .cs-clock b { font-size: 60px !important; } }
+
+/* 권종 아이콘 */
+.cs-dn { display: inline-flex; align-items: center; gap: 10px; }
+.cs-ic { flex: 0 0 auto; display: block; }
