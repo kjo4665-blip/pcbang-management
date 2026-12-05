@@ -2,6 +2,9 @@ const SB = "https://edtkhjtqgrkkgvrnewsg.supabase.co";
 const KEY = "sb_publishable__dd7LnlZZ9ftkDoJjpbSUw_gOXcKaCX";
 const APP = "https://kjo4665-blip.github.io/pcbang-management/*";
 let running = false;
+let workTab = null; // 작업용 탭 하나를 계속 재사용합니다
+const MAX_PER_RUN = 30, COOLDOWN_MS = 10 * 60 * 1000;
+const BLOCK = /(access denied|captcha|보안\s*문자|로봇이 아닙니다|비정상적인 (접근|트래픽)|접근이 (제한|차단)|자동 ?입력 ?방지|잠시 후 다시 시도|too many requests|request blocked|보안 확인)/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hms = () => new Date().toLocaleTimeString("ko-KR", { hour12: false });
 
@@ -34,30 +37,41 @@ function waitComplete(tabId, ms) {
   });
 }
 
+async function getTab(url) {
+  if (workTab != null) {
+    try { await chrome.tabs.get(workTab); await chrome.tabs.update(workTab, { url, active: false }); return workTab; } catch (e) { workTab = null; }
+  }
+  const t = await chrome.tabs.create({ url, active: false });
+  workTab = t.id; return workTab;
+}
+function closeTab() { if (workTab != null) chrome.tabs.remove(workTab).catch(() => {}); workTab = null; }
+
 async function doJob(j, L) {
-  L("상품 페이지 여는 중");
+  L("상품 페이지로 이동");
   const t0 = Date.now();
-  const tab = await chrome.tabs.create({ url: j.link, active: false });
-  try {
-    const timedOut = await waitComplete(tab.id, 30000);
-    if (timedOut) L("지연: 페이지가 30초 넘게 로딩 중 (계속 진행)");
-    else if (Date.now() - t0 > 12000) L(`지연: 페이지 로딩 ${Math.round((Date.now() - t0) / 1000)}초`);
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: () => { window.__pcb = []; window.alert = (m) => { window.__pcb.push(String(m)); }; window.confirm = (m) => { window.__pcb.push(String(m)); return true; }; } });
-    let res = null;
-    for (let i = 0; i < 8 && !res; i++) { try { res = await chrome.tabs.sendMessage(tab.id, { type: "add", qty: j.qty }); } catch (e) { if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); } }
-    if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
-    let al = "";
-    try { al = ((await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: () => window.__pcb || [] }))[0].result || []).join(" | "); } catch (e) {}
-    if (al) L("사이트 안내창: " + al.slice(0, 80));
-    if (res.status === "clicked") {
-      if (/품절/.test(al)) res = { status: "soldout", note: "품절" };
-      else if (/로그인/.test(al)) res = { status: "failed", note: "로그인 필요" };
-      else if (/담[겼았기]|추가/.test(al)) res = { status: "added", note: "" };
-      else res = { status: "failed", note: "담김 확인 못함" };
-    }
-    L((res.status === "added" ? "완료: 담음" : res.status === "soldout" ? "품절 표시" : "실패: ") + (res.note || ""));
-    return res;
-  } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
+  const tabId = await getTab(j.link);
+  const timedOut = await waitComplete(tabId, 30000);
+  if (timedOut) L("지연: 페이지가 30초 넘게 로딩 중 (계속 진행)");
+  else if (Date.now() - t0 > 12000) L(`지연: 페이지 로딩 ${Math.round((Date.now() - t0) / 1000)}초`);
+  await sleep(800 + Math.random() * 1200);
+  let info = { title: "", text: "" };
+  try { info = (await chrome.scripting.executeScript({ target: { tabId }, func: () => ({ title: document.title, text: (document.body ? document.body.innerText : "").slice(0, 600) }) }))[0].result; } catch (e) {}
+  if (BLOCK.test(info.title + " " + info.text) && !/장바구니 담기|장바구니/.test(info.text.slice(0, 600))) { L("차단 감지: " + (info.title || info.text).slice(0, 60)); const e = new Error("BLOCKED"); throw e; }
+  await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => { window.__pcb = []; window.alert = (m) => { window.__pcb.push(String(m)); }; window.confirm = (m) => { window.__pcb.push(String(m)); return true; }; } });
+  let res = null;
+  for (let i = 0; i < 8 && !res; i++) { try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty }); } catch (e) { if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); } }
+  if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
+  let al = "";
+  try { al = ((await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => window.__pcb || [] }))[0].result || []).join(" | "); } catch (e) {}
+  if (al) L("사이트 안내창: " + al.slice(0, 80));
+  if (res.status === "clicked") {
+    if (/품절/.test(al)) res = { status: "soldout", note: "품절" };
+    else if (/로그인/.test(al)) res = { status: "failed", note: "로그인 필요" };
+    else if (/담[겼았기]|추가/.test(al)) res = { status: "added", note: "" };
+    else res = { status: "failed", note: "담김 확인 못함" };
+  }
+  L((res.status === "added" ? "완료: 담음" : res.status === "soldout" ? "품절 표시" : "실패: ") + (res.note || ""));
+  return res;
 }
 
 async function notifyApp(p) {
@@ -69,6 +83,8 @@ async function notifyApp(p) {
 // 서버에 쌓인 '대기' 작업을 하나씩 가져와(선점) 처리합니다. 폰에서 만든 작업도 여기서 처리됩니다.
 async function pollAndRun() {
   if (running) return;
+  const cd = (await chrome.storage.local.get("cooldownUntil")).cooldownUntil || 0;
+  if (Date.now() < cd) return;
   running = true;
   const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
@@ -80,6 +96,7 @@ async function pollAndRun() {
         await api(`/rest/v1/cart_jobs?status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "중지됨" }) }).catch(() => {});
         await chrome.storage.local.set({ stop: false }); break;
       }
+      if (n >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 10분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
       const next = await api(`/rest/v1/cart_jobs?status=eq.pending&order=created_at&limit=1`);
       if (!next.length) break;
       const claimed = await api(`/rest/v1/cart_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
@@ -94,16 +111,25 @@ async function pollAndRun() {
         const dup = j.product_id ? await api(`/rest/v1/cart_jobs?status=eq.added&updated_at=gte.${since}&product_id=eq.${j.product_id}&id=neq.${j.id}&select=id&limit=1`) : [];
         if (dup.length) { L("최근 24시간 안에 이미 담아서 건너뜀"); r = { status: "skipped", note: "최근 24시간 내 이미 담음" }; }
         else r = await doJob(j, L);
-      } catch (e) { L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) }; }
+      } catch (e) {
+        if (String(e.message) === "BLOCKED") {
+          await patch(j.id, { status: "failed", note: "사이트 차단/로봇 확인 감지", log: lines.join("\n") });
+          await api(`/rest/v1/cart_jobs?status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "차단 감지로 중지됨" }) }).catch(() => {});
+          await chrome.storage.local.set({ cooldownUntil: Date.now() + 30 * 60 * 1000 });
+          await notifyApp({ type: "error", note: "사이트가 접근을 막았습니다(로봇 확인 등). 담기를 중지했고 30분간 쉽니다. 크롬에서 사이트를 직접 열어 확인해 주세요." });
+          break;
+        }
+        L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) };
+      }
       await patch(j.id, { status: r.status, note: r.note || "", log: lines.join("\n") });
       await notifyApp({ type: "progress", name: j.product_name, n });
-      await sleep(2000 + Math.random() * 2500);
+      await sleep(4000 + Math.random() * 5000);
     }
     if (any) await notifyApp({ type: "done" });
   } catch (e) {
     if (!["NOSESSION", "NEEDLOGIN"].includes(String(e.message))) notifyApp({ type: "error", note: String(e.message || e).slice(0, 100) });
     else if (e.message === "NEEDLOGIN") notifyApp({ type: "error", note: "로그인이 만료되었습니다. PC에서 재고 앱을 한 번 열어 주세요." });
-  } finally { clearInterval(keep); running = false; }
+  } finally { clearInterval(keep); closeTab(); running = false; }
 }
 
 chrome.runtime.onMessage.addListener((m) => {

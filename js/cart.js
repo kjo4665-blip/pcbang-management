@@ -31,6 +31,7 @@
     const allDone = total > 0 && done === total;
     let head = `${vendor} ${total}건 · 담음 ${c("added")} · 품절 ${c("soldout")} · 실패 ${c("failed")} · 건너뜀 ${c("skipped")} · 남음 ${total - done}`;
     if (!allDone && !rows.some((r) => r.status !== "pending") && waitSec > 60) head += `\n⚠️ ${waitSec}초째 시작되지 않았습니다. PC가 켜져 있는지, 크롬에 '자동 담기' 확장 프로그램이 설치돼 있는지 확인하세요.`;
+    if (!allDone && rows.some((r) => DONE.includes(r.status)) && !rows.some((r) => r.status === "running") && rows.some((r) => r.status === "pending")) head += "\n⏸ 한 번에 30개까지만 담고 10분 쉰 뒤 남은 상품을 이어서 담습니다 (사이트 접근 제한 방지).";
     if (noLink.length) head += `\n링크가 없어 제외: ${noLink.join(", ")}`;
     $("#cart-text").style.whiteSpace = "pre-line";
     $("#cart-text").textContent = head;
