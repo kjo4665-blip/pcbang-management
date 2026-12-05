@@ -4,6 +4,7 @@
   const T = "ingredient_costs";
   const UNITS = ["개", "g", "kg", "ml", "L", "봉", "팩", "통", "알", "장"];
   let rows = [], prods = [], filter = "all", vtab = "", timers = {};
+  let sumAll = localStorage.getItem("pcb_ic_sumall") === "1"; const sumV = new Set(JSON.parse(localStorage.getItem("pcb_ic_sumv") || "[]")); // 요약 보기(그림·이름·가격만)
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
   const ORDER = ["쿠팡", "네이버", "빅푸드", "동원홈푸드", "롯데칠성", "식봄", "지마켓"];
   const FACT = { kg: [1000, "g"], L: [1000, "ml"] };
@@ -97,6 +98,12 @@
 
   function ph(r) { const p = prods.find((x) => x.id === r.product_id); return p && p.photo_url ? `<img class="ic-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : window.UI.icon(r.category); }
 
+  // 요약 카드: 그림 + 이름 + 단위당 원가만
+  function sumCard(r) {
+    const c = calc(r);
+    return `<div class="ic-scard${c ? "" : " todo"}"><div class="ic-sph">${ph(r)}</div><div class="ic-sname">${esc(r.name)}</div>${c ? `<div class="ic-sprice"><b>${won(c.perUnit)}</b><small> / ${esc(c.unit)}</small></div>` : '<div class="ic-sprice muted">가격 미입력</div>'}</div>`;
+  }
+
   function rowHtml(r) {
     const c = calc(r);
     return `<div class="ic-row${c ? "" : " todo"}" data-id="${r.id}">
@@ -131,11 +138,11 @@
     $("#ic-pick").innerHTML = '<option value="">재고 품목에서 선택…</option>' + prods.filter((p) => !have.has(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)}${p.vendor ? " (" + esc(p.vendor) + ")" : ""}</option>`).join("");
     // 업체 책갈피 (쿠팡 / 네이버 / 빅푸드 …)
     const cnt = (v) => base.filter((r) => (r.vendor || "미지정") === v).length;
-    $("#ic-vendors").innerHTML = `<button class="vtab${vtab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체 <span class="vt-n">${base.length}</span></button>` + vl.map((v, i) => `<button class="vtab${vtab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}">${i + 1}. ${esc(v)} <span class="vt-n">${cnt(v)}</span></button>`).join("");
+    $("#ic-vendors").innerHTML = `<button class="vtab${vtab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체 <span class="vt-n">${base.length}</span></button>` + vl.map((v, i) => `<button class="vtab${vtab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}">${i + 1}. ${esc(v)} <span class="vt-n">${cnt(v)}</span></button>`).join("") + `<button class="vtab ic-sumall${sumAll ? " is-active" : ""}" data-sumall="1" style="--vc:#e07b1f">${sumAll ? "📋 전체 자세히 보기" : "🖼️ 전체 요약 보기"}</button>`;
     if (!list.length) { $("#ic-list").innerHTML = '<p class="muted" style="padding:16px">표시할 재료가 없습니다.</p>'; return; }
     // 업체별로 크게 묶어서 보여줍니다 (쿠팡 → 네이버 → 빅푸드 …)
     const groups = vl.map((v, i) => ({ v, i, items: list.filter((r) => (r.vendor || "미지정") === v) })).filter((g) => g.items.length);
-    $("#ic-list").innerHTML = groups.map((g) => `<section class="ic-group" style="--vc:${VCOL[g.i % VCOL.length]}"><div class="ic-ghead"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-cnt">${g.items.length}개</span><button class="btn small ic-gauto" data-gauto="${esc(g.v)}" data-gm="new">🤖 ${esc(g.v)} 자동 계산</button><button class="btn small ic-gref" data-gauto="${esc(g.v)}" data-gm="refresh">🔄 갱신</button></div>${g.items.map(rowHtml).join("")}</section>`).join("");
+    $("#ic-list").innerHTML = groups.map((g) => `<section class="ic-group" style="--vc:${VCOL[g.i % VCOL.length]}"><div class="ic-ghead"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-cnt">${g.items.length}개</span><button class="btn small ic-gsum${sumAll || sumV.has(g.v) ? " on" : ""}" data-sumv="${esc(g.v)}">${sumAll || sumV.has(g.v) ? "📋 자세히 보기" : "🖼️ 요약 보기"}</button><button class="btn small ic-gauto" data-gauto="${esc(g.v)}" data-gm="new">🤖 ${esc(g.v)} 자동 계산</button><button class="btn small ic-gref" data-gauto="${esc(g.v)}" data-gm="refresh">🔄 갱신</button></div>${sumAll || sumV.has(g.v) ? `<div class="ic-sgrid">${g.items.map(sumCard).join("")}</div>` : g.items.map(rowHtml).join("")}</section>`).join("");
   }
 
   function say(t) { $("#ic-saved").textContent = t; }
@@ -208,8 +215,8 @@
   $("#ic-refresh-all").addEventListener("click", () => bulk("refresh", rows, "등록된"));
   $("#ic-pclose").addEventListener("click", () => { $("#ic-prog").hidden = true; dismissed = pBatch; });
   $("#ic-pstop").addEventListener("click", async () => { post({ type: "price-stop" }); if (pBatch) await Store.client().from("price_jobs").update({ status: "failed", note: "중지됨" }).eq("batch_id", pBatch).eq("status", "pending"); });
-  $("#ic-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-vt]"); if (!b) return; vtab = b.dataset.vt; render(); });
-  $("#ic-list").addEventListener("click", (e) => { const b = e.target.closest("[data-gauto]"); if (!b) return; const v = b.dataset.gauto; bulk(b.dataset.gm, rows.filter((r) => (r.vendor || "미지정") === v), v); });
+  $("#ic-vendors").addEventListener("click", (e) => { const sa = e.target.closest("[data-sumall]"); if (sa) { sumAll = !sumAll; localStorage.setItem("pcb_ic_sumall", sumAll ? "1" : "0"); return render(); } const b = e.target.closest("[data-vt]"); if (!b) return; vtab = b.dataset.vt; render(); });
+  $("#ic-list").addEventListener("click", (e) => { const sv = e.target.closest("[data-sumv]"); if (sv) { const v = sv.dataset.sumv; if (sumAll) { sumAll = false; localStorage.setItem("pcb_ic_sumall", "0"); rows.forEach((r) => sumV.add(r.vendor || "미지정")); } sumV.has(v) ? sumV.delete(v) : sumV.add(v); localStorage.setItem("pcb_ic_sumv", JSON.stringify([...sumV])); return render(); } const b = e.target.closest("[data-gauto]"); if (!b) return; const v = b.dataset.gauto; bulk(b.dataset.gm, rows.filter((r) => (r.vendor || "미지정") === v), v); });
   $("#ic-search").addEventListener("input", render);
   document.querySelector('.tab[data-tab="ingcost"]').addEventListener("click", () => window.IngCostModule.render());
   $("#ic-filter").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; $$("#ic-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.f === f)); render(); });
