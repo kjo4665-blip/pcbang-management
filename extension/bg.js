@@ -110,9 +110,11 @@ async function doJob(j, L) {
   if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
   if (res.status === "nav-click") {
     // 클릭하면 장바구니 페이지로 이동하는 사이트(빅푸드): 주소가 장바구니로 바뀌면 담긴 것
-    let ok = false;
-    for (let i = 0; i < 24 && !ok; i++) { await sleep(500); try { ok = /cart/i.test((await chrome.tabs.get(tabId)).url || ""); } catch (e) { break; } }
-    if (ok) { L("완료: 담음 (장바구니 페이지로 이동 확인)"); return { status: "added", note: "" }; }
+    // 클릭 후 주소가 바뀌면(장바구니 페이지로 이동) 바로 담김 처리하고 다음 상품으로
+    let ok = false, bad = false; const before = ((await chrome.tabs.get(tabId).catch(() => ({}))).url || "").split("#")[0];
+    for (let i = 0; i < 40 && !ok && !bad; i++) { await sleep(250); try { const u = ((await chrome.tabs.get(tabId)).url || "").split("#")[0]; if (u && u !== before) { if (/login|member\/(join|login)/i.test(u)) bad = true; else ok = true; } } catch (e) { break; } }
+    if (ok) { L("완료: 담음 (장바구니로 이동 확인)"); return { status: "added", note: "" }; }
+    if (bad) { L("실패: 로그인 페이지로 이동함"); return { status: "failed", note: "로그인 필요" }; }
     L("실패: 클릭 후 장바구니로 이동하지 않음"); return { status: "failed", note: "담김 확인 못함" };
   }
   const readAfter = async () => { try { return (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => ({ al: (window.__pcb || []).join(" | "), net: window.__pcbNet || [], text: (document.body ? document.body.innerText : "").slice(0, 4000) }) }))[0].result; } catch (e) { return { al: "", net: [], text: "" }; } };
