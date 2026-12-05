@@ -2,8 +2,8 @@
 // 폰에서 눌러도 같은 작업이 서버에 저장되고, 켜져 있는 PC의 확장 프로그램이 이어받습니다.
 (function () {
   const { $, esc } = window.UI;
-  const ST = { pending: "⏳ 대기", running: "🔄 진행 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", skipped: "⏭️ 건너뜀" };
-  const DONE = ["added", "soldout", "failed", "skipped"];
+  const ST = { pending: "⏳ 대기", running: "🔄 진행 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", review: "🔍 확인 필요", skipped: "⏭️ 건너뜀" };
+  const DONE = ["added", "soldout", "failed", "skipped", "review"];
   let vendor = "", batch = null, rows = [], extReady = false, timer = null, startedAt = 0, noLink = [], finished = false;
 
   const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
@@ -29,14 +29,14 @@
     $("#cart-bar2 i").style.width = total ? (done / total * 100) + "%" : "0";
     const waitSec = Math.round((Date.now() - startedAt) / 1000);
     const allDone = total > 0 && done === total;
-    let head = `${vendor} ${total}건 · 담음 ${c("added")} · 품절 ${c("soldout")} · 실패 ${c("failed")} · 건너뜀 ${c("skipped")} · 남음 ${total - done}`;
+    let head = `${vendor} ${total}건 · 담음 ${c("added")} · 품절 ${c("soldout")} · 실패 ${c("failed")} · 확인 필요 ${c("review")} · 건너뜀 ${c("skipped")} · 남음 ${total - done}`;
     if (!allDone && !rows.some((r) => r.status !== "pending") && waitSec > 60) head += `\n⚠️ ${waitSec}초째 시작되지 않았습니다. PC가 켜져 있는지, 크롬에 '자동 담기' 확장 프로그램이 설치돼 있는지 확인하세요.`;
     if (!allDone && rows.some((r) => DONE.includes(r.status)) && !rows.some((r) => r.status === "running") && rows.some((r) => r.status === "pending")) head += "\n⏸ 한 번에 30개까지만 담고 10분 쉰 뒤 남은 상품을 이어서 담습니다 (사이트 접근 제한 방지).";
     if (noLink.length) head += `\n링크가 없어 제외: ${noLink.join(", ")}`;
     $("#cart-text").style.whiteSpace = "pre-line";
     $("#cart-text").textContent = head;
     $("#cart-list").innerHTML = rows.map((r) => {
-      const prob = ["failed", "soldout"].includes(r.status) || /지연|초과|재시도/.test(r.log || "");
+      const prob = ["failed", "soldout", "review"].includes(r.status) || /지연|초과|재시도/.test(r.log || "");
       return `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note ? " · " + esc(r.note) : ""}</span>${prob && r.log ? `<details open><summary class="muted">기록</summary><pre class="cart-log">${esc(r.log)}</pre></details>` : ""}</span><span class="badge ${r.status === "added" ? "ok" : ["pending", "running"].includes(r.status) ? "" : "low"}">${ST[r.status] || r.status}</span></li>`;
     }).join("");
     $("#cart-stop").hidden = allDone;

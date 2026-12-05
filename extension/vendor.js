@@ -27,34 +27,49 @@
   const SOLD = /(일시\s*품절|품절|판매\s*(종료|중지|중단)|재고\s*없음|SOLD\s*OUT)/i;
 
 
-  // 네이버: 옵션이 필수인 상품은 옵션을 골라야 장바구니가 활성화됩니다. hint가 "62호 / 백색"처럼 오면 단계별로 해당 글자가 들어간 항목을 고르고, 없으면 실패로 알려 줍니다.
-  async function pickNaverOptions(hint) {
-    const need = () => /옵션\s*선택\s*\(?필수/.test(bodyText());
-    if (!need()) return null;
+  // 네이버 옵션 선택 규칙
+  // 1) 상품 수정에 적어 둔 옵션 글자(hint)가 있으면 그 글자가 든 판매 중 항목을 고른다
+  // 2) 수량 입력칸(선택된 옵션 박스)이 이미 보이면 현재 옵션 그대로 쓴다
+  // 3) 아니면 품절·비활성을 뺀 옵션이 딱 1개일 때만 고른다 (지난번에 고른 옵션과 다르면 확인 필요)
+  // 4) 0개 또는 2개 이상이면 담지 않고 확인 필요
+  async function pickNaverOptions(hint, last) {
+    const bt = () => bodyText();
+    if (!/옵션\s*선택\s*\(?필수/.test(bt())) return {};
+    const selectedBox = () => /총\s*\d+\s*개/.test(bt()) && /총\s*(상품|금액)/.test(bt());
     const parts = String(hint || "").split(/[\/|>]/).map((x) => x.trim()).filter(Boolean);
     const NOT = /(선물|구매하기|장바구니|찜|톡톡|문의|공유|리뷰)/;
-    const selectedBox = () => /총\s*\d+\s*개/.test(bodyText()) && /총\s*(상품|금액)/.test(bodyText());
+    const dis = (e) => e.getAttribute("aria-disabled") === "true" || e.disabled || /disabled|soldout/i.test(e.className || "") || !!e.closest("[aria-disabled=true]");
+    const chosen = [];
+    if (!parts.length && selectedBox()) return {};
     for (let level = 0; level < 4 && !selectedBox(); level++) {
-      const trg = [...document.querySelectorAll("a[role=button],button,[aria-haspopup]")].filter((e) => vis(e) && !NOT.test(txt(e)) && e.getAttribute("aria-disabled") !== "true" && !e.disabled && e.closest("div,fieldset,section") && /(상품명|선택|수량)/.test(txt(e)) && txt(e).length < 40);
+      const trg = [...document.querySelectorAll("a[role=button],button,[aria-haspopup]")].filter((e) => vis(e) && !NOT.test(txt(e)) && !dis(e) && txt(e).length < 40 && /(상품명|선택|수량|옵션)/.test(txt(e)));
       const t = trg[0]; if (!t) break;
-      t.click(); await sleep(500);
-      const items = [...document.querySelectorAll("[role=option],ul[role=listbox] li,ul li a,ul li")].filter((e) => vis(e) && txt(e) && txt(e).length < 120 && !NOT.test(txt(e)));
-      const ok = items.filter((e) => !/(품절|판매\s*중지)/.test(txt(e)));
-      if (!items.length) return { status: "failed", note: "옵션 목록을 열지 못함" };
-      const want = parts[level] || (parts.length === 0 ? null : parts[parts.length - 1]);
-      let pick = want ? ok.find((e) => txt(e).replace(/\s/g, "").includes(want.replace(/\s/g, ""))) : null;
-      if (!pick && !want) return { status: "failed", note: "옵션 선택 필요 — 상품 수정에서 '네이버 옵션'을 입력하세요" };
-      if (!pick) return { status: ok.length ? "failed" : "soldout", note: ok.length ? `옵션 '${want}' 없음` : "품절(옵션 모두 품절)" };
-      (pick.querySelector("a,button") || pick).click(); await sleep(600);
+      t.click(); await sleep(600);
+      const items = [...document.querySelectorAll("[role=option],ul[role=listbox] li,ul li")].filter((e) => vis(e) && txt(e) && txt(e).length < 150 && !NOT.test(txt(e)));
+      if (!items.length) return { fail: { status: "review", note: "옵션 목록을 열지 못함 — 직접 확인" } };
+      const ok = items.filter((e) => !dis(e) && !/(품절|판매\s*중지|재고\s*없음)/.test(txt(e)));
+      const want = parts[level];
+      let pick = null;
+      if (want) pick = ok.find((e) => txt(e).replace(/\s/g, "").includes(want.replace(/\s/g, "")));
+      else if (ok.length === 1) pick = ok[0];
+      if (!pick) {
+        const names = ok.slice(0, 6).map((e) => txt(e).slice(0, 30)).join(" / ");
+        if (want) return { fail: ok.length ? { status: "review", note: `옵션 '${want}' 없음 — 있는 옵션: ${names}` } : { status: "soldout", note: "품절(옵션 모두 품절)" } };
+        return { fail: { status: "review", note: ok.length ? `옵션 ${ok.length}개 중 선택 필요: ${names}` : "선택 가능한 옵션 없음(모두 품절)" } };
+      }
+      chosen.push(txt(pick).slice(0, 60));
+      (pick.querySelector("a,button") || pick).click(); await sleep(700);
     }
-    if (!selectedBox()) return { status: "failed", note: "옵션 선택 확인 못함" };
-    return null;
+    if (!selectedBox()) return { fail: { status: "review", note: "옵션 선택 확인 못함 — 직접 확인" } };
+    const opt = chosen.join(" / ");
+    if (!parts.length && last && opt && last !== opt) return { fail: { status: "review", note: `지난번 옵션(${last})과 달라서 확인 필요: ${opt}` } };
+    return { option: opt };
   }
 
-  let pendingBtn = null;
-  async function add(qty, option) {
+  let pendingBtn = null, naverOpt = "";
+  async function add(qty, option, last) {
     if (/login|nidlogin|nid\.naver\.com/i.test(location.href) && !/\/vp\/products/.test(location.href)) return { status: "failed", note: "로그인 필요" };
-    if (H.includes("naver.com")) { await sleep(800); const r = await pickNaverOptions(option); if (r) return r; }
+    if (H.includes("naver.com")) { await sleep(800); const r = await pickNaverOptions(option, last); if (r.fail) return r.fail; naverOpt = r.option || ""; }
     const btn = await waitFor(findCartBtn, 10000);
     if (!btn) {
       if (SOLD.test(bodyText())) return { status: "soldout", note: "품절" };
@@ -71,12 +86,12 @@
       return ok ? { status: "added", note: "" } : { status: "failed", note: "담김 확인 못함(이미 담겨 있을 수 있음)" };
     }
     await sleep(400);
-    return { status: "clicked", note: "" }; // 네이버: 성공 여부는 확장 프로그램 본체가 네트워크 응답으로 확인합니다
+    return { status: "clicked", note: "", option: naverOpt }; // 네이버: 성공 여부는 확장 프로그램 본체가 네트워크 응답으로 확인합니다
   }
 
   chrome.runtime.onMessage.addListener((m, _s, send) => {
     if (!m || m.type !== "add") return;
-    add(Number(m.qty) || 1, m.option).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
+    add(Number(m.qty) || 1, m.option, m.last).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
     return true;
   });
 })();

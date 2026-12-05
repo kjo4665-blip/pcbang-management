@@ -102,12 +102,15 @@ async function doJob(j, L) {
       XMLHttpRequest.prototype.send = function () { this.addEventListener("loadend", () => { if (/cart|basket/i.test(this.__u) && /POST|PUT/i.test(this.__m)) window.__pcbNet.push({ u: this.__u.slice(0, 60), s: this.status }); }); return xs.apply(this, arguments); };
     } catch (e) {}
   } });
-  let res = null;
+  let res = null, last = "";
+  if (/naver\.com/.test(j.link || "") && j.product_id) { try { const lj = await api(`/rest/v1/cart_jobs?product_id=eq.${j.product_id}&status=eq.added&note=like.${encodeURIComponent("옵션:*")}&order=updated_at.desc&limit=1&select=note`); if (lj[0]) last = lj[0].note.replace(/^옵션:\s*/, ""); } catch (e) {} }
   for (let i = 0; i < 8 && !res; i++) {
-    try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty, option: j.option_hint || (/몬스터/.test(j.product_name || "") ? "단품" : "") }); }
+    try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty, last, option: j.option_hint || (/몬스터/.test(j.product_name || "") ? "단품" : "") }); }
     catch (e) { if (/closed|port/i.test(String(e.message))) { res = { status: "nav-click" }; break; } if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); }
   }
   if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
+  if (res.status === "review") { L("확인 필요: " + res.note); return res; }
+  const optNote = res.option ? "옵션: " + res.option : "";
   if (res.status === "nav-click") {
     // 클릭하면 장바구니 페이지로 이동하는 사이트(빅푸드): 주소가 장바구니로 바뀌면 담긴 것
     // 클릭 후 주소가 바뀌면(장바구니 페이지로 이동) 바로 담김 처리하고 다음 상품으로
@@ -131,6 +134,7 @@ async function doJob(j, L) {
     else if (/(필수\s*옵션|옵션을\s*선택)/.test(info2.al + info2.text.slice(0, 1500)) && !info2.net.length) res = { status: "failed", note: "옵션 선택 필요" };
     else res = { status: "failed", note: "담김 확인 못함" };
   }
+  if (res.status === "added" && optNote && !res.note) res.note = optNote;
   L((res.status === "added" ? "완료: 담음" : res.status === "soldout" ? "품절 표시" : "실패: ") + (res.note || ""));
   return res;
 }
