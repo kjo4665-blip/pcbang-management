@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=45" />
+  <link rel="stylesheet" href="css/style.css?v=46" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -132,17 +132,19 @@
 
     <main>
       <section id="view-home" class="view is-active">
-        <div class="stats">
-          <div class="stat" data-go="stock"><span class="muted">부족 재고</span><b id="st-low">-</b></div>
-          <div class="stat" data-go="repair"><span class="muted">고장 중 PC</span><b id="st-rep">-</b></div>
-          <div class="stat" data-go="attendance"><span class="muted">오늘 출근</span><b id="st-att">-</b></div>
-          <div class="stat" data-go="handover"><span class="muted">긴급 인수인계</span><b id="st-hand">-</b></div>
+        <div class="hm-hero">
+          <div><div class="hm-hi" id="hm-hi">안녕하세요</div><div class="hm-date" id="hm-date"></div></div>
+          <div class="hm-chips" id="hm-chips"></div>
         </div>
-        <div class="grid2">
-          <div class="card"><h3>재고 보충 필요</h3><ul id="home-low" class="list"></ul></div>
-          <div class="card"><h3>오늘 출퇴근</h3><ul id="home-att" class="list"></ul></div>
-          <div class="card"><h3>고장 중인 PC</h3><ul id="home-rep" class="list"></ul></div>
-          <div class="card"><h3>인수인계 · 공지</h3><ul id="home-notice" class="list"></ul></div>
+        <div class="hm-tiles" id="hm-tiles"></div>
+        <div class="hm-grid">
+          <div class="card hm-todo"><div class="hm-h"><h3>✅ 오늘 할일</h3><span class="muted" id="hm-todo-n"></span></div><div id="hm-todo"></div></div>
+          <div class="card"><div class="hm-h"><h3>📦 최근 입고·재고 변동</h3><a class="hm-more" data-go="stock" data-sub="moves">전체 보기 ›</a></div><ul id="hm-moves" class="hm-moves"></ul></div>
+        </div>
+        <div class="hm-grid3">
+          <div class="card"><div class="hm-h"><h3>⚠️ 재고 보충 필요</h3><a class="hm-more" data-go="stock" data-sub="low">보충 목록 ›</a></div><div id="hm-low"></div></div>
+          <div class="card"><div class="hm-h"><h3>🕒 오늘 출퇴근</h3><a class="hm-more" data-go="attendance">출퇴근 ›</a></div><ul id="hm-att" class="hm-moves"></ul></div>
+          <div class="card"><div class="hm-h"><h3>📢 인수인계 · 공지 · 고장 PC</h3></div><ul id="hm-notice" class="hm-moves"></ul></div>
         </div>
       </section>
 
@@ -497,26 +499,26 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=45"></script>
-  <script src="js/store.js?v=45"></script>
-  <script src="js/app.js?v=45"></script>
-  <script src="js/attendance.js?v=45"></script>
-  <script src="js/catalog.js?v=45"></script>
-  <script src="js/stock.js?v=45"></script>
-  <script src="js/repair.js?v=45"></script>
-  <script src="js/checklist_data.js?v=45"></script>
-  <script src="js/checklist.js?v=45"></script>
-  <script src="js/cost.js?v=45"></script>
-  <script src="js/ingcost.js?v=45"></script>
-  <script src="js/import.js?v=45"></script>
-  <script src="js/extra.js?v=45"></script>
-  <script src="js/alerts.js?v=45"></script>
-  <script src="js/order.js?v=45"></script>
-  <script src="js/cart.js?v=45"></script>
-  <script src="js/sales.js?v=45"></script>
-  <script src="js/monthly.js?v=45"></script>
-  <script src="js/settle.js?v=45"></script>
-  <script src="js/home.js?v=45"></script>
+  <script src="js/config.js?v=46"></script>
+  <script src="js/store.js?v=46"></script>
+  <script src="js/app.js?v=46"></script>
+  <script src="js/attendance.js?v=46"></script>
+  <script src="js/catalog.js?v=46"></script>
+  <script src="js/stock.js?v=46"></script>
+  <script src="js/repair.js?v=46"></script>
+  <script src="js/checklist_data.js?v=46"></script>
+  <script src="js/checklist.js?v=46"></script>
+  <script src="js/cost.js?v=46"></script>
+  <script src="js/ingcost.js?v=46"></script>
+  <script src="js/import.js?v=46"></script>
+  <script src="js/extra.js?v=46"></script>
+  <script src="js/alerts.js?v=46"></script>
+  <script src="js/order.js?v=46"></script>
+  <script src="js/cart.js?v=46"></script>
+  <script src="js/sales.js?v=46"></script>
+  <script src="js/monthly.js?v=46"></script>
+  <script src="js/settle.js?v=46"></script>
+  <script src="js/home.js?v=46"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
