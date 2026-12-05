@@ -93,7 +93,7 @@
     try { const hs = await Store.list("price_history", { order: "bought_at", ascending: false, limit: 500 }); hist = new Map(); hs.forEach((h) => { if (h.product_id && !hist.has(h.product_id) && Number(h.price) > 0) hist.set(h.product_id, h); }); } catch (e) { hist = new Map(); }
   }
   let hist = new Map(); // product_id -> 가장 최근 실제 결제(주문내역에서 읽음)
-  const histHtml = (r) => { const h = r.product_id && hist.get(r.product_id); if (!h || Math.round(Number(h.price)) === Math.round(Number(r.price))) return ""; return `<div class="ic-hist">💳 실결제 <b>${Number(h.price).toLocaleString("ko-KR")}원</b>${Number(h.qty) > 1 ? ` ×${h.qty}` : ""} <span class="muted">${esc(String(h.bought_at || "").slice(5))}</span> <button class="btn small" data-act="applyhist">적용</button></div>`; };
+  const histHtml = (r) => { const h = r.product_id && hist.get(r.product_id); if (!h || Math.round(Number(h.price)) === Math.round(Number(r.price))) return ""; return `<div class="ic-hist">💳 실결제 <b>${Number(h.price).toLocaleString("ko-KR")}원</b>${Number(h.qty) > 1 ? ` ×${h.qty}` : ""} <span class="muted">${esc(String(h.bought_at || "").slice(5))}</span> ${(() => { const a = Number(h.price), b = Number(r.price); return b > 0 && (a < b * 0.55 || a > b * 1.8) ? ' <span class="muted" title="주문한 구성(묶음 수)이 등록한 상품과 다를 수 있어요">⚠️ 구성 확인</span>' : ""; })()} <button class="btn small" data-act="applyhist">적용</button></div>`; };
 
   function ph(r) { const p = prods.find((x) => x.id === r.product_id); return p && p.photo_url ? `<img class="ic-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : window.UI.icon(r.category); }
 

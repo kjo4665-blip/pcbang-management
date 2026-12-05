@@ -391,7 +391,7 @@ async function processOrders(vendor, items, L) {
     const it = cand[0]; used.add(it.uid);
     if (it.paid !== false) {
       if (!o.paid) paidNow.push({ o, p, it });
-      hist.push({ product_id: p.id, name: p.name, vendor, price: it.price, qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
+      hist.push({ product_id: p.id, name: p.name, vendor, price: (vendor === "naver" && Number(it.qty) > 1 ? Math.round(it.price / it.qty) : it.price), qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
       if (/배송완료/.test(it.status || "")) delivered.push({ o, p, it });
     }
   });
@@ -453,7 +453,9 @@ async function pollOrders() {
           }
         } else {
           const r = await scanPage(ORDER_URL[j.vendor], pgGeneric, [j.vendor], L, 5);
-          items = (r.items || []).filter((it) => !it.date || it.date >= cutoff).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
+          const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
+          items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
           L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
