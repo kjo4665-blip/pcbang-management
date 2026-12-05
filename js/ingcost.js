@@ -37,8 +37,8 @@
     if (!targets.length) return say2(mode === "new" ? "자동 계산할 재료가 없습니다. (링크가 없거나 이미 가격이 등록됨 — 갱신은 「등록된 가격 갱신」을 누르세요)" : mode === "refresh" ? "갱신할 재료가 없습니다. (가격이 등록되고 링크가 있는 재료만 갱신됩니다)" : "링크가 등록된 재료가 없습니다.");
     // 이전에 남은 대기·진행 작업은 먼저 취소해야 새 작업이 곧바로 시작됩니다 (확장 프로그램은 한 번에 하나씩 순서대로 처리)
     await Store.client().from("price_jobs").update({ status: "failed", note: "새 작업 시작으로 취소", updated_at: new Date().toISOString() }).in("status", ["pending", "running"]);
-    pBatch = crypto.randomUUID(); lastDone = -1;
-    const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: pBatch, ic_id: r.id, product_name: r.name, link: r.link, overwrite: !mode })));
+    const newBatch = crypto.randomUUID(); pBatch = newBatch; lastDone = -1; dismissed = null;
+    const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: newBatch, ic_id: r.id, product_name: r.name, link: r.link, overwrite: !mode })));
     if (error) return say2("작업 생성 실패: " + error.message);
     speak(`가격 ${mode === "refresh" ? "갱신" : "자동 계산"}을 시작했습니다. ${targets.length}개입니다.`);
     $("#ic-prog").hidden = false; $("#ic-ptext").textContent = `🔍 ${targets.length}개 준비 중…`; $("#ic-plist").innerHTML = "";
@@ -46,9 +46,16 @@
     post({ type: "ping" }); await new Promise((r) => setTimeout(r, 500));
     if (extReady) { await sendSession(); post({ type: "price-start" }); }
     else $("#ic-ptext").textContent += " · 켜져 있는 PC 크롬의 확장 프로그램이 30초 안에 이어받습니다.";
+    await watch(newBatch, mode);
+  }
+
+  // 진행 상황 감시 — 이 기기에서 시작한 작업이든, 폰/다른 PC에서 시작한 작업이든 똑같이 보여줍니다
+  async function watch(batchId, mode) {
+    pBatch = batchId; lastDone = -1;
+    $("#ic-prog").hidden = false;
     clearInterval(pTimer); const t0 = Date.now();
     const tick = async () => {
-      const { data } = await Store.client().from("price_jobs").select("product_name,status,price,title,note,log,updated_at").eq("batch_id", pBatch).order("created_at");
+      const { data } = await Store.client().from("price_jobs").select("product_name,status,price,title,note,log,updated_at").eq("batch_id", batchId).order("created_at");
       if (!data) return;
       const c = (s2) => data.filter((x) => x.status === s2).length, done = data.length - c("pending") - c("running");
       const run = data.find((x) => x.status === "running");
@@ -61,12 +68,24 @@
       const pl = $("#ic-plive"); pl.scrollTop = pl.scrollHeight;
       if (done !== lastDone) { lastDone = done; await load(); render(); }
       if (done === data.length || Date.now() - t0 > 90 * 60000) {
-        clearInterval(pTimer); const m = `가격 ${mode === "refresh" ? "갱신" : "자동 계산"}이 완료되었습니다. 완료 ${c("done")}건, 실패 ${c("failed")}건, 품절 ${c("soldout")}건입니다.`;
+        clearInterval(pTimer); pTimer = null; const m = `가격 ${mode === "refresh" ? "갱신" : mode === "new" ? "자동 계산" : "계산"}이 완료되었습니다. 완료 ${c("done")}건, 실패 ${c("failed")}건, 품절 ${c("soldout")}건입니다.`;
         $("#ic-ptext").textContent = "✅ " + m + " (용량·개수는 제목 추정이니 확인해 주세요)"; speak(m);
       }
     };
     await tick(); pTimer = setInterval(tick, 2000);
   }
+
+  // 다른 기기(폰 등)에서 시작된 작업을 찾아 이 화면에도 자동으로 띄움
+  let dismissed = null;
+  async function attachActive() {
+    try {
+      if (document.hidden || (pTimer && pBatch)) return;
+      const { data: s0 } = await Store.client().auth.getSession(); if (!s0.session) return;
+      const { data } = await Store.client().from("price_jobs").select("batch_id,status").in("status", ["pending", "running"]).order("created_at", { ascending: false }).limit(1);
+      if (data && data[0] && data[0].batch_id !== dismissed) { await watch(data[0].batch_id); }
+    } catch (e) {}
+  }
+  setInterval(attachActive, 4000); setTimeout(attachActive, 2500);
 
   async function load() {
     rows = await Store.list(T, { order: "name", ascending: true });
@@ -183,7 +202,7 @@
   const bulk = (mode, list, label) => { const n = list.filter((r) => r.link && (mode === "new" ? !(Number(r.price) > 0) : Number(r.price) > 0)).length; if (!n) return say2(mode === "new" ? "자동 계산할 재료가 없습니다. (링크가 없거나 이미 가격이 등록됨)" : "갱신할 재료가 없습니다. (가격이 등록된 재료가 없음)"); if (confirm(`${label} ${n}개의 가격을 ${mode === "new" ? "읽을까요? (이미 가격이 있는 재료는 건너뜁니다)" : "다시 읽어 갱신할까요?"}`)) startPrice(list, mode); };
   $("#ic-auto-all").addEventListener("click", () => bulk("new", rows, "전체"));
   $("#ic-refresh-all").addEventListener("click", () => bulk("refresh", rows, "등록된"));
-  $("#ic-pclose").addEventListener("click", () => ($("#ic-prog").hidden = true));
+  $("#ic-pclose").addEventListener("click", () => { $("#ic-prog").hidden = true; dismissed = pBatch; });
   $("#ic-pstop").addEventListener("click", async () => { post({ type: "price-stop" }); if (pBatch) await Store.client().from("price_jobs").update({ status: "failed", note: "중지됨" }).eq("batch_id", pBatch).eq("status", "pending"); });
   $("#ic-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-vt]"); if (!b) return; vtab = b.dataset.vt; render(); });
   $("#ic-list").addEventListener("click", (e) => { const b = e.target.closest("[data-gauto]"); if (!b) return; const v = b.dataset.gauto; bulk(b.dataset.gm, rows.filter((r) => (r.vendor || "미지정") === v), v); });
