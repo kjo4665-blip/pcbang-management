@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=50" />
+  <link rel="stylesheet" href="css/style.css?v=51" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -461,7 +461,7 @@
             <input id="ic-name" placeholder="직접 입력: 상품명" />
             <input id="ic-link" placeholder="상품 링크 (선택)" />
             <button id="ic-add" class="btn primary">➕ 재료 추가</button>
-            <button id="ic-import" class="btn">🔄 재고와 동기화 (새 품목 추가)</button><button id="ic-import-old" hidden></button>
+            <button id="ic-import" class="btn">🔄 재고와 동기화 (새 품목 추가)</button><button id="ic-import-old" hidden></button><button id="ic-auto-all" class="btn primary">🤖 링크로 가격 전체 자동 계산</button>
           </div>
           <div class="row"><input id="ic-search" placeholder="🔍 상품명 검색" /></div>
           <div class="chips" id="ic-filter">
@@ -469,7 +469,7 @@
           </div>
           <p id="ic-msg" class="muted"></p>
           <div class="ic-table">
-            <div class="ic-head"><span>상품</span><span>구매가 (총 결제금액)</span><span>구매 개수</span><span>구매 1개당 내용량</span><span>총 구매량</span><span>구매 1개당 원가<br><small>(박스·봉지)</small></span><span>개당 원가</span></div>
+            <div class="ic-head"><span>상품</span><span>구매가 (총 결제금액)</span><span>구매 개수</span><span>구매 1개당 내용량</span><span>총 구매량</span><span>구매 1개당 원가<br><small>(박스·봉지)</small></span><span>개당 원가</span><span>자동 계산</span></div>
             <div id="ic-list"></div>
           </div>
           <details class="ic-help"><summary>계산 방법 보기</summary>
@@ -501,27 +501,27 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=50"></script>
-  <script src="js/store.js?v=50"></script>
-  <script src="js/app.js?v=50"></script>
-  <script src="js/attendance.js?v=50"></script>
-  <script src="js/catalog.js?v=50"></script>
-  <script src="js/stock.js?v=50"></script>
-  <script src="js/repair.js?v=50"></script>
-  <script src="js/checklist_data.js?v=50"></script>
-  <script src="js/checklist.js?v=50"></script>
-  <script src="js/cost.js?v=50"></script>
-  <script src="js/ingcost.js?v=50"></script>
-  <script src="js/import.js?v=50"></script>
-  <script src="js/extra.js?v=50"></script>
-  <script src="js/alerts.js?v=50"></script>
-  <script src="js/order.js?v=50"></script>
-  <script src="js/cart.js?v=50"></script>
-  <script src="js/sales.js?v=50"></script>
-  <script src="js/monthly.js?v=50"></script>
-  <script src="js/settle.js?v=50"></script>
-  <script src="js/home.js?v=50"></script>
-  <script src="js/extsync.js?v=50"></script>
+  <script src="js/config.js?v=51"></script>
+  <script src="js/store.js?v=51"></script>
+  <script src="js/app.js?v=51"></script>
+  <script src="js/attendance.js?v=51"></script>
+  <script src="js/catalog.js?v=51"></script>
+  <script src="js/stock.js?v=51"></script>
+  <script src="js/repair.js?v=51"></script>
+  <script src="js/checklist_data.js?v=51"></script>
+  <script src="js/checklist.js?v=51"></script>
+  <script src="js/cost.js?v=51"></script>
+  <script src="js/ingcost.js?v=51"></script>
+  <script src="js/import.js?v=51"></script>
+  <script src="js/extra.js?v=51"></script>
+  <script src="js/alerts.js?v=51"></script>
+  <script src="js/order.js?v=51"></script>
+  <script src="js/cart.js?v=51"></script>
+  <script src="js/sales.js?v=51"></script>
+  <script src="js/monthly.js?v=51"></script>
+  <script src="js/settle.js?v=51"></script>
+  <script src="js/home.js?v=51"></script>
+  <script src="js/extsync.js?v=51"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

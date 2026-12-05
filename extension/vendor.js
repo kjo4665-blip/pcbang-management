@@ -66,6 +66,37 @@
     return { option: opt };
   }
 
+
+  // ----- 가격 읽기 (재료 원가 자동 계산용) -----
+  function readPriceOnce() {
+    let price = null, title = (document.title || "").split(/[>|]/)[0].trim(), sold = false;
+    const num = (x) => { const n = Number(String(x).replace(/[^\d.]/g, "")); return n > 0 ? n : null; };
+    const walk = (o, out) => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach((x) => walk(x, out)); if (/Product/i.test(String(o["@type"] || ""))) out.push(o); Object.values(o).forEach((x) => walk(x, out)); };
+    for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const out = []; walk(JSON.parse(s.textContent), out);
+        for (const p of out) {
+          if (p.name) title = String(p.name);
+          const o = Array.isArray(p.offers) ? p.offers[0] : p.offers;
+          if (o) { price = price || num(o.price) || num(o.lowPrice); if (/OutOfStock|SoldOut/i.test(String(o.availability || ""))) sold = true; }
+        }
+      } catch (e) {}
+    }
+    const meta = (p) => { const e = document.querySelector(`meta[property="${p}"]`); return e ? e.getAttribute("content") : null; };
+    price = price || num(meta("product:price:amount")) || num(meta("og:price:amount"));
+    if (!price && H.includes("100woon.com")) { const i = document.querySelector("#it_price,input[name=it_price]"); if (i) price = num(i.value); }
+    if (!price && H.includes("coupang.com")) { const e = document.querySelector(".total-price strong,.prod-sale-price .total-price"); if (e) price = num(e.innerText); }
+    if (!price && H.includes("naver.com")) { const m = document.documentElement.innerHTML.match(/"(?:discountedSalePrice|salePrice)"\s*:\s*(\d{3,9})/); if (m) price = num(m[1]); }
+    if (!price) { const m = bodyText().match(/(?:판매\s*가격?|판매가|가격)\s*[:：]?\s*([\d,]{3,})\s*원/); if (m) price = num(m[1]); }
+    if (!sold && SOLD.test(bodyText().slice(0, 3000)) && !findCartBtn()) sold = true;
+    return { price, title: title.slice(0, 120), sold };
+  }
+  async function readPrice() {
+    let r = readPriceOnce();
+    for (let i = 0; i < 20 && !r.price && !r.sold; i++) { await sleep(500); r = readPriceOnce(); }
+    return r;
+  }
+
   let pendingBtn = null, naverOpt = "";
   async function add(qty, option, last) {
     if (/login|nidlogin|nid\.naver\.com/i.test(location.href) && !/\/vp\/products/.test(location.href)) return { status: "failed", note: "로그인 필요" };
@@ -90,6 +121,7 @@
   }
 
   chrome.runtime.onMessage.addListener((m, _s, send) => {
+    if (m && m.type === "price") { readPrice().then((r) => send(r)).catch((e) => send({ error: String(e.message || e).slice(0, 80) })); return true; }
     if (!m || m.type !== "add") return;
     add(Number(m.qty) || 1, m.option, m.last).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
     return true;

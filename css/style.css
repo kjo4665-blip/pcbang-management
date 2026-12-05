@@ -506,7 +506,7 @@ details > *:not(summary) { margin-top: 10px; }
 .tab[data-tab="ingcost"].is-active { border-bottom-color: #b5651d; }
 .ic-add { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(140px, 1fr) minmax(160px, 1.2fr) auto auto; gap: 8px; margin: 10px 0 14px; }
 .ic-table { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
-.ic-head, .ic-row { display: grid; grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr; gap: 10px; align-items: center; padding: 10px 14px; }
+.ic-head, .ic-row { display: grid; grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr 118px; gap: 10px; align-items: center; padding: 10px 14px; }
 .ic-head { background: color-mix(in srgb, var(--cat) 12%, var(--card)); font-weight: 700; font-size: 13px; position: sticky; top: 0; }
 .ic-head small { font-weight: 500; opacity: .7; }
 .ic-row { border-top: 1px solid var(--line); }
@@ -563,3 +563,5 @@ details > *:not(summary) { margin-top: 10px; }
 .cart-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10000; max-width: 92vw; padding: 16px 22px; border-radius: 16px; background: #2e9e5b; color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.3); cursor: pointer; animation: toastIn .25s ease; }
 .cart-toast.warn { background: #d9830a; } .cart-toast[hidden] { display: none; }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.ic-auto .btn { white-space: nowrap; } .ic-at { font-size: 11px; line-height: 1.35; margin-top: 4px; }

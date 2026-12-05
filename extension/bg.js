@@ -198,7 +198,71 @@ async function pollAndRun() {
   } finally { clearInterval(keep); closeTabs(); running = false; }
 }
 
+
+// ---- 재료 원가: 링크에서 가격 읽기 (price_jobs) ----
+function parsePack(title) {
+  const t = String(title || "");
+  const out = {};
+  const sz = t.match(/(\d+(?:\.\d+)?)\s*(kg|㎏|g|㎖|ml|mL|ℓ|L|l|리터)\b/);
+  const mul = t.match(/[x×*]\s*(\d{1,3})\b/i) || t.match(/(\d{1,3})\s*(?:개입|입|봉|팩|병|캔|ea|EA|롤|세트)/);
+  if (sz) {
+    let u = sz[2]; u = /^(kg|㎏)$/.test(u) ? "kg" : /^g$/.test(u) ? "g" : /(ml|mL|㎖)/.test(u) ? "ml" : "L";
+    out.per_qty = Number(sz[1]); out.unit = u; out.buy_count = mul ? Number(mul[1]) : 1;
+  } else { const c = mul || t.match(/(\d{1,5})\s*(?:개|매|장|ea|EA)/); if (c) { out.per_qty = Number(c[1]); out.unit = "개"; out.buy_count = 1; } }
+  return out;
+}
+async function pollPrices() {
+  if (running) return;
+  let first; try { first = await api(`/rest/v1/price_jobs?status=eq.pending&order=created_at&limit=1`); } catch (e) { return; }
+  if (!first || !first.length) return;
+  running = true;
+  const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+  try {
+    await api(`/rest/v1/price_jobs?status=eq.running&updated_at=lt.${new Date(Date.now() - 10 * 60000).toISOString()}`, { method: "PATCH", body: JSON.stringify({ status: "pending" }) }).catch(() => {});
+    let n = 0;
+    for (;;) {
+      if ((await chrome.storage.local.get("stop")).stop) { await chrome.storage.local.remove("stop"); break; }
+      if (n >= 60) break;
+      const next = await api(`/rest/v1/price_jobs?status=eq.pending&order=created_at&limit=1`);
+      if (!next.length) break;
+      const claimed = await api(`/rest/v1/price_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
+      if (!claimed || !claimed.length) continue;
+      n++;
+      const j = claimed[0], lines = [], L = (m) => lines.push(hms() + " " + m);
+      let res = { status: "failed", note: "알 수 없는 오류" };
+      try {
+        L("상품 페이지로 이동");
+        const tabId = await getTab(j.link, L);
+        await gotoInPage(tabId, j.link, 30000);
+        await sleep(600 + Math.random() * 800);
+        let r = null;
+        for (let i = 0; i < 6 && !r; i++) { try { r = await chrome.tabs.sendMessage(tabId, { type: "price" }); } catch (e) { await sleep(1000); } }
+        if (!r) res = { status: "failed", note: "페이지가 응답하지 않음 (로그인/차단 확인)" };
+        else if (r.price) {
+          res = { status: "done", price: r.price, title: r.title, note: "" };
+          L("가격 " + r.price + "원 · " + (r.title || "").slice(0, 40));
+          if (j.ic_id) {
+            const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit`))[0] || {};
+            const fresh = Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1;
+            const pk = fresh ? parsePack(r.title) : {};
+            await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}`, { method: "PATCH", body: JSON.stringify(Object.assign({ price: r.price, auto_title: r.title || "", auto_at: new Date().toISOString(), auto_note: fresh && pk.per_qty ? "제목에서 용량 추정: 확인하세요" : (fresh ? "용량은 직접 입력하세요" : "") , updated_at: new Date().toISOString() }, pk)) });
+          }
+        } else if (r.sold) res = { status: "soldout", note: "품절(가격 없음)", title: r.title };
+        else res = { status: "failed", note: "가격을 찾지 못함" };
+      } catch (e) { res = { status: "failed", note: String(e.message || e).slice(0, 80) }; }
+      if (res.status === "failed") L("실패: " + res.note);
+      await api(`/rest/v1/price_jobs?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, price: res.price || null, title: res.title || "", note: res.note || "", log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
+      await notifyApp({ type: "price-progress", n });
+      await sleep(/100woon\.com/.test(j.link || "") ? 800 + Math.random() * 1200 : 3000 + Math.random() * 3000);
+    }
+    await notifyApp({ type: "price-done" });
+  } catch (e) {
+    if (e.message === "NEEDLOGIN") notifyApp({ type: "error", note: "로그인이 만료되었습니다. PC에서 재고 앱을 한 번 열어 주세요." });
+  } finally { clearInterval(keep); closeTabs(); running = false; }
+}
+
 chrome.runtime.onMessage.addListener((m) => {
+  if (m.type === "price-start") pollPrices();
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => chrome.action.setBadgeText({ text: "" }));
   if (m.type === "cart-start") pollAndRun();
   if (m.type === "cart-stop") chrome.storage.local.set({ stop: true });
@@ -208,4 +272,4 @@ chrome.runtime.onMessage.addListener((m) => {
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
 chrome.runtime.onInstalled.addListener(setAlarm);
 chrome.runtime.onStartup.addListener(setAlarm);
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().catch(() => {}); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).catch(() => {}); });

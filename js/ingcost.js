@@ -16,6 +16,39 @@
     return { total, unit: f[1], perBuy: price / cnt, perUnit: price / total, totalShown: cnt * per, unitShown: r.unit || "개" };
   }
 
+  // ---- 링크 가격 자동 읽기 (PC 크롬 확장 프로그램이 처리) ----
+  let pBatch = null, pTimer = null, extReady = false;
+  const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
+  async function sendSession() { const { data } = await Store.client().auth.getSession(); const s2 = data.session; if (s2) post({ type: "session", access: s2.access_token, refresh: s2.refresh_token, exp: (s2.expires_at || 0) * 1000 }); }
+  window.addEventListener("message", (e) => { if (e.source === window && e.data && e.data.src === "pcb-ext" && e.data.type === "ready") extReady = true; });
+  const say2 = (t) => { const m = $("#ic-msg"); if (m) m.textContent = t; };
+  const speak = (t) => { try { if (!("speechSynthesis" in window) || localStorage.getItem("pcb_voice") === "0") return; const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
+
+  async function startPrice(list) {
+    const targets = list.filter((r) => r.link);
+    if (!targets.length) return say2("링크가 등록된 재료가 없습니다. 상품 링크를 먼저 등록해 주세요.");
+    pBatch = crypto.randomUUID();
+    const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: pBatch, ic_id: r.id, product_name: r.name, link: r.link })));
+    if (error) return say2("작업 생성 실패: " + error.message);
+    speak(`가격 자동 계산을 시작했습니다. ${targets.length}개입니다.`);
+    say2(`🔍 ${targets.length}개 가격을 읽는 중… (PC 크롬에서 상품 페이지를 차례로 열어 확인합니다)`);
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 500));
+    if (extReady) { await sendSession(); post({ type: "price-start" }); }
+    else say2(`🔍 ${targets.length}개 작업을 만들었습니다. 켜져 있는 PC 크롬의 확장 프로그램이 30초 안에 이어받습니다.`);
+    clearInterval(pTimer); const t0 = Date.now();
+    pTimer = setInterval(async () => {
+      const { data } = await Store.client().from("price_jobs").select("status,note,product_name").eq("batch_id", pBatch);
+      if (!data) return;
+      const c = (s2) => data.filter((x) => x.status === s2).length, done = data.length - c("pending") - c("running");
+      say2(`🔍 가격 읽는 중 ${done}/${data.length} · 성공 ${c("done")} · 실패 ${c("failed")} · 품절 ${c("soldout")}`);
+      await load(); render();
+      if (done === data.length || Date.now() - t0 > 60 * 60000) {
+        clearInterval(pTimer); const m = `가격 자동 계산이 완료되었습니다. 성공 ${c("done")}건, 실패 ${c("failed")}건, 품절 ${c("soldout")}건입니다.`;
+        say2("✅ " + m + " 용량·개수는 제목에서 추정한 값이니 확인해 주세요."); speak(m);
+      }
+    }, 2500);
+  }
+
   async function load() {
     rows = await Store.list(T, { order: "name", ascending: true });
     prods = await Store.list("products", { order: "name", ascending: true });
@@ -34,6 +67,7 @@
       <div class="ic-out" data-label="총 구매량">${c ? `<b>${num(c.totalShown)}</b> ${esc(c.unitShown)}` : "—"}</div>
       <div class="ic-out" data-label="구매 1개당 원가 (박스·봉지)">${c ? `<b>${won(c.perBuy)}</b>` : "—"}</div>
       <div class="ic-out main" data-label="개당 원가">${c ? `<b>${won(c.perUnit)}</b><small>/ ${esc(c.unit)}</small>` : '<span class="muted">가격을 입력하세요</span>'}</div>
+      <div class="ic-auto" data-label="자동 계산"><button class="btn small" data-act="auto"${r.link ? "" : " disabled title='링크를 먼저 등록하세요'"}>🔍 자동 계산</button>${r.auto_at ? `<div class="muted ic-at">${esc(new Date(r.auto_at).toLocaleDateString("ko-KR"))} 갱신${r.auto_note ? "<br>" + esc(r.auto_note) : ""}</div>` : ""}</div>
     </div>`;
   }
 
@@ -78,6 +112,7 @@
       if (r.product_id) await Store.update("products", r.product_id, { link: r.link }).catch(() => {});
       render();
     }
+    if (act === "auto") { return startPrice([r]); }
     if (act === "del") { if (!confirm(`'${r.name}'을(를) 원가 계산기에서 뺄까요? (재고 품목은 그대로 둡니다)`)) return; await Store.remove(T, r.id); rows = rows.filter((x) => x.id !== r.id); render(); }
   });
 
@@ -113,6 +148,7 @@
     try { for (let i = 0; i < add.length; i += 100) { const { error } = await Store.client().from(T).insert(add.slice(i, i + 100)); if (error) throw error; } await load(); render(); $("#ic-msg").textContent = `${add.length}개를 가져왔습니다. 이제 구매가만 입력하면 됩니다.`; }
     catch (e) { $("#ic-msg").textContent = "가져오기 실패: " + e.message; }
   });
+  $("#ic-auto-all").addEventListener("click", () => { const l = rows.filter((r) => r.link); if (!l.length) return say2("링크가 등록된 재료가 없습니다."); if (confirm(`링크가 있는 ${l.length}개 재료의 가격을 자동으로 읽을까요?\nPC 크롬에서 상품 페이지를 차례로 열며 약 ${Math.ceil(l.length * 0.1)}~${Math.ceil(l.length * 0.1) + 5}분 걸립니다.`)) startPrice(l); });
   $("#ic-search").addEventListener("input", render);
   document.querySelector('.tab[data-tab="ingcost"]').addEventListener("click", () => window.IngCostModule.render());
   $("#ic-filter").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; $$("#ic-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.f === f)); render(); });
