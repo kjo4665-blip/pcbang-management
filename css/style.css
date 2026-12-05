@@ -492,9 +492,12 @@ details > *:not(summary) { margin-top: 10px; }
 .cartbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 16px; }
 .cbtn { border: 1px solid; border-radius: 14px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 24px; cursor: pointer; }
 .cbtn span { font-size: 16px; font-weight: 800; }
-.cbtn.cp { background: #fff0dd; border-color: #e3b27a; color: #8a4a10; }
-.cbtn.nv { background: #dff6e8; border-color: #6cc08c; color: #0d5a35; }
-.cbtn.bf { background: #f1ebff; border-color: #b9a4ea; color: #4a2f8f; }
+.cbtn { color: #fff; border: 0; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+.cbtn .ci { font-style: normal; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.95); display: flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.06); }
+.cbtn span { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.cbtn.cp { background: linear-gradient(135deg, #ff6b3d, #e8321e); }
+.cbtn.nv { background: linear-gradient(135deg, #2fcf6b, #0a9a49); }
+.cbtn.bf { background: linear-gradient(135deg, #8b6cf0, #5a3cc4); }
 .cbtn:hover { filter: brightness(.97); }
 .cart label { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 700px) { .cartbar { grid-template-columns: 1fr; } .cbtn { flex-direction: row; justify-content: center; padding: 12px; } }
