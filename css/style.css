@@ -634,7 +634,7 @@ details > *:not(summary) { margin-top: 10px; }
 .ic-hist .btn { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
 
 /* 결제 전 / 결제완료 입고 대기: 사진 카드 (한 줄 4칸) */
-.pgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.pgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 14px; }
 .pgrid > li.muted { grid-column: 1 / -1; padding: 14px 0; }
 .pcard { display: flex; flex-direction: column; gap: 8px; background: var(--card, #fff); border: 1px solid var(--line, #e3e3e3); border-radius: 16px; padding: 12px; }
 .pc-photo { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line, #e3e3e3); background: #fff; display: block; }
@@ -645,5 +645,4 @@ details > *:not(summary) { margin-top: 10px; }
 .pc-sub { font-size: 12px; }
 .pc-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .pc-act .btn { flex: 1 1 auto; }
-@media (max-width: 1100px) { .pgrid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 760px) { .pgrid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .pc-name { font-size: 15px; } .pc-big { font-size: 24px; } .pcard { padding: 10px; } }
+@media (max-width: 760px) { .pgrid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; } .pc-name { font-size: 15px; } .pc-big { font-size: 24px; } .pcard { padding: 10px; } }
