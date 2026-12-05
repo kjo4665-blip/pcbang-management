@@ -448,3 +448,17 @@ details > *:not(summary) { margin-top: 10px; }
 @media (max-width: 700px) { .sstats { grid-template-columns: 1fr; } .sgrid { grid-template-columns: 1fr; } .vg-head h3 { font-size: 21px; } }
 .brand { display: flex; align-items: center; gap: 14px; }
 .btn.refresh { font-size: 15px; padding: 10px 16px; font-weight: 700; }
+
+/* 구매처별 목록: 한 줄에 한 품목, 1번 구매처 → 2번 구매처 … 세로로 쭉 */
+.sgrid { grid-template-columns: 1fr; gap: 8px; }
+.scard { display: grid; grid-template-columns: minmax(230px, 2fr) 150px 190px minmax(200px, 1.2fr) auto; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 14px; }
+.scard > .sc-need, .scard > .sc-pend, .scard > .prod-ord { grid-column: 1 / -1; }
+.scard .sc-top { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 12px; }
+.scard .sc-photo { width: 64px; height: 64px; border-radius: 10px; }
+.scard .sc-photo.none { font-size: 28px; }
+.scard .sc-name { font-size: 16px; } .scard .sc-name > span { display: none; } .scard .sc-name b { font-size: 17px; }
+.scard .sc-qty { font-size: 32px; } .scard .sc-qty small { font-size: 18px; }
+.scard .sc-tags { flex-direction: column; align-items: flex-start; gap: 4px; }
+.scard .sc-foot { border-top: none; padding-top: 0; }
+.scard .sc-need, .scard .sc-pend { display: inline-block; justify-self: start; }
+@media (max-width: 1100px) { .scard { grid-template-columns: 1fr 1fr; } .scard .sc-top { grid-column: 1 / -1; } }
