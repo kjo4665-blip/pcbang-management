@@ -593,3 +593,10 @@ details > *:not(summary) { margin-top: 10px; }
 .cs-clock { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; text-align: right; }
 .cs-clock b { font-size: 44px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text, #111); }
 @media (max-width: 760px) { .cs-clock { align-items: flex-start; text-align: left; } .cs-clock b { font-size: 36px; } }
+
+.cs-clock { flex: 1 1 100%; align-items: center !important; text-align: center !important; border-top: 1px dashed var(--line, #ddd); padding-top: 14px; margin-top: 4px; }
+.cs-clock b { font-size: 84px !important; letter-spacing: 1px; }
+.cs-clock b small { font-size: 0.32em; font-weight: 700; margin-right: 6px; }
+.cs-clock b small.sec { margin: 0 0 0 4px; color: var(--muted, #888); font-size: 0.45em; }
+.cs-clock #cs-clock-d { font-size: 18px; }
+@media (max-width: 760px) { .cs-clock b { font-size: 60px !important; } }

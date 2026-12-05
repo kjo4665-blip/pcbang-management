@@ -74,7 +74,7 @@
   function tickClock() {
     const t = $("#cs-clock-t"); if (!t) return;
     const d = new Date(), h = d.getHours(), p2 = (n) => String(n).padStart(2, "0");
-    t.textContent = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    t.innerHTML = `<small>${h < 12 ? "오전" : "오후"}</small> ${h % 12 || 12}:${p2(d.getMinutes())}<small class="sec">:${p2(d.getSeconds())}</small>`;
     $("#cs-clock-d").textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})`;
   }
   setInterval(tickClock, 1000);
