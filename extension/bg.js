@@ -325,6 +325,34 @@ function pgGeneric(kind) {
   }
   return { items, sample: document.body.innerText.slice(0, 3000) };
 }
+// 네이버 주문/배송내역 전용: "자주 구매한 상품" 앞쪽의 실제 주문만 읽고, 상태·날짜를 주문에 맞게 붙입니다
+async function pgNaver() {
+  // 접혀 있는 다품목 주문을 펼칩니다
+  const opens = [...document.querySelectorAll("button,a,[role=button]")].filter((e) => /주문\s*펼쳐보기/.test((e.innerText || "").trim()));
+  opens.slice(0, 20).forEach((e) => { try { e.click(); } catch (x) {} });
+  if (opens.length) await new Promise((r) => setTimeout(r, 1500));
+  const all = document.body.innerText.split("\n").map((s) => s.trim()).filter(Boolean);
+  const stop = all.findIndex((l) => /^자주 구매한 상품/.test(l));
+  const lines = stop >= 0 ? all.slice(0, stop) : all;
+  const DATE = /^(\d{1,2})\.\s*(\d{1,2})\.\s*\d{1,2}:\d{2}\s*주문$/;
+  const ST = /^(배송준비중?|상품준비중|발송대기|배송중|배송완료|결제완료|결제대기|입금대기|구매확정완료|취소완료|취소요청|반품완료|교환완료|환불완료|배송지연.*)$/;
+  const PRICE = /^([\d,]+)\s*원$/;
+  const SKIPL = /^(포함|판매자|정보\/문의|상세보기|네이버페이플러스|내역 삭제|옵션 더보기|리뷰쓰기|장바구니 담기|바로 ?구매하기?|주문 펼쳐보기|오늘배송|반품요청|교환요청|구매확정|총 \d+건|\d+|.*적립.*|최대 .*|.*자동 구매확정.*|.*도착.*)$/;
+  const now = new Date(), items = []; let date = "", status = "", pend = "", name = "", seg = null;
+  for (const l of lines) {
+    let m;
+    if ((m = l.match(DATE))) {
+      let y = now.getFullYear(), d = new Date(y, Number(m[1]) - 1, Number(m[2])); if (d.getTime() > now.getTime() + 864e5) y -= 1;
+      date = y + "-" + String(m[1]).padStart(2, "0") + "-" + String(m[2]).padStart(2, "0"); status = pend; pend = ""; name = ""; seg = { date, status, total: 0, n: items.length }; continue;
+    }
+    if (ST.test(l)) { if (seg) { if (!status) status = l; } pend = l; continue; }
+    if (!seg) continue;
+    if ((m = l.match(/^총\s*([\d,]+)\s*원$/))) { seg.total = Number(m[1].replace(/,/g, "")); continue; }
+    if ((m = l.match(PRICE)) && name) { items.push({ date, status, name, price: Number(m[1].replace(/,/g, "")), qty: 1 }); name = ""; continue; }
+    if (!SKIPL.test(l) && !PRICE.test(l) && l.length >= 4 && l.length <= 160 && !name) name = l;
+  }
+  return { items, sample: all.slice(0, 120).join(" | ").slice(0, 3000), stopAt: stop };
+}
 function pgBigList() {
   const out = [];
   document.body.innerText.split("\n").forEach((l) => {
@@ -452,10 +480,10 @@ async function pollOrders() {
             L(`${o.id.slice(-8)} ${o.status} · 품목 ${(d.items || []).length}개`);
           }
         } else {
-          const r = await scanPage(ORDER_URL[j.vendor], pgGeneric, [j.vendor], L, 5);
+          const r = await scanPage(ORDER_URL[j.vendor], j.vendor === "naver" ? pgNaver : pgGeneric, j.vendor === "naver" ? [] : [j.vendor], L, 5);
           // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
           const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
-          items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && (j.vendor === "naver" || !BAD_ST.test(it.status || "")) && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
           L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
