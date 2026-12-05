@@ -386,3 +386,6 @@ body[data-theme="c"] details[open] > summary { color: #0f1418; }
 details[open] > summary .badge { background: rgba(255,255,255,.3); color: inherit; }
 details > *:not(summary) { margin-top: 10px; }
 .tab { border: 1px solid transparent; border-radius: 12px 12px 0 0; }
+
+.pe select, #pn-add select { width: 100%; }
+#pn-add .row select { flex: 1 1 140px; }

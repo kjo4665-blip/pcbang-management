@@ -27,6 +27,7 @@
       .sort((a, b) => Number(isLow(b)) - Number(isLow(a)));
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort();
     $("#stock-cats").innerHTML = cats.length ? [`<button class="chip${catFilter ? "" : " is-active"}" data-cat="">🗂️ 전체 분류</button>`, ...cats.map((c) => `<button class="chip${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}">${window.UI.icon(c)} ${esc(c)}</button>`)].join("") : "";
+    refreshCombos();
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">상품이 없습니다. "상품 추가"에서 등록하세요.</li>'; return; }
 
@@ -50,6 +51,35 @@
   }
 
   const findP = (id) => cache.find((x) => x.id === id);
+
+  // 구매처·분류·단위: 이미 있는 값을 목록에서 고르고, 없으면 "새로 입력"
+  const DEFAULT_VENDORS = ["쿠팡", "네이버", "빅푸드", "동원홈푸드", "롯데칠성", "식봄", "지마켓"];
+  const COMBO_IDS = ["pe-vendor", "pe-cat", "pe-unit", "prod-vendor", "prod-cat"];
+  function comboValues(id) {
+    const field = id.endsWith("vendor") ? "vendor" : id.endsWith("cat") ? "cat" : "unit";
+    const vals = new Set(cache.map((p) => p[field]).filter(Boolean));
+    if (field === "vendor") DEFAULT_VENDORS.forEach((v) => vals.add(v));
+    return [...vals].sort((a, b) => a.localeCompare(b, "ko"));
+  }
+  function refreshCombo(id) {
+    const input = $("#" + id);
+    let sel = document.getElementById(id + "-sel");
+    if (!sel) {
+      sel = document.createElement("select");
+      sel.id = id + "-sel";
+      input.parentNode.insertBefore(sel, input);
+      sel.addEventListener("change", () => {
+        if (sel.value === "__new") { input.hidden = false; input.value = ""; input.focus(); }
+        else { input.hidden = true; input.value = sel.value; }
+      });
+    }
+    const vals = comboValues(id), cur = input.value.trim();
+    if (cur && !vals.includes(cur)) vals.unshift(cur);
+    sel.innerHTML = `<option value="">(선택 안 함)</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("") + `<option value="__new">➕ 새로 입력…</option>`;
+    sel.value = cur || "";
+    input.hidden = true;
+  }
+  const refreshCombos = () => COMBO_IDS.forEach(refreshCombo);
 
   // 수량 변경 + 이력 기록 (판매 반영 등 다른 화면에서도 사용)
   async function changeQty(p, newQty, reason) {
@@ -141,6 +171,7 @@
     set("#pe-name", p.name); set("#pe-cat", p.cat); set("#pe-vendor", p.vendor); set("#pe-unit", p.unit);
     set("#pe-min", p.min_qty); set("#pe-target", p.target_qty); set("#pe-link", p.link); set("#pe-photo", p.photo_url);
     $("#pe-msg").textContent = "";
+    ["pe-vendor", "pe-cat", "pe-unit"].forEach(refreshCombo);
     updatePhotoPreview();
     $("#pe-dialog").showModal();
   }
