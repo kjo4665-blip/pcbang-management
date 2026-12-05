@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=68" />
+  <link rel="stylesheet" href="css/style.css?v=71" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -244,9 +244,7 @@
             <div class="card" id="sv-pend" hidden>
               <div class="card-head"><h2 id="pend-title"></h2><span id="pend-count" class="muted"></span></div>
               <p class="muted" id="pend-hint"></p>
-              <div class="oc-bar"><button id="oc-btn" class="btn primary">🔎 주문내역으로 확인 (쿠팡·네이버·빅푸드)</button><span id="oc-text" class="muted"></span></div>
-              <pre id="oc-log" class="cart-log" hidden></pre>
-              <div id="oc-review"></div>
+              <div class="oc-bar"><button id="oc-btn" class="btn primary">🔎 주문내역 확인</button><span class="muted">쿠팡·네이버·빅푸드 주문내역을 읽어 결제·배송 상태를 맞춰 봅니다</span></div>
               <ul id="pend-list" class="list"></ul>
             </div>
             <div class="card" id="sv-miss" hidden>
@@ -526,8 +524,8 @@
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=68"></script>
   <script src="js/home.js?v=63"></script>
-  <script src="js/ordercheck.js?v=70"></script>
-  <script src="js/extsync.js?v=70"></script>
+  <script src="js/ordercheck.js?v=71"></script>
+  <script src="js/extsync.js?v=71"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

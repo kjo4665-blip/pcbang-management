@@ -1,11 +1,12 @@
-// 주문내역으로 결제 확인: 확장 프로그램이 쿠팡·네이버·빅푸드 주문내역을 읽어 오면, 우리 주문과 맞춰서 결제 완료로 넘깁니다 (읽기만 함)
+// 주문내역 확인(팝업): 확장 프로그램이 쿠팡·네이버·빅푸드 주문내역을 읽어 오면, 우리 주문과 맞춰서 결제 완료로 넘깁니다 (읽기만 함)
 (function () {
-  const $ = (s) => document.querySelector(s);
+  const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
-  let extReady = false, timer = null, batch = null;
+  let extReady = false, timer = null, days = 3, tab = "all";
+  const scan = {}; // vendor -> { status, note, log, items, at, days, sample }
   window.addEventListener("message", (e) => { if (e.source === window && e.data && e.data.src === "pcb-ext" && e.data.type === "ready") extReady = true; });
-  const VN = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" };
+  const VN = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" }, VL = ["coupang", "naver", "bigfood"];
   const vkey = (v) => /쿠팡/.test(v || "") ? "coupang" : /네이버|naver|스마트스토어/i.test(v || "") ? "naver" : /빅푸드|백운|100woon/.test(v || "") ? "bigfood" : "";
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s\[\]()\-_,./·*~!+]/g, "");
   const nameHit = (pname, iname) => {
@@ -15,64 +16,101 @@
     return toks.length >= 2 && toks.every((t) => b.includes(t));
   };
   async function sendSession() { const { data } = await Store.client().auth.getSession(); const s = data.session; if (s) post({ type: "session", access: s.access_token, refresh: s.refresh_token, exp: (s.expires_at || 0) * 1000 }); }
+
+  function ensureDlg() {
+    let d = $("#oc-dlg"); if (d) return d;
+    d = document.createElement("div"); d.id = "oc-dlg"; d.className = "oc-dlg"; d.hidden = true;
+    d.innerHTML = `<div class="oc-box"><div class="oc-head"><h2>🔎 주문내역 확인</h2><button class="btn small" id="oc-x">닫기 ✕</button></div>
+      <div class="oc-ctl"><span class="muted">읽을 기간</span><span class="chips" id="oc-days">${[[0, "오늘"], [1, "1일 전부터"], [2, "2일 전부터"], [3, "3일 전부터"]].map(([n, t]) => `<button class="chip${n === 3 ? " is-active" : ""}" data-d="${n}">${t}</button>`).join("")}</span></div>
+      <div class="oc-ctl"><button class="btn primary" data-go="all">🔎 전체 확인</button>${VL.map((v) => `<button class="btn" data-go="${v}">${VN[v]}만</button>`).join("")}<span id="oc-text" class="muted"></span></div>
+      <pre id="oc-log" class="cart-log" hidden></pre>
+      <div class="chips oc-tabs" id="oc-tabs"></div>
+      <div id="oc-body"></div></div>`;
+    document.body.appendChild(d);
+    $("#oc-x", d).addEventListener("click", () => (d.hidden = true));
+    d.addEventListener("click", (e) => { if (e.target === d) d.hidden = true; });
+    $("#oc-days", d).addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = Number(b.dataset.d); [...$("#oc-days", d).children].forEach((c) => c.classList.toggle("is-active", c === b)); });
+    $("#oc-tabs", d).addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); } });
+    d.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) start(g.dataset.go === "all" ? VL : [g.dataset.go]); });
+    return d;
+  }
   const say = (t) => { const el = $("#oc-text"); if (el) el.textContent = t; };
 
-  async function start() {
-    const btn = $("#oc-btn"); btn.disabled = true; $("#oc-review").innerHTML = "";
+  async function start(vendors) {
+    const d = ensureDlg(); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = true));
     try {
-      batch = crypto.randomUUID();
-      const { error } = await Store.client().from("order_scans").insert(["coupang", "naver", "bigfood"].map((v) => ({ batch_id: batch, vendor: v })));
+      const batch = crypto.randomUUID();
+      const { error } = await Store.client().from("order_scans").insert(vendors.map((v) => ({ batch_id: batch, vendor: v, note: "days=" + days })));
       if (error) throw error;
+      vendors.forEach((v) => (scan[v] = { status: "pending", note: "대기 중", log: "" }));
       post({ type: "ping" }); await new Promise((r) => setTimeout(r, 500));
       if (extReady) { await sendSession(); post({ type: "order-start" }); } else say("켜져 있는 PC 크롬의 확장 프로그램이 30초 안에 이어받습니다…");
       $("#oc-log").hidden = false; clearInterval(timer); const t0 = Date.now();
       const tick = async () => {
         const { data } = await Store.client().from("order_scans").select("vendor,status,note,log,result").eq("batch_id", batch).order("created_at");
         if (!data) return;
+        data.forEach((x) => { scan[x.vendor] = { status: x.status, note: x.note, log: x.log || "", items: x.result ? x.result.items || [] : (scan[x.vendor] || {}).items, sample: x.result ? x.result.sample : "", at: x.result ? x.result.at : "", days }; });
         const done = data.filter((x) => ["done", "failed"].includes(x.status)).length;
         say(`${done}/${data.length} 완료 · ` + data.map((x) => `${VN[x.vendor]} ${x.status === "done" ? "✅" : x.status === "failed" ? "⚠️" : x.status === "running" ? "🔄" : "⏳"}`).join("  "));
         $("#oc-log").textContent = data.map((x) => `[${VN[x.vendor]}] ${x.status === "pending" ? "대기 중" : (x.log || x.note || "").split("\n").slice(-4).join("\n  ")}`).join("\n");
-        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); btn.disabled = false; review(data); }
-        else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.0)이 있는지 확인하세요");
+        draw();
+        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = false)); }
+        else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.1)이 있는지 확인하세요");
       };
       await tick(); timer = setInterval(tick, 2000);
-    } catch (e) { say("시작 실패: " + (e.message || e)); btn.disabled = false; }
+    } catch (e) { say("시작 실패: " + (e.message || e)); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = false)); }
   }
 
-  function review(scans) {
+  function match() {
     const { cache, orders } = window.StockData.get();
     const pmap = new Map(cache.map((p) => [p.id, p]));
-    const items = []; const fails = [];
-    scans.forEach((s) => { if (s.status === "done" && s.result) (s.result.items || []).forEach((it, i) => items.push(Object.assign({ vendor: s.vendor, uid: s.vendor + i }, it))); else fails.push(s); });
+    const items = []; VL.forEach((v) => ((scan[v] && scan[v].items) || []).forEach((it, i) => items.push(Object.assign({ vendor: v, uid: v + i }, it))));
     const pend = orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     const used = new Set(), rows = [], miss = [];
     pend.forEach((o) => {
       const p = pmap.get(o.product_id); if (!p) return;
-      const vk = vkey(p.vendor || o.supplier), d0 = new Date(new Date(o.created_at).getTime() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+      const vk = vkey(p.vendor || o.supplier), d0 = new Date(new Date(o.created_at).getTime() - 24 * 3600 * 1000).toLocaleDateString("sv-SE");
       const cand = items.filter((it) => !used.has(it.uid) && (!vk || it.vendor === vk) && (!it.date || it.date >= d0) && nameHit(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      if (cand.length) { used.add(cand[0].uid); rows.push({ o, p, it: cand[0] }); } else miss.push({ o, p });
+      if (cand.length) { used.add(cand[0].uid); rows.push({ o, p, it: cand[0] }); } else miss.push({ o, p, vk });
     });
-    const unpaid = rows.filter((r) => !r.o.paid), paid = rows.filter((r) => r.o.paid);
-    const missUnpaid = miss.filter((m) => !m.o.paid);
+    return { rows, miss, items };
+  }
+
+  function draw() {
+    const d = $("#oc-dlg"); if (!d || d.hidden) return;
+    if (!window.StockData) return;
+    const { rows, miss, items } = match();
+    const cnt = (v) => rows.filter((r) => r.it.vendor === v && !r.o.paid).length;
+    $("#oc-tabs").innerHTML = [["all", "전체", rows.filter((r) => !r.o.paid).length]].concat(VL.map((v) => [v, VN[v], cnt(v)])).map(([k, t, n]) => `<button class="chip${tab === k ? " is-active" : ""}" data-t="${k}">${t}${scan[k] ? (scan[k].status === "done" ? " ✅" : scan[k].status === "failed" ? " ⚠️" : scan[k].status ? " 🔄" : "") : ""} <b>${n}</b></button>`).join("");
+    const show = (r) => tab === "all" || r.it.vendor === tab;
+    const unpaid = rows.filter((r) => !r.o.paid && show(r)), paid = rows.filter((r) => r.o.paid && show(r));
+    const missUnpaid = miss.filter((m) => !m.o.paid && (tab === "all" || m.vk === tab || !m.vk));
     let html = "";
-    if (fails.length) html += `<div class="oc-warn">${fails.map((f) => `⚠️ <b>${VN[f.vendor]}</b>: ${esc(f.note || "읽지 못했습니다")}${f.status === "done" ? "" : ""}`).join("<br>")}</div>`;
-    scans.filter((s) => s.status === "done" && !(s.result.items || []).length).forEach((s) => { html += `<div class="oc-warn">ℹ️ <b>${VN[s.vendor]}</b>: 주문내역에서 상품을 읽지 못했습니다. (화면 구조 확인 필요) ${s.result.sample ? `<details><summary>읽은 내용</summary><pre class="cart-log">${esc(s.result.sample)}</pre></details>` : ""}</div>`; });
+    VL.filter((v) => (tab === "all" || tab === v) && scan[v]).forEach((v) => {
+      const s = scan[v];
+      if (s.status === "failed") html += `<div class="oc-warn">⚠️ <b>${VN[v]}</b>: ${esc(s.note || "읽지 못했습니다")}</div>`;
+      else if (s.status === "done" && !(s.items || []).length) html += `<div class="oc-warn">ℹ️ <b>${VN[v]}</b>: 최근 ${s.days}일 주문에서 상품을 읽지 못했습니다. ${s.sample ? `<details><summary>읽은 화면 글자(화면 구조 확인용)</summary><pre class="cart-log">${esc(s.sample)}</pre></details>` : ""}</div>`;
+      else if (s.status === "done") html += `<div class="muted oc-sub">${VN[v]}: 최근 ${s.days}일 상품 ${(s.items || []).length}개 읽음 · ${s.at ? new Date(s.at).toLocaleTimeString("ko-KR") : ""}</div>`;
+    });
     html += `<h3>💳 결제 전 → 결제 완료로 넘길 주문 (${unpaid.length}건)</h3>`;
-    html += unpaid.length ? `<ul class="list">${unpaid.map((r, i) => {
+    html += unpaid.length ? `<ul class="list">${unpaid.map((r) => {
       const ok = r.it.paid !== false, qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount);
       return `<li class="prod"><label class="oc-row"><input type="checkbox" data-oc="${r.o.id}" ${ok ? "checked" : ""} /> <span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b>${ok ? "" : " (아직 결제 전)"}</span><br><span class="muted oc-nm">${esc(r.it.name)}</span></span></label></li>`;
-    }).join("")}</ul><button id="oc-apply" class="btn primary">✅ 선택한 주문을 결제 완료로 넘기기</button>` : `<p class="muted">주문내역에서 일치하는 결제 건을 찾지 못했습니다.</p>`;
-    if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
-    if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
-    $("#oc-review").innerHTML = html;
+    }).join("")}</ul><button id="oc-apply" class="btn primary">✅ 선택한 주문을 결제 완료로 넘기기</button>` : `<p class="muted">일치하는 결제 건이 없습니다. (위의 「전체 확인」이나 업체 버튼을 눌러 읽어 오세요)</p>`;
+    if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
+    if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
+    // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
+    const key = html.length + "|" + unpaid.map((r) => r.o.id).join(",");
+    if ($("#oc-body").dataset.k === key) return;
+    $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
     const ap = $("#oc-apply");
     if (ap) ap.addEventListener("click", async () => {
-      const ids = [...document.querySelectorAll("[data-oc]:checked")].map((c) => c.dataset.oc);
+      const ids = [...document.querySelectorAll("#oc-body [data-oc]:checked")].map((c) => c.dataset.oc);
       if (!ids.length) return say("선택된 주문이 없습니다.");
       ap.disabled = true;
-      try { for (const id of ids) await Store.update("orders", id, { paid: true }); say(`✅ ${ids.length}건을 결제 완료로 넘겼습니다.`); $("#oc-review").innerHTML = ""; await window.StockData.reload(); }
+      try { for (const id of ids) await Store.update("orders", id, { paid: true }); say(`✅ ${ids.length}건을 결제 완료로 넘겼습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("처리 실패: " + e.message); ap.disabled = false; }
     });
   }
-  document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) start(); });
+  document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw(); } });
 })();

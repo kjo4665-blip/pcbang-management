@@ -359,6 +359,8 @@ async function pollOrders() {
       const claimed = await api(`/rest/v1/order_scans?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
       if (!claimed || !claimed.length) continue;
       const j = claimed[0], lines = [];
+      const dm = String(j.note || "").match(/days=(\d+)/), days = dm ? Math.min(30, Number(dm[1])) : 3;
+      const cutoff = new Date(Date.now() - days * 86400000).toLocaleDateString("sv-SE");
       const L = (m) => { lines.push(hms() + " " + m); api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ note: m.slice(0, 80), log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {}); };
       let res = { status: "failed", note: "알 수 없는 오류" };
       try {
@@ -367,8 +369,8 @@ async function pollOrders() {
         let items = [], sample = "";
         if (j.vendor === "bigfood") {
           const lst = await scanPage(ORDER_URL.bigfood, pgBigList, [], L, 3);
-          const orders = (lst.orders || []).slice(0, 8); sample = lst.sample || "";
-          L(`주문 ${orders.length}건 확인, 상세 읽는 중…`);
+          const orders = (lst.orders || []).filter((o) => o.date >= cutoff).slice(0, 12); sample = lst.sample || "";
+          L(`최근 ${days}일(${cutoff}~) 주문 ${orders.length}건, 상세 읽는 중…`);
           for (const o of orders) {
             const d = await scanPage("https://www.100woon.com/shop/orderinquiryview.php?od_id=" + o.id, pgBigDetail, [], () => {}, 2);
             const unpaid = /입금확인중|미입금|주문$/.test(o.status) || d.unpaid;
@@ -377,8 +379,8 @@ async function pollOrders() {
           }
         } else {
           const r = await scanPage(ORDER_URL[j.vendor], pgGeneric, [j.vendor], L, 5);
-          items = (r.items || []).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
-          L(`상품 ${items.length}개 읽음`);
+          items = (r.items || []).filter((it) => !it.date || it.date >= cutoff).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
         res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length ? "" : sample.slice(0, 800) } };
