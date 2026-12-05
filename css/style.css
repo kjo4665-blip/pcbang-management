@@ -565,3 +565,15 @@ details > *:not(summary) { margin-top: 10px; }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 .ic-auto .btn { white-space: nowrap; } .ic-at { font-size: 11px; line-height: 1.35; margin-top: 4px; }
+
+/* 재료 원가: 업체별 묶음 + 큰 자동 계산 버튼 */
+.ic-group { border: 2px dashed color-mix(in srgb, var(--vc) 55%, transparent); background: color-mix(in srgb, var(--vc) 5%, var(--card)); border-radius: 20px; margin: 0 0 22px; overflow: hidden; }
+.ic-ghead { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--vc) 14%, var(--card)); flex-wrap: wrap; }
+.ic-ghead h3 { margin: 0; font-size: 24px; } .ic-gauto { margin-left: auto; font-weight: 700; padding: 8px 14px; }
+.vt-n { background: rgba(0,0,0,.12); border-radius: 99px; padding: 1px 8px; font-size: 12px; margin-left: 4px; } .vtab.is-active .vt-n { background: rgba(255,255,255,.28); }
+.ic-table { border: none; background: none; } .ic-table .ic-head { border-radius: 14px; margin-bottom: 12px; }
+.ic-group .ic-row { background: transparent; }
+.ic-auto .btn { font-size: 15px; font-weight: 800; padding: 12px 14px; background: #3a7bd5; color: #fff; border: none; border-radius: 12px; width: 100%; box-shadow: 0 3px 10px rgba(58,123,213,.35); }
+.ic-auto .btn:disabled { background: #c5ccd6; box-shadow: none; }
+.ic-prod b { font-size: 17px; }
+.ic-head, .ic-row { grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr 140px; }

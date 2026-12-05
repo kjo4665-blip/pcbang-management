@@ -3,7 +3,9 @@
   const { $, $$, esc } = window.UI;
   const T = "ingredient_costs";
   const UNITS = ["개", "g", "kg", "ml", "L", "봉", "팩", "통", "알", "장"];
-  let rows = [], prods = [], filter = "all", timers = {};
+  let rows = [], prods = [], filter = "all", vtab = "", timers = {};
+  const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
+  const ORDER = ["쿠팡", "네이버", "빅푸드", "동원홈푸드", "롯데칠성", "식봄", "지마켓"];
   const FACT = { kg: [1000, "g"], L: [1000, "ml"] };
   const won = (n) => (Math.round(n * 100) / 100).toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + "원";
   const num = (n) => (Math.round(n * 100) / 100).toLocaleString("ko-KR", { maximumFractionDigits: 2 });
@@ -71,17 +73,30 @@
     </div>`;
   }
 
+  function vendors() {
+    const set = [...new Set(rows.map((r) => r.vendor || "미지정"))];
+    return set.sort((x, y) => { const i = ORDER.indexOf(x), j = ORDER.indexOf(y); if (x === "미지정") return 1; if (y === "미지정") return -1; return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y, "ko"); });
+  }
   function render() {
     if (!$("#ic-list")) return;
     const q = $("#ic-search").value.trim().toLowerCase();
-    const list = rows.filter((r) => (!q || (r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase().includes(q)) && (filter === "all" || (filter === "done") === !!calc(r)));
+    const vl = vendors();
+    if (vtab && !vl.includes(vtab)) vtab = "";
+    const base = rows.filter((r) => (!q || (r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase().includes(q)) && (filter === "all" || (filter === "done") === !!calc(r)));
+    const list = base.filter((r) => !vtab || (r.vendor || "미지정") === vtab);
     const done = rows.filter(calc).length;
     $("#ic-stats").innerHTML = `<div class="sstat a"><div class="t">등록한 재료</div><div class="v">${rows.length}<small>종</small></div><div class="d">원가 계산기에 있는 상품</div></div>
       <div class="sstat b"><div class="t">계산 완료</div><div class="v">${done}<small>종</small></div><div class="d">구매가·개수·내용량이 모두 입력됨</div></div>
       <div class="sstat c"><div class="t">가격 미입력</div><div class="v">${rows.length - done}<small>종</small></div><div class="d">구매가를 입력해 주세요</div></div>`;
     const have = new Set(rows.map((r) => r.product_id).filter(Boolean));
     $("#ic-pick").innerHTML = '<option value="">재고 품목에서 선택…</option>' + prods.filter((p) => !have.has(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)}${p.vendor ? " (" + esc(p.vendor) + ")" : ""}</option>`).join("");
-    $("#ic-list").innerHTML = list.length ? list.map(rowHtml).join("") : '<p class="muted" style="padding:16px">표시할 재료가 없습니다. 위에서 재료를 추가하거나 "재고 품목 전체 가져오기"를 눌러 보세요.</p>';
+    // 업체 책갈피 (쿠팡 / 네이버 / 빅푸드 …)
+    const cnt = (v) => base.filter((r) => (r.vendor || "미지정") === v).length;
+    $("#ic-vendors").innerHTML = `<button class="vtab${vtab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체 <span class="vt-n">${base.length}</span></button>` + vl.map((v, i) => `<button class="vtab${vtab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}">${i + 1}. ${esc(v)} <span class="vt-n">${cnt(v)}</span></button>`).join("");
+    if (!list.length) { $("#ic-list").innerHTML = '<p class="muted" style="padding:16px">표시할 재료가 없습니다.</p>'; return; }
+    // 업체별로 크게 묶어서 보여줍니다 (쿠팡 → 네이버 → 빅푸드 …)
+    const groups = vl.map((v, i) => ({ v, i, items: list.filter((r) => (r.vendor || "미지정") === v) })).filter((g) => g.items.length);
+    $("#ic-list").innerHTML = groups.map((g) => `<section class="ic-group" style="--vc:${VCOL[g.i % VCOL.length]}"><div class="ic-ghead"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-cnt">${g.items.length}개</span><button class="btn small ic-gauto" data-gauto="${esc(g.v)}">🤖 ${esc(g.v)} 전체 자동 계산</button></div>${g.items.map(rowHtml).join("")}</section>`).join("");
   }
 
   function say(t) { $("#ic-saved").textContent = t; }
@@ -149,6 +164,8 @@
     catch (e) { $("#ic-msg").textContent = "가져오기 실패: " + e.message; }
   });
   $("#ic-auto-all").addEventListener("click", () => { const l = rows.filter((r) => r.link); if (!l.length) return say2("링크가 등록된 재료가 없습니다."); if (confirm(`링크가 있는 ${l.length}개 재료의 가격을 자동으로 읽을까요?\nPC 크롬에서 상품 페이지를 차례로 열며 약 ${Math.ceil(l.length * 0.1)}~${Math.ceil(l.length * 0.1) + 5}분 걸립니다.`)) startPrice(l); });
+  $("#ic-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-vt]"); if (!b) return; vtab = b.dataset.vt; render(); });
+  $("#ic-list").addEventListener("click", (e) => { const b = e.target.closest("[data-gauto]"); if (!b) return; const v = b.dataset.gauto, l = rows.filter((r) => (r.vendor || "미지정") === v && r.link); if (!l.length) return say2(`${v}에 링크가 등록된 재료가 없습니다.`); if (confirm(`${v}의 링크 있는 재료 ${l.length}개 가격을 자동으로 읽을까요?`)) startPrice(l); });
   $("#ic-search").addEventListener("input", render);
   document.querySelector('.tab[data-tab="ingcost"]').addEventListener("click", () => window.IngCostModule.render());
   $("#ic-filter").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; $$("#ic-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.f === f)); render(); });
