@@ -35,6 +35,8 @@
     if (mode === "new") targets = targets.filter((r) => !(Number(r.price) > 0));
     if (mode === "refresh") targets = targets.filter((r) => Number(r.price) > 0);
     if (!targets.length) return say2(mode === "new" ? "자동 계산할 재료가 없습니다. (링크가 없거나 이미 가격이 등록됨 — 갱신은 「등록된 가격 갱신」을 누르세요)" : mode === "refresh" ? "갱신할 재료가 없습니다. (가격이 등록되고 링크가 있는 재료만 갱신됩니다)" : "링크가 등록된 재료가 없습니다.");
+    // 이전에 남은 대기·진행 작업은 먼저 취소해야 새 작업이 곧바로 시작됩니다 (확장 프로그램은 한 번에 하나씩 순서대로 처리)
+    await Store.client().from("price_jobs").update({ status: "failed", note: "새 작업 시작으로 취소", updated_at: new Date().toISOString() }).in("status", ["pending", "running"]);
     pBatch = crypto.randomUUID(); lastDone = -1;
     const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: pBatch, ic_id: r.id, product_name: r.name, link: r.link })));
     if (error) return say2("작업 생성 실패: " + error.message);
@@ -50,7 +52,7 @@
       if (!data) return;
       const c = (s2) => data.filter((x) => x.status === s2).length, done = data.length - c("pending") - c("running");
       const run = data.find((x) => x.status === "running");
-      $("#ic-ptext").textContent = `${done}/${data.length} 진행 · 완료 ${c("done")} · 실패 ${c("failed")} · 품절 ${c("soldout")}` + (run ? ` · 지금: ${run.product_name}` : done < data.length ? " · 시작 대기 중…" : "");
+      $("#ic-ptext").textContent = `${done}/${data.length} 진행 · 완료 ${c("done")} · 실패 ${c("failed")} · 품절 ${c("soldout")}` + (run ? ` · 지금: ${run.product_name}` : done < data.length ? (Date.now() - t0 > 25000 && done === 0 ? " · ⚠️ 25초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.6.3)이 있는지 확인하세요" : " · 시작 대기 중…") : "");
       $("#ic-prog .ic-pbar i").style.width = (data.length ? (done / data.length) * 100 : 0) + "%";
       const order = [...data.filter((x) => x.status === "running"), ...data.filter((x) => !["pending", "running"].includes(x.status)).sort((p, q) => new Date(q.updated_at) - new Date(p.updated_at)), ...data.filter((x) => x.status === "pending")];
       $("#ic-plist").innerHTML = order.slice(0, 150).map((x) => `<li class="ic-pi ${x.status}"><span class="ic-ps">${PST[x.status] || x.status}</span><span class="ic-pn"><b>${esc(x.product_name)}</b>${x.title && x.status === "done" ? `<span class="muted"> · ${esc(x.title.slice(0, 40))}</span>` : ""}${x.note ? `<span class="muted"> · ${esc(x.note)}</span>` : ""}</span><span class="ic-pp">${x.price ? Number(x.price).toLocaleString("ko-KR") + "원" : ""}</span>${x.status === "failed" && x.log ? `<details><summary>기록</summary><pre class="cart-log">${esc(x.log)}</pre></details>` : ""}</li>`).join("");
