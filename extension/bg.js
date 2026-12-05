@@ -173,8 +173,8 @@ async function pollAndRun() {
       let r;
       try {
         const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-        const dup = j.product_id ? await api(`/rest/v1/cart_jobs?status=eq.added&updated_at=gte.${since}&product_id=eq.${j.product_id}&id=neq.${j.id}&select=id&limit=1`) : [];
-        if (dup.length) { L("최근 24시간 안에 이미 담아서 건너뜀"); r = { status: "skipped", note: "최근 24시간 내 이미 담음" }; }
+        const dup = j.product_id && !j.force ? await api(`/rest/v1/cart_jobs?status=eq.added&updated_at=gte.${since}&product_id=eq.${j.product_id}&id=neq.${j.id}&select=id&limit=1`) : [];
+        if (dup.length) { L("최근 24시간 안에 이미 담아서 건너뜀 (장바구니를 비웠다면 '다시 담기'를 누르세요)"); r = { status: "skipped", note: "최근 24시간 내 이미 담음" }; }
         else r = await doJob(j, L);
       } catch (e) {
         if (String(e.message) === "BLOCKED") {

@@ -64,6 +64,8 @@
     if (allDone && !finished) {
       finished = true; clearInterval(timer);
       const msg = `${vendor} 자동 담기 작업이 완료되었습니다. 담음 ${c("added")}건` + (c("review") ? `, 확인 필요 ${c("review")}건` : "") + (c("soldout") ? `, 품절 ${c("soldout")}건` : "") + (c("failed") ? `, 실패 ${c("failed")}건` : "") + (c("skipped") ? `, 중복 ${c("skipped")}건` : "") + "입니다.";
+      const dupIds = rows.filter((r) => r.status === "skipped" && /24시간/.test(r.note || "") && r.product_id).map((r) => r.product_id);
+      if (dupIds.length) { $("#cart-redo").hidden = false; $("#cart-redo").onclick = () => open(vendor, { onlyIds: dupIds, force: true }); }
       speak(msg); toast("✅ " + msg, c("failed") || c("review") ? "warn" : "ok");
       $("#cart-title").textContent = "✅ 자동 담기 완료 — 결과 확인";
       $("#cart-close").textContent = "확인";
@@ -78,11 +80,12 @@
     rows = data; render();
   }
 
-  async function open(v) {
+  async function open(v, opt) {
+    opt = opt || {};
     vendor = v; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now();
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
     $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
-    $("#cart-dialog").showModal();
+    $("#cart-redo").hidden = true; $("#cart-dialog").showModal();
     speak(`${vendor} 자동 담기 작업을 시작했습니다.`); toast(`🛒 ${vendor} 자동 담기를 시작했습니다`);
     const sb = Store.client();
     if (window.StockChange) await window.StockChange.reload();
@@ -91,12 +94,12 @@
     const ex = await sb.from("cart_jobs").select("batch_id").eq("vendor", vendor).gte("created_at", since).in("status", ["pending", "running"]).limit(1);
     if (ex.data && ex.data.length) batch = ex.data[0].batch_id;
     else {
-      const c = lowItems().filter((p) => (p.vendor || "") === vendor);
+      const c = (opt.onlyIds ? (window.StockChange ? window.StockChange.products() : []).filter((p) => opt.onlyIds.includes(p.id)) : lowItems()).filter((p) => (p.vendor || "") === vendor);
       noLink = c.filter((p) => !p.link).map((p) => p.name);
       const ok = c.filter((p) => p.link);
       if (!ok.length) { $("#cart-text").textContent = `${vendor}에서 링크가 등록된 부족 상품이 없습니다.` + (noLink.length ? `\n링크가 없어 제외: ${noLink.join(", ")}` : ""); $("#cart-stop").hidden = true; return; }
       batch = crypto.randomUUID();
-      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
+      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", force: !!(opt.force || (document.getElementById("cart-force") || {}).checked), option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
       if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
     }
     await refresh();

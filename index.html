@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=48" />
+  <link rel="stylesheet" href="css/style.css?v=49" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -41,7 +41,7 @@
     <p id="cart-text" class="muted"></p>
     <div id="cart-bar2" class="ph-bar"><i></i></div>
     <ul id="cart-list" class="list"></ul>
-    <div class="row ph-btns"><button id="cart-stop" class="btn">⏹ 중지</button><button id="cart-close" class="btn primary">닫기</button></div>
+    <div class="row ph-btns"><button id="cart-redo" class="btn" hidden>🔁 중복 건 다시 담기</button><button id="cart-stop" class="btn">⏹ 중지</button><button id="cart-close" class="btn primary">닫기</button></div>
   </dialog>
   <dialog id="pe-dialog" class="pe">
     <h3>상품 수정</h3>
@@ -231,6 +231,7 @@
                 <button class="cbtn nv" data-cart="네이버">🛒<span>네이버 자동 담기</span></button>
                 <button class="cbtn bf" data-cart="빅푸드">🛒<span>빅푸드 자동 담기</span></button>
                 <label class="voice-opt"><input type="checkbox" id="cart-voice" checked /> 🔊 음성 안내</label>
+                <label class="voice-opt"><input type="checkbox" id="cart-force" /> 🔁 이미 담은 상품도 다시 담기 <small class="muted">(장바구니를 비웠을 때)</small></label>
               </div>
               <div class="sstats" id="stock-stats"></div>
               <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
@@ -500,27 +501,27 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=48"></script>
-  <script src="js/store.js?v=48"></script>
-  <script src="js/app.js?v=48"></script>
-  <script src="js/attendance.js?v=48"></script>
-  <script src="js/catalog.js?v=48"></script>
-  <script src="js/stock.js?v=48"></script>
-  <script src="js/repair.js?v=48"></script>
-  <script src="js/checklist_data.js?v=48"></script>
-  <script src="js/checklist.js?v=48"></script>
-  <script src="js/cost.js?v=48"></script>
-  <script src="js/ingcost.js?v=48"></script>
-  <script src="js/import.js?v=48"></script>
-  <script src="js/extra.js?v=48"></script>
-  <script src="js/alerts.js?v=48"></script>
-  <script src="js/order.js?v=48"></script>
-  <script src="js/cart.js?v=48"></script>
-  <script src="js/sales.js?v=48"></script>
-  <script src="js/monthly.js?v=48"></script>
-  <script src="js/settle.js?v=48"></script>
-  <script src="js/home.js?v=48"></script>
-  <script src="js/extsync.js?v=48"></script>
+  <script src="js/config.js?v=49"></script>
+  <script src="js/store.js?v=49"></script>
+  <script src="js/app.js?v=49"></script>
+  <script src="js/attendance.js?v=49"></script>
+  <script src="js/catalog.js?v=49"></script>
+  <script src="js/stock.js?v=49"></script>
+  <script src="js/repair.js?v=49"></script>
+  <script src="js/checklist_data.js?v=49"></script>
+  <script src="js/checklist.js?v=49"></script>
+  <script src="js/cost.js?v=49"></script>
+  <script src="js/ingcost.js?v=49"></script>
+  <script src="js/import.js?v=49"></script>
+  <script src="js/extra.js?v=49"></script>
+  <script src="js/alerts.js?v=49"></script>
+  <script src="js/order.js?v=49"></script>
+  <script src="js/cart.js?v=49"></script>
+  <script src="js/sales.js?v=49"></script>
+  <script src="js/monthly.js?v=49"></script>
+  <script src="js/settle.js?v=49"></script>
+  <script src="js/home.js?v=49"></script>
+  <script src="js/extsync.js?v=49"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>
