@@ -181,6 +181,8 @@
     $("#pend-title").textContent = paid ? "결제완료/입고확인" : "결제 전 입고 대기";
     $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
     $("#pend-count").textContent = rows.length + "건";
+    $("#pend-cols").innerHTML = ["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("");
+    const pl = $("#pend-list"); pl.classList.toggle("fixed", cols !== "auto"); if (cols !== "auto") pl.style.setProperty("--cols", cols); else pl.style.removeProperty("--cols");
     $("#pend-list").innerHTML = rows.length ? rows.map((o) => {
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
@@ -192,6 +194,7 @@
         <div class="pc-act">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     }).join("") : `<li class="muted">${paid ? "결제완료/입고확인 주문이 없습니다." : "결제 전 입고 대기 주문이 없습니다."}</li>`;
   }
+  $("#pend-cols").addEventListener("click", (e) => { const b = e.target.closest("[data-cols]"); if (!b) return; cols = b.dataset.cols; try { localStorage.setItem("pcb_cols", cols); } catch (x) {} render(); });
   $("#pend-list").addEventListener("click", async (e) => {
     const t = e.target;
     try {
