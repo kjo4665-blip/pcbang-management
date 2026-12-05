@@ -244,7 +244,7 @@
             <div class="card" id="sv-pend" hidden>
               <div class="card-head"><h2 id="pend-title"></h2><span id="pend-count" class="muted"></span></div>
               <p class="muted" id="pend-hint"></p>
-              <div class="oc-bar"><button id="oc-btn" class="btn primary">🔎 주문내역 확인</button><span class="muted">쿠팡·네이버·빅푸드 주문내역을 읽어 결제·배송 상태를 맞춰 봅니다</span></div>
+              <div class="oc-bar"><b>🔎 주문내역 확인</b><button class="btn primary" data-ocgo="all">전체</button><button class="btn" data-ocgo="coupang">쿠팡</button><button class="btn" data-ocgo="naver">네이버</button><button class="btn" data-ocgo="bigfood">빅푸드</button><button class="btn small" data-ocgo="view">📋 결과 보기</button><span class="muted">누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</span></div>
               <ul id="pend-list" class="list"></ul>
             </div>
             <div class="card" id="sv-miss" hidden>
@@ -524,7 +524,7 @@
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=68"></script>
   <script src="js/home.js?v=63"></script>
-  <script src="js/ordercheck.js?v=72"></script>
+  <script src="js/ordercheck.js?v=73"></script>
   <script src="js/extsync.js?v=72"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>

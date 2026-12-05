@@ -127,5 +127,11 @@
       catch (e) { say("처리 실패: " + e.message); ap.disabled = false; }
     });
   }
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-ocgo]"); if (!g) return;
+    const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw();
+    const v = g.dataset.ocgo; if (v === "view") return;
+    start(v === "all" ? VL : [v]);
+  });
   document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw(); } });
 })();
