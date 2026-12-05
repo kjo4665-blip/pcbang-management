@@ -445,23 +445,21 @@ details > *:not(summary) { margin-top: 10px; }
 .sc-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
 .sc-foot select { max-width: 150px; }
 .sc-act { display: flex; gap: 6px; flex-wrap: wrap; }
-@media (max-width: 700px) { .sstats { grid-template-columns: 1fr; } .sgrid { grid-template-columns: 1fr; } .vg-head h3 { font-size: 21px; } }
+@media (max-width: 700px) { .sstats { grid-template-columns: 1fr; } .vg-head h3 { font-size: 21px; } }
 .brand { display: flex; align-items: center; gap: 14px; }
 .btn.refresh { font-size: 15px; padding: 10px 16px; font-weight: 700; }
 
-/* 구매처별 목록: 한 줄에 한 품목, 1번 구매처 → 2번 구매처 … 세로로 쭉 */
-.sgrid { grid-template-columns: 1fr; gap: 8px; }
-.scard { display: grid; grid-template-columns: minmax(230px, 2fr) 150px 190px minmax(200px, 1.2fr) auto; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 14px; }
-.scard > .sc-need, .scard > .sc-pend, .scard > .prod-ord { grid-column: 1 / -1; }
-.scard .sc-top { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 12px; }
-.scard .sc-photo { width: 64px; height: 64px; border-radius: 10px; }
-.scard .sc-photo.none { font-size: 28px; }
-.scard .sc-name { font-size: 16px; } .scard .sc-name > span { display: none; } .scard .sc-name b { font-size: 17px; }
-.scard .sc-qty { font-size: 32px; } .scard .sc-qty small { font-size: 18px; }
-.scard .sc-tags { flex-direction: column; align-items: flex-start; gap: 4px; }
-.scard .sc-foot { border-top: none; padding-top: 0; }
-.scard .sc-need, .scard .sc-pend { display: inline-block; justify-self: start; }
-@media (max-width: 1100px) { .scard { grid-template-columns: 1fr 1fr; } .scard .sc-top { grid-column: 1 / -1; } }
+/* 구매처별: 1번 구매처가 전부 나온 뒤 2번 구매처 … / 한 줄에 카드 여러 개, 화면 너비에 맞춰 자동 조정 */
+.sgrid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.scard { padding: 12px; gap: 8px; }
+.sc-name b { font-size: 17px; } .sc-photo { width: 92px; height: 92px; }
+.sc-qty { font-size: 38px; } .sc-qty small { font-size: 20px; }
+.sc-foot select { max-width: 120px; }
+@media (min-width: 1500px) { .sgrid { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 1100px) and (max-width: 1499px) { .sgrid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) and (max-width: 1099px) { .sgrid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 759px) { .sgrid { grid-template-columns: repeat(2, 1fr); gap: 8px; } .vgroup { padding: 10px; } .scard { padding: 9px; } .sc-photo { width: 64px; height: 64px; } .sc-name b { font-size: 15px; } .sc-qty { font-size: 30px; } .sc-foot { flex-direction: column; align-items: stretch; } .sc-foot select { max-width: none; } .sc-act .btn { padding: 6px 8px; font-size: 12px; } }
+@media (max-width: 420px) { .sgrid { grid-template-columns: 1fr; } }
 
 /* 사진 가져오기 팝업: 화면 가운데 */
 .ph { width: min(640px, 92vw); max-height: 80vh; overflow: auto; margin: auto; border: none; border-radius: 18px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
