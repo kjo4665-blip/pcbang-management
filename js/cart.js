@@ -1,81 +1,93 @@
-// 자동 담기: 부족 재고 중 링크가 있는 상품을 구매처별로 담기 작업(cart_jobs)으로 만듭니다.
-// 실제 장바구니 담기는 로그인된 PC 크롬에서 Claude가 작업을 읽어 실행하고, 결과(담음/품절/실패)를 여기에 기록합니다.
+// 자동 담기: 버튼을 누르면 곧바로 담기 작업(cart_jobs)을 만들고, PC 크롬의 확장 프로그램이 이어받아 담습니다.
+// 폰에서 눌러도 같은 작업이 서버에 저장되고, 켜져 있는 PC의 확장 프로그램이 이어받습니다.
 (function () {
   const { $, esc } = window.UI;
-  const ST = { pending: "⏳ 대기", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", skipped: "⏭️ 건너뜀" };
-  let vendor = "", batch = null, rows = [], extReady = false, timer = null;
+  const ST = { pending: "⏳ 대기", running: "🔄 진행 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", skipped: "⏭️ 건너뜀" };
+  const DONE = ["added", "soldout", "failed", "skipped"];
+  let vendor = "", batch = null, rows = [], extReady = false, timer = null, startedAt = 0, noLink = [], finished = false;
+
+  const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
+  async function sendSession() {
+    const { data } = await Store.client().auth.getSession(); const s = data.session;
+    if (s) post({ type: "session", access: s.access_token, refresh: s.refresh_token, exp: (s.expires_at || 0) * 1000 });
+  }
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.src !== "pcb-ext") return;
-    if (e.data.type === "ready") extReady = true;
+    if (e.data.type === "ready") { extReady = true; sendSession(); }
     if (e.data.type === "progress" || e.data.type === "done") refresh();
     if (e.data.type === "error") { $("#cart-text").textContent = "확장 프로그램 오류: " + e.data.note; }
   });
-  const ping = () => window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
-  async function startExt() {
-    extReady = false; ping(); await new Promise((r) => setTimeout(r, 700));
-    if (!extReady) {
-      $("#cart-text").textContent = `작업 ${rows.length}건이 만들어졌지만, 이 크롬에 '팝콘 PC CAFE 자동 담기' 확장 프로그램이 연결되어 있지 않습니다. 확장 프로그램을 설치한 뒤 이 화면을 새로고침하고 ▶ 담기 시작을 누르세요.`;
-      return false;
-    }
-    const { data } = await Store.client().auth.getSession(); const ses = data.session;
-    window.postMessage({ src: "pcb-app", type: "cart-start", batch, access: ses.access_token, refresh: ses.refresh_token }, location.origin);
-    return true;
-  }
+  post({ type: "ping" });
+  try { Store.client().auth.onAuthStateChange(() => setTimeout(() => post({ type: "ping" }), 300)); } catch (_) {}
+  setInterval(() => post({ type: "ping" }), 20 * 60 * 1000);
 
   const lowItems = () => (window.StockChange ? window.StockChange.products() : []).filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
 
-  function candidates() {
-    return lowItems().filter((p) => (p.vendor || "") === vendor);
-  }
-
-  function renderPrep() {
-    const c = candidates(), ok = c.filter((p) => p.link), noLink = c.filter((p) => !p.link);
-    $("#cart-text").textContent = ok.length
-      ? `${vendor}에서 부족한 ${c.length}개 중 링크가 있는 ${ok.length}개를 장바구니에 담습니다. 수량은 등록한 링크 그대로(기본 1세트)이며, 품절이면 건너뛰고 표시합니다. 결제는 하지 않습니다.`
-      : `${vendor}에서 담을 부족 상품이 없습니다.`;
-    $("#cart-list").innerHTML = ok.map((p) => `<li class="prod"><label><input type="checkbox" checked data-cp="${p.id}" /> <b>${esc(p.name)}</b> <span class="muted">현재 ${p.qty} / 최소 ${p.min_qty}</span></label>
-      <span class="prod-actions">수량 <input type="number" min="1" value="1" data-cq="${p.id}" style="max-width:70px" /></span></li>`).join("")
-      + (noLink.length ? `<li class="muted">링크가 없어 제외: ${noLink.map((p) => esc(p.name)).join(", ")}</li>` : "");
-    $("#cart-make").hidden = !ok.length; $("#cart-refresh").hidden = true;
-  }
-
-  function renderJobs() {
-    $("#cart-text").textContent = `담기 작업 ${rows.length}건: 담음 ${rows.filter((r) => r.status === "added").length} · 품절 ${rows.filter((r) => r.status === "soldout").length} · 실패 ${rows.filter((r) => r.status === "failed").length} · 대기 ${rows.filter((r) => r.status === "pending").length}. 작업이 만들어졌습니다. 확장 프로그램이 새 탭을 열어 차례로 담습니다 (결제는 하지 않습니다).`;
-    $("#cart-list").innerHTML = rows.map((r) => `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note ? " · " + esc(r.note) : ""}</span></span><span class="badge ${r.status === "added" ? "ok" : r.status === "pending" ? "" : "low"}">${ST[r.status] || r.status}</span></li>`).join("");
-    $("#cart-make").hidden = true; $("#cart-refresh").hidden = false;
-    $("#cart-start").hidden = !rows.some((r) => r.status === "pending");
+  function render() {
+    const c = (s) => rows.filter((r) => r.status === s).length;
+    const total = rows.length, done = rows.filter((r) => DONE.includes(r.status)).length;
+    $("#cart-bar2 i").style.width = total ? (done / total * 100) + "%" : "0";
+    const waitSec = Math.round((Date.now() - startedAt) / 1000);
+    const allDone = total > 0 && done === total;
+    let head = `${vendor} ${total}건 · 담음 ${c("added")} · 품절 ${c("soldout")} · 실패 ${c("failed")} · 건너뜀 ${c("skipped")} · 남음 ${total - done}`;
+    if (!allDone && !rows.some((r) => r.status !== "pending") && waitSec > 60) head += `\n⚠️ ${waitSec}초째 시작되지 않았습니다. PC가 켜져 있는지, 크롬에 '자동 담기' 확장 프로그램이 설치돼 있는지 확인하세요.`;
+    if (noLink.length) head += `\n링크가 없어 제외: ${noLink.join(", ")}`;
+    $("#cart-text").style.whiteSpace = "pre-line";
+    $("#cart-text").textContent = head;
+    $("#cart-list").innerHTML = rows.map((r) => {
+      const prob = ["failed", "soldout"].includes(r.status) || /지연|초과|재시도/.test(r.log || "");
+      return `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note ? " · " + esc(r.note) : ""}</span>${prob && r.log ? `<details open><summary class="muted">기록</summary><pre class="cart-log">${esc(r.log)}</pre></details>` : ""}</span><span class="badge ${r.status === "added" ? "ok" : ["pending", "running"].includes(r.status) ? "" : "low"}">${ST[r.status] || r.status}</span></li>`;
+    }).join("");
+    $("#cart-stop").hidden = allDone;
+    if (allDone && !finished) {
+      finished = true; clearInterval(timer);
+      $("#cart-title").textContent = "✅ 자동 담기 완료 — 결과 확인";
+      $("#cart-close").textContent = "확인";
+      $("#cart-list").querySelectorAll("details").forEach((d) => (d.open = true));
+    }
   }
 
   async function refresh() {
+    if (!batch) return;
     const { data, error } = await Store.client().from("cart_jobs").select("*").eq("batch_id", batch).order("created_at");
     if (error) { $("#cart-text").textContent = "상태를 불러오지 못했습니다: " + error.message; return; }
-    rows = data; renderJobs();
+    rows = data; render();
   }
 
-  document.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-cart]"); if (!b) return;
-    vendor = b.dataset.cart; batch = null; rows = [];
+  async function open(v) {
+    vendor = v; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now();
+    $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
+    $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
+    $("#cart-dialog").showModal();
+    const sb = Store.client();
     if (window.StockChange) await window.StockChange.reload();
-    $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`;
-    renderPrep(); $("#cart-dialog").showModal();
-  });
-  $("#cart-close").addEventListener("click", () => { clearInterval(timer); $("#cart-dialog").close(); });
-  $("#cart-start").addEventListener("click", startExt);
-  $("#cart-stop").addEventListener("click", () => { window.postMessage({ src: "pcb-app", type: "cart-stop" }, location.origin); $("#cart-text").textContent = "중지를 요청했습니다. 진행 중인 상품까지만 처리하고 멈춥니다."; });
-  $("#cart-refresh").addEventListener("click", refresh);
-  $("#cart-make").addEventListener("click", async () => {
-    const picks = [...document.querySelectorAll("[data-cp]:checked")].map((i) => i.dataset.cp);
-    if (!picks.length) return ($("#cart-text").textContent = "담을 상품을 선택해 주세요.");
-    batch = crypto.randomUUID();
-    const prods = window.StockChange.products();
-    const payload = picks.map((id) => {
-      const p = prods.find((x) => x.id === id);
-      return { batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: Math.max(1, Number(document.querySelector(`[data-cq="${id}"]`).value) || 1), status: "pending" };
-    });
-    const { error } = await Store.client().from("cart_jobs").insert(payload);
-    if (error) return ($("#cart-text").textContent = "작업 생성 실패: " + error.message);
+    // 30분 안에 시작한 미완료 작업이 있으면 새로 만들지 않고 이어서 봅니다 (중복 방지)
+    const since = new Date(Date.now() - 30 * 60000).toISOString();
+    const ex = await sb.from("cart_jobs").select("batch_id").eq("vendor", vendor).gte("created_at", since).in("status", ["pending", "running"]).limit(1);
+    if (ex.data && ex.data.length) batch = ex.data[0].batch_id;
+    else {
+      const c = lowItems().filter((p) => (p.vendor || "") === vendor);
+      noLink = c.filter((p) => !p.link).map((p) => p.name);
+      const ok = c.filter((p) => p.link);
+      if (!ok.length) { $("#cart-text").textContent = `${vendor}에서 링크가 등록된 부족 상품이 없습니다.` + (noLink.length ? `\n링크가 없어 제외: ${noLink.join(", ")}` : ""); $("#cart-stop").hidden = true; return; }
+      batch = crypto.randomUUID();
+      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending" })));
+      if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
+    }
     await refresh();
-    clearInterval(timer); timer = setInterval(() => { if ($("#cart-dialog").open && batch) refresh(); }, 4000);
-    startExt();
+    clearInterval(timer); timer = setInterval(() => { if ($("#cart-dialog").open) refresh(); }, 3000);
+    // 이 PC에 확장 프로그램이 있으면 곧바로 시작시키고, 없으면(폰 등) 켜져 있는 PC가 이어받습니다
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
+    if (extReady) { await sendSession(); post({ type: "cart-start" }); }
+    else $("#cart-text").textContent += "\n📱 이 기기에는 확장 프로그램이 없습니다. 켜져 있는 PC 크롬이 이어받아 담습니다 (최대 30초 후 시작).";
+  }
+
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (b) open(b.dataset.cart); });
+  $("#cart-close").addEventListener("click", () => { clearInterval(timer); $("#cart-dialog").close(); });
+  $("#cart-dialog").addEventListener("close", () => clearInterval(timer));
+  $("#cart-stop").addEventListener("click", async () => {
+    post({ type: "cart-stop" });
+    await Store.client().from("cart_jobs").update({ status: "skipped", note: "중지됨" }).eq("batch_id", batch).eq("status", "pending");
+    $("#cart-text").textContent = "중지했습니다. 진행 중인 상품까지만 처리하고 멈춥니다."; refresh();
   });
 })();

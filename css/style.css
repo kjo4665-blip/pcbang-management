@@ -499,3 +499,4 @@ details > *:not(summary) { margin-top: 10px; }
 .cart label { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 700px) { .cartbar { grid-template-columns: 1fr; } .cbtn { flex-direction: row; justify-content: center; padding: 12px; } }
 #stock-list { display: block; }
+.cart-log { white-space: pre-wrap; font-size: 12px; background: var(--bg, #f4f4f4); border-radius: 8px; padding: 6px 8px; margin: 4px 0 0; }
