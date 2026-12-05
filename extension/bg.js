@@ -205,7 +205,10 @@ function parsePack(title, bev) {
   const t = String(title || "");
   const out = {};
   // 1) "40개", "24개입", "12병", "30봉" 처럼 낱개 수량이 제목에 있으면 그 수로 나눕니다 (개당 원가)
-  const cnt = t.match(/(\d{1,4})\s*(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스)(?![가-힣a-zA-Z]*당)/);
+  // "20개*10봉", "10봉 x 20팩" 처럼 수량이 곱해져 있으면 곱한 값이 총 낱개 수
+  const UNIT = "(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스|box|BOX)";
+  const prod = t.match(new RegExp("(\\d{1,4})\\s*" + UNIT + "\\s*[*xX×]\\s*(\\d{1,4})\\s*" + UNIT));
+  const cnt = prod ? [prod[0], String(Number(prod[1]) * Number(prod[2]))] : ([...t.matchAll(/(\d{1,4})\s*(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스)(?![가-힣a-zA-Z]*당)/g)].find((m) => Number(m[1]) >= 2) || t.match(/(\d{1,4})\s*(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스)(?![가-힣a-zA-Z]*당)/));
   const sz = t.match(/(\d+(?:\.\d+)?)\s*(kg|㎏|g|㎖|ml|mL|ℓ|L|l|리터)\b/);
   const mul = t.match(/[x×*]\s*(\d{1,3})\b/i);
   if (bev) {
