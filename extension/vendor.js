@@ -89,7 +89,10 @@
     if (!price && H.includes("naver.com")) { const m = document.documentElement.innerHTML.match(/"(?:discountedSalePrice|salePrice)"\s*:\s*(\d{3,9})/); if (m) price = num(m[1]); }
     if (!price) { const m = bodyText().match(/(?:판매\s*가격?|판매가|가격)\s*[:：]?\s*([\d,]{3,})\s*원/); if (m) price = num(m[1]); }
     if (!sold && SOLD.test(bodyText().slice(0, 3000)) && !findCartBtn()) sold = true;
-    return { price, title: title.slice(0, 120), sold, text: price ? "" : bodyText().slice(0, 500) };
+    // 빅푸드: 상품 정보 표의 "입수" 칸 (예: 1000개)
+    let pack = "";
+    if (H.includes("100woon.com")) { const th = [...document.querySelectorAll("th,dt")].find((e) => txt(e) === "입수"); if (th && th.nextElementSibling) pack = txt(th.nextElementSibling).slice(0, 40); }
+    return { price, title: title.slice(0, 120), sold, pack, text: price ? "" : bodyText().slice(0, 500) };
   }
   async function readPrice() {
     let r = readPriceOnce();
