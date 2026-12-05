@@ -202,7 +202,7 @@ input, select, textarea { font-size: 16px; padding: 12px 14px; }
 
 /* 재고·인수인계 등 긴 목록은 넓은 화면에서 2열 */
 @media (min-width: 1100px) {
-  #stock-list, #ho-list, #rc-list, #nt-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  #ho-list, #rc-list, #nt-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
   #view-attendance, #view-settle { display: none; }
   #view-attendance.is-active, #view-settle.is-active { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   #view-attendance .card:nth-child(n+3) { grid-column: 1 / -1; }
@@ -498,3 +498,4 @@ details > *:not(summary) { margin-top: 10px; }
 .cbtn:hover { filter: brightness(.97); }
 .cart label { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 700px) { .cartbar { grid-template-columns: 1fr; } .cbtn { flex-direction: row; justify-content: center; padding: 12px; } }
+#stock-list { display: block; }
