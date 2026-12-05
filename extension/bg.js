@@ -2,7 +2,6 @@ const SB = "https://edtkhjtqgrkkgvrnewsg.supabase.co";
 const KEY = "sb_publishable__dd7LnlZZ9ftkDoJjpbSUw_gOXcKaCX";
 const APP = "https://kjo4665-blip.github.io/pcbang-management/*";
 let running = false;
-let workTab = null; // 작업용 탭 하나를 계속 재사용합니다
 const MAX_PER_RUN = 30, COOLDOWN_MS = 10 * 60 * 1000;
 const BLOCK = /(access denied|captcha|보안\s*문자|로봇이 아닙니다|비정상적인 (접근|트래픽)|접근이 (제한|차단)|자동 ?입력 ?방지|잠시 후 다시 시도|too many requests|request blocked|보안 확인)/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,20 +36,55 @@ function waitComplete(tabId, ms) {
   });
 }
 
-async function getTab(url) {
-  if (workTab != null) {
-    try { await chrome.tabs.get(workTab); await chrome.tabs.update(workTab, { url, active: false }); return workTab; } catch (e) { workTab = null; }
-  }
-  const t = await chrome.tabs.create({ url, active: false });
-  workTab = t.id; return workTab;
+// 사이트별 작업 탭: 이미 열려 있는(로그인된) 탭이 있으면 그 탭을 쓰고, 없으면 사이트 첫 화면을 먼저 열어 둡니다.
+const wtabs = {}; // host -> { id, created, orig }
+function waitNav(tabId, ms) {
+  return new Promise((res) => {
+    let sawLoading = false, to = false;
+    const t = setTimeout(() => { to = true; fin(); }, ms);
+    function fin() { clearTimeout(t); chrome.tabs.onUpdated.removeListener(on); res(to); }
+    function on(id, info) { if (id !== tabId) return; if (info.status === "loading") sawLoading = true; if (info.status === "complete" && sawLoading) fin(); }
+    chrome.tabs.onUpdated.addListener(on);
+    wtabs.__arm = () => { if (!sawLoading) setTimeout(() => { if (!sawLoading) { sawLoading = true; chrome.tabs.get(tabId).then((tb) => { if (tb.status === "complete") fin(); }).catch(() => {}); } }, 4000); };
+  });
 }
-function closeTab() { if (workTab != null) chrome.tabs.remove(workTab).catch(() => {}); workTab = null; }
+async function gotoInPage(tabId, url, ms) {
+  const p = waitNav(tabId, ms);
+  await chrome.scripting.executeScript({ target: { tabId }, func: (u) => { location.href = u; }, args: [url] }).catch(() => chrome.tabs.update(tabId, { url }));
+  if (wtabs.__arm) wtabs.__arm();
+  return p;
+}
+async function getTab(url, L) {
+  const host = new URL(url).hostname;
+  let w = wtabs[host];
+  if (w) { try { await chrome.tabs.get(w.id); } catch (e) { w = wtabs[host] = null; } }
+  if (!w) {
+    const found = (await chrome.tabs.query({ url: `https://${host}/*` })).filter((t) => !t.discarded);
+    const pick = found.find((t) => !t.active) || found[0];
+    if (pick) { w = wtabs[host] = { id: pick.id, created: false, orig: pick.url }; L("이미 열려 있는 로그인 탭을 사용: " + host); }
+    else {
+      const t = await chrome.tabs.create({ url: `https://${host}/`, active: false });
+      w = wtabs[host] = { id: t.id, created: true, orig: "" };
+      L("사이트 첫 화면을 먼저 열어 둠: " + host);
+      await waitComplete(t.id, 20000); await sleep(2000 + Math.random() * 2000);
+    }
+  }
+  return w.id;
+}
+function closeTabs() {
+  for (const h of Object.keys(wtabs)) {
+    const w = wtabs[h]; if (!w || !w.id) continue;
+    if (w.created) chrome.tabs.remove(w.id).catch(() => {});
+    else if (w.orig) chrome.tabs.update(w.id, { url: w.orig }).catch(() => {});
+    delete wtabs[h];
+  }
+}
 
 async function doJob(j, L) {
   L("상품 페이지로 이동");
   const t0 = Date.now();
-  const tabId = await getTab(j.link);
-  const timedOut = await waitComplete(tabId, 30000);
+  const tabId = await getTab(j.link, L);
+  const timedOut = await gotoInPage(tabId, j.link, 30000);
   if (timedOut) L("지연: 페이지가 30초 넘게 로딩 중 (계속 진행)");
   else if (Date.now() - t0 > 12000) L(`지연: 페이지 로딩 ${Math.round((Date.now() - t0) / 1000)}초`);
   await sleep(800 + Math.random() * 1200);
@@ -129,7 +163,7 @@ async function pollAndRun() {
   } catch (e) {
     if (!["NOSESSION", "NEEDLOGIN"].includes(String(e.message))) notifyApp({ type: "error", note: String(e.message || e).slice(0, 100) });
     else if (e.message === "NEEDLOGIN") notifyApp({ type: "error", note: "로그인이 만료되었습니다. PC에서 재고 앱을 한 번 열어 주세요." });
-  } finally { clearInterval(keep); closeTab(); running = false; }
+  } finally { clearInterval(keep); closeTabs(); running = false; }
 }
 
 chrome.runtime.onMessage.addListener((m) => {
