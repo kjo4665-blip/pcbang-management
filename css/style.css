@@ -586,3 +586,5 @@ details > *:not(summary) { margin-top: 10px; }
 .ic-ps { min-width: 84px; font-weight: 700; } .ic-pn { flex: 1; min-width: 160px; } .ic-pp { font-weight: 800; }
 .ic-pi.failed .ic-ps { color: #c0302c; } .ic-pi.done .ic-ps { color: #1f7a45; } .ic-pi.running { background: #e6f0ff; } .ic-pi details { width: 100%; }
 .ic-gref { margin-left: 0; font-weight: 700; padding: 8px 14px; }
+
+.ic-plive { background: #0f1a2b; color: #cfe3ff; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; border-radius: 12px; max-height: 190px; overflow: auto; white-space: pre-wrap; margin: 0 0 10px; }

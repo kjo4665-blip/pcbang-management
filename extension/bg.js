@@ -241,15 +241,20 @@ async function pollPrices() {
       const claimed = await api(`/rest/v1/price_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
       if (!claimed || !claimed.length) continue;
       n++;
-      const j = claimed[0], lines = [], L = (m) => lines.push(hms() + " " + m);
+      const j = claimed[0], lines = [];
+      // 단계마다 서버에 바로 기록해서 앱 화면에서 실시간으로 볼 수 있게 합니다
+      const L = (m) => { lines.push(hms() + " " + m); api(`/rest/v1/price_jobs?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ note: m.slice(0, 80), log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {}); };
       let res = { status: "failed", note: "알 수 없는 오류" };
       try {
-        L("상품 페이지로 이동");
+        L("상품 페이지로 이동 중… (" + (new URL(j.link).hostname) + ")");
         const tabId = await getTab(j.link, L);
-        await gotoInPage(tabId, j.link, 30000);
+        const t1 = Date.now();
+        const to = await gotoInPage(tabId, j.link, 30000);
+        L(to ? "페이지 로딩이 30초 넘게 걸림 — 계속 진행" : `페이지 열림 (${Math.round((Date.now() - t1) / 100) / 10}초)`);
         await sleep(600 + Math.random() * 800);
+        L("가격 찾는 중…");
         let r = null;
-        for (let i = 0; i < 6 && !r; i++) { try { r = await chrome.tabs.sendMessage(tabId, { type: "price" }); } catch (e) { await sleep(1000); } }
+        for (let i = 0; i < 6 && !r; i++) { try { r = await chrome.tabs.sendMessage(tabId, { type: "price" }); } catch (e) { if (i >= 1) L(`페이지 응답 대기 ${i + 1}/6`); await sleep(1000); } }
         if (!r) res = { status: "failed", note: "페이지가 응답하지 않음 (로그인/차단 확인)" };
         else if (r.price) {
           res = { status: "done", price: r.price, title: r.title, note: "" };
