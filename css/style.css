@@ -629,3 +629,6 @@ details > *:not(summary) { margin-top: 10px; }
 .oc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .oc-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .oc-tabs { margin: 12px 0; } .oc-sub { font-size: 13px; margin: 4px 0; }
+
+.ic-hist { margin-top: 6px; font-size: 12px; background: #eef7ff; border-radius: 8px; padding: 4px 8px; }
+.ic-hist .btn { padding: 2px 8px; font-size: 12px; margin-left: 4px; }

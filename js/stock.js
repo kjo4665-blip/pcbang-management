@@ -416,5 +416,14 @@
   });
 
   window.StockModule = { render, setSub };
-  window.StockData = { get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
+  async function receiveOrder(id, n) {
+    const o = orders.find((x) => x.id === id); if (!o) throw new Error("주문을 찾을 수 없습니다");
+    const p = findP(o.product_id), left = Number(o.amount) - Number(o.received_qty || 0);
+    const k = Math.min(left, Math.max(0, Number(n) || 0)); if (!k) return 0;
+    const got = Number(o.received_qty || 0) + k;
+    await Store.update("orders", o.id, { received_qty: got, received: got >= Number(o.amount), paid: true });
+    if (p) await changeQty(p, Number(p.qty) + k, "입고");
+    return k;
+  }
+  window.StockData = { receive: receiveOrder, get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
 })();

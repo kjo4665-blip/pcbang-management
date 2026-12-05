@@ -173,8 +173,10 @@ async function pollAndRun() {
       let r;
       try {
         const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-        const dup = j.product_id && !j.force ? await api(`/rest/v1/cart_jobs?status=eq.added&updated_at=gte.${since}&product_id=eq.${j.product_id}&id=neq.${j.id}&select=id&limit=1`) : [];
-        if (dup.length) { L("최근 24시간 안에 이미 담아서 건너뜀 (장바구니를 비웠다면 '다시 담기'를 누르세요)"); r = { status: "skipped", note: "최근 24시간 내 이미 담음" }; }
+        const po = j.product_id && !j.force ? await api(`/rest/v1/orders?product_id=eq.${j.product_id}&cancelled=eq.false&received=eq.false&paid=eq.true&select=id&limit=1`).catch(() => []) : [];
+        const dup = po.length ? [] : j.product_id && !j.force ? await api(`/rest/v1/cart_jobs?status=eq.added&updated_at=gte.${since}&product_id=eq.${j.product_id}&id=neq.${j.id}&select=id&limit=1`) : [];
+        if (po.length) { L("이미 결제한 주문이 입고 대기 중이라 건너뜀 (입고 확인 후 다시 담거나 '다시 담기'를 누르세요)"); r = { status: "skipped", note: "이미 결제됨(입고 대기 중)" }; }
+        else if (dup.length) { L("최근 24시간 안에 이미 담아서 건너뜀 (장바구니를 비웠다면 '다시 담기'를 누르세요)"); r = { status: "skipped", note: "최근 24시간 내 이미 담음" }; }
         else r = await doJob(j, L);
       } catch (e) {
         if (String(e.message) === "BLOCKED") {
@@ -345,6 +347,67 @@ async function scanPage(url, func, args, L, tries) {
     return data || {};
   } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
 }
+// ---- 주문내역 결과 처리: 결제 확인·배송 도착 푸시 알림, 실제 결제 금액 기록 ----
+const vkeyOf = (v) => /쿠팡/.test(v || "") ? "coupang" : /네이버|naver|스마트스토어/i.test(v || "") ? "naver" : /빅푸드|백운|100woon/.test(v || "") ? "bigfood" : "";
+const normN = (x) => String(x || "").toLowerCase().replace(/[\s\[\]()\-_,./·*~!+]/g, "");
+const nameHitN = (pname, iname) => {
+  const a = normN(pname), b = normN(iname); if (!a || !b) return false;
+  if (b.includes(a)) return true;
+  const toks = String(pname).split(/[\s/]+/).map(normN).filter((t) => t.length >= 2);
+  return toks.length >= 2 && toks.every((t) => b.includes(t));
+};
+const VNAME = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" };
+async function pendingOrders() {
+  const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,received_qty,paid,created_at,supplier&order=created_at.asc`);
+  return (os || []).filter((o) => Number(o.amount) > Number(o.received_qty || 0));
+}
+async function productsOf(orders) {
+  const ids = [...new Set(orders.map((o) => o.product_id).filter(Boolean))]; if (!ids.length) return new Map();
+  const ps = await api(`/rest/v1/products?id=in.(${ids.join(",")})&select=id,name,vendor`);
+  return new Map((ps || []).map((p) => [p.id, p]));
+}
+async function processOrders(vendor, items, L) {
+  const pend = await pendingOrders(); if (!pend.length) return;
+  const pm = await productsOf(pend);
+  const used = new Set(), paidNow = [], delivered = [], hist = [];
+  items.forEach((it, i) => (it.uid = vendor + i));
+  pend.forEach((o) => {
+    const p = pm.get(o.product_id); if (!p) return;
+    const vk = vkeyOf(p.vendor || o.supplier); if (vk && vk !== vendor) return;
+    const d0 = new Date(new Date(o.created_at).getTime() - 24 * 3600 * 1000).toLocaleDateString("sv-SE");
+    const cand = items.filter((it) => !used.has(it.uid) && (!it.date || it.date >= d0) && nameHitN(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!cand.length) return;
+    const it = cand[0]; used.add(it.uid);
+    if (it.paid !== false) {
+      if (!o.paid) paidNow.push({ o, p, it });
+      hist.push({ product_id: p.id, name: p.name, vendor, price: it.price, qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
+      if (/배송완료/.test(it.status || "")) delivered.push({ o, p, it });
+    }
+  });
+  const msgs = [];
+  const nm = (arr) => arr.slice(0, 3).map((x) => x.p.name).join(", ") + (arr.length > 3 ? ` 외 ${arr.length - 3}건` : "");
+  if (paidNow.length) msgs.push({ key: "ordpaid:" + paidNow.map((x) => x.o.id).sort().join(",").slice(0, 150), title: `💳 ${VNAME[vendor]} 결제 확인 ${paidNow.length}건`, body: nm(paidNow) + " — 앱에서 결제완료로 넘기세요" });
+  if (delivered.length) msgs.push({ key: "orddel:" + delivered.map((x) => x.o.id).sort().join(",").slice(0, 150), title: `📬 ${VNAME[vendor]} 배송 도착 ${delivered.length}건`, body: nm(delivered) + " — 입고 확인하세요" });
+  if (hist.length) await api(`/rest/v1/price_history?on_conflict=user_id,order_key`, { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(hist) }).catch(() => {});
+  if (msgs.length) { await api(`/functions/v1/send-push`, { method: "POST", body: JSON.stringify({ msgs }) }).catch(() => {}); L && L(`알림 ${msgs.length}건 보냄 (결제 ${paidNow.length} · 도착 ${delivered.length})`); }
+  else L && L("새로 알릴 결제·도착 건 없음");
+}
+// 하루 몇 번 자동 확인: 입고 대기 주문이 있고 PC 크롬이 켜져 있을 때 2시간마다(07~23시)
+async function maybeAutoScan() {
+  if (running) return;
+  const h = new Date().getHours(); if (h < 7 || h >= 23) return;
+  const st = await chrome.storage.local.get(["lastAuto", "autoOff"]); if (st.autoOff) return;
+  if (Date.now() - (st.lastAuto || 0) < 110 * 60000) return;
+  let pend; try { pend = await pendingOrders(); } catch (e) { return; }
+  await chrome.storage.local.set({ lastAuto: Date.now() });
+  if (!pend.length) return;
+  const pm = await productsOf(pend);
+  const vs = new Set(); pend.forEach((o) => { const p = pm.get(o.product_id); const k = p ? vkeyOf(p.vendor || o.supplier) : ""; if (k) vs.add(k); else ["coupang", "naver", "bigfood"].forEach((x) => vs.add(x)); });
+  const batch = crypto.randomUUID();
+  await api(`/rest/v1/order_scans`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify([...vs].map((v) => ({ batch_id: batch, vendor: v, note: "days=3" }))) }).catch(() => {});
+  await pollOrders();
+}
+
 async function pollOrders() {
   if (running) return;
   let first; try { first = await api(`/rest/v1/order_scans?status=eq.pending&order=created_at&limit=1`); } catch (e) { return; }
@@ -385,6 +448,7 @@ async function pollOrders() {
         }
         res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length ? "" : sample.slice(0, 800) } };
       } catch (e) { res = { status: "failed", note: e.login ? "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도" : String(e.message || e).slice(0, 100) }; }
+      if (res.status === "done" && res.result) { try { await processOrders(j.vendor, res.result.items || [], L); } catch (e) { L("알림 처리 실패: " + String(e.message || e).slice(0, 60)); } }
       await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
       await sleep(800);
     }
@@ -404,4 +468,4 @@ chrome.runtime.onMessage.addListener((m) => {
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
 chrome.runtime.onInstalled.addListener(setAlarm);
 chrome.runtime.onStartup.addListener(setAlarm);
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).catch(() => {}); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).catch(() => {}); });

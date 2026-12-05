@@ -90,7 +90,10 @@
   async function load() {
     rows = await Store.list(T, { order: "name", ascending: true });
     prods = await Store.list("products", { order: "name", ascending: true });
+    try { const hs = await Store.list("price_history", { order: "bought_at", ascending: false, limit: 500 }); hist = new Map(); hs.forEach((h) => { if (h.product_id && !hist.has(h.product_id) && Number(h.price) > 0) hist.set(h.product_id, h); }); } catch (e) { hist = new Map(); }
   }
+  let hist = new Map(); // product_id -> 가장 최근 실제 결제(주문내역에서 읽음)
+  const histHtml = (r) => { const h = r.product_id && hist.get(r.product_id); if (!h || Math.round(Number(h.price)) === Math.round(Number(r.price))) return ""; return `<div class="ic-hist">💳 실결제 <b>${Number(h.price).toLocaleString("ko-KR")}원</b>${Number(h.qty) > 1 ? ` ×${h.qty}` : ""} <span class="muted">${esc(String(h.bought_at || "").slice(5))}</span> <button class="btn small" data-act="applyhist">적용</button></div>`; };
 
   function ph(r) { const p = prods.find((x) => x.id === r.product_id); return p && p.photo_url ? `<img class="ic-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : window.UI.icon(r.category); }
 
@@ -105,7 +108,7 @@
       <div class="ic-out" data-label="총 구매량">${c ? `<b>${num(c.totalShown)}</b> ${esc(c.unitShown)}` : "—"}</div>
       <div class="ic-out" data-label="구매 1개당 원가 (박스·봉지)">${c ? `<b>${won(c.perBuy)}</b>` : "—"}</div>
       <div class="ic-out main" data-label="개당 원가">${c ? `<b>${won(c.perUnit)}</b><small>/ ${esc(c.unit)}</small>` : '<span class="muted">가격을 입력하세요</span>'}</div>
-      <div class="ic-auto" data-label="자동 계산"><button class="btn small" data-act="auto"${r.link ? "" : " disabled title='링크를 먼저 등록하세요'"}>${Number(r.price) > 0 ? "🔄 갱신" : "🔍 자동 계산"}</button>${r.auto_at ? `<div class="muted ic-at">${esc(new Date(r.auto_at).toLocaleDateString("ko-KR"))} 갱신${r.auto_note ? "<br>" + esc(r.auto_note) : ""}</div>` : ""}</div>
+      <div class="ic-auto" data-label="자동 계산"><button class="btn small" data-act="auto"${r.link ? "" : " disabled title='링크를 먼저 등록하세요'"}>${Number(r.price) > 0 ? "🔄 갱신" : "🔍 자동 계산"}</button>${r.auto_at ? `<div class="muted ic-at">${esc(new Date(r.auto_at).toLocaleDateString("ko-KR"))} 갱신${r.auto_note ? "<br>" + esc(r.auto_note) : ""}</div>` : ""}${histHtml(r)}</div>
     </div>`;
   }
 
@@ -164,6 +167,7 @@
       render();
     }
     if (act === "auto") { return startPrice([r]); }
+    if (act === "applyhist") { const h = hist.get(r.product_id); if (!h) return; r.price = Number(h.price); await save(r.id, { price: r.price }); say("실제 결제 금액으로 바꿨습니다. (구매 1개당 금액이 맞는지 확인하세요)"); render(); return; }
     if (act === "del") { if (!confirm(`'${r.name}'을(를) 원가 계산기에서 뺄까요? (재고 품목은 그대로 둡니다)`)) return; await Store.remove(T, r.id); rows = rows.filter((x) => x.id !== r.id); render(); }
   });
 

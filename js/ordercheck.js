@@ -98,11 +98,26 @@
       return `<li class="prod"><label class="oc-row"><input type="checkbox" data-oc="${r.o.id}" ${ok ? "checked" : ""} /> <span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b>${ok ? "" : " (아직 결제 전)"}</span><br><span class="muted oc-nm">${esc(r.it.name)}</span></span></label></li>`;
     }).join("")}</ul><button id="oc-apply" class="btn primary">✅ 선택한 주문을 결제 완료로 넘기기</button>` : `<p class="muted">일치하는 결제 건이 없습니다. (위의 「전체 확인」이나 업체 버튼을 눌러 읽어 오세요)</p>`;
     if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
+    const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
+    if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" style="max-width:80px" /><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
     // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
     const key = html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
+    $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {
+      const id = b.dataset.recv, n = $(`[data-rq="${id}"]`).value; b.disabled = true;
+      try { const k = await window.StockData.receive(id, n); say(k ? `✅ ${k}개 입고했습니다. 재고에 더해졌어요.` : "입고 수량이 없습니다."); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      catch (e) { say("입고 실패: " + e.message); b.disabled = false; }
+    }));
+    const ra = $("#oc-recv-all");
+    if (ra) ra.addEventListener("click", async () => {
+      const ids = [...$("#oc-body").querySelectorAll("[data-recv]")].map((b) => b.dataset.recv);
+      if (!confirm(`배송 도착 ${ids.length}건을 주문 수량대로 모두 입고할까요? 재고 수량이 늘어납니다.`)) return;
+      ra.disabled = true; let ok = 0;
+      try { for (const id of ids) { const n = $(`[data-rq="${id}"]`).value; if (await window.StockData.receive(id, n)) ok++; } say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      catch (e) { say("입고 실패: " + e.message); ra.disabled = false; }
+    });
     const ap = $("#oc-apply");
     if (ap) ap.addEventListener("click", async () => {
       const ids = [...document.querySelectorAll("#oc-body [data-oc]:checked")].map((c) => c.dataset.oc);
