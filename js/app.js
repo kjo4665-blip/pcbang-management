@@ -11,7 +11,15 @@
     a.download = name + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
   }
-  window.UI = { $, $$, esc, fmt, downloadCsv };
+  // 분류 이름에 어울리는 아이콘 (키워드로 찾음, 없으면 🏷️)
+  const ICONS = [
+    [/냉동/, "🧊"], [/음료.*디스펜서|디스펜서/, "🚰"], [/음료|캔|페트|사이다|콜라|주스/, "🥤"], [/원두|커피|베이스/, "☕"],
+    [/티$|^티|차/, "🍵"], [/라면|면/, "🍜"], [/스낵|과자|칩/, "🍿"], [/시즈닝/, "🧂"], [/가루|파우더/, "🥄"],
+    [/소스|케찹|마요/, "🥫"], [/토핑|치즈/, "🧀"], [/식재료|재료|채소|고기/, "🥬"], [/위생|청소|세제/, "🧼"],
+    [/자재|포장|용기|컵|봉투|빨대/, "📦"], [/기타/, "🎲"], [/식사|밥|볶음/, "🍚"], [/디저트|빵|케이크/, "🍰"], [/주류|맥주|술/, "🍺"],
+  ];
+  const icon = (cat) => { const c = String(cat || ""); const m = ICONS.find((x) => x[0].test(c)); return m ? m[1] : "🏷️"; };
+  window.UI = { $, $$, esc, fmt, downloadCsv, icon };
 
   // ---- 설정 적용 ----
   $("#store-name").textContent = cfg.storeName || "";
@@ -87,10 +95,16 @@
   });
   $("#btn-goto-import").addEventListener("click", () => {
     document.querySelector('.tab[data-tab="stock"]').click();
-    const d = document.querySelector("#import-file").closest("details");
-    d.open = true;
-    d.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.querySelector('[data-panel="pn-import"]').click();
+    document.querySelector("#pn-import").scrollIntoView({ behavior: "smooth", block: "center" });
   });
+  // 도구 버튼 → 패널 열기/닫기
+  $$("[data-panel]").forEach((b) => b.addEventListener("click", () => {
+    const box = document.getElementById(b.dataset.panel);
+    const show = box.hidden;
+    $$(`[data-panel-group="${b.dataset.panelGroup}"]`).forEach((x) => { document.getElementById(x.dataset.panel).hidden = true; x.classList.remove("is-active"); });
+    box.hidden = !show; b.classList.toggle("is-active", show);
+  }));
   $("#btn-logout").addEventListener("click", async () => { await Store.signOut(); leave(); });
 
   document.querySelectorAll(".stat[data-go]").forEach((el) =>

@@ -24,7 +24,7 @@
           ${h.due ? '<span class="muted">· 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
           ${h.body ? '<br /><span class="muted">' + esc(h.body) + "</span>" : ""}</span>
         <span class="prod-actions">
-          <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "다시 열기" : "완료"}</button>
+          <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "↩️ 다시 열기" : "✅ 완료"}</button>
           <button class="btn small" data-ho-del="${h.id}">삭제</button>
         </span></li>`;
     }).join("") : '<li class="muted">해당하는 인수인계가 없습니다.</li>';
@@ -93,11 +93,11 @@
   async function renderRecipe() {
     try { recipes = await Store.list("recipes", { order: "name", ascending: true }); } catch (e) { return; }
     const cats = [...new Set(recipes.map((r) => r.category).filter(Boolean))];
-    $("#rc-cats").innerHTML = chipsHtml([{ v: "", label: "전체" }, ...cats.map((c) => ({ v: c, label: c }))], rcCat);
+    $("#rc-cats").innerHTML = chipsHtml([{ v: "", label: "🗂️ 전체" }, ...cats.map((c) => ({ v: c, label: window.UI.icon(c) + " " + c }))], rcCat);
     const q = $("#rc-search").value.trim().toLowerCase();
     const rows = recipes.filter((r) => (!rcCat || r.category === rcCat) && (!q || (r.name + " " + (r.category || "")).toLowerCase().includes(q)));
     $("#rc-list").innerHTML = rows.length ? rows.map((r) => `
-      <li><details><summary><b>${esc(r.name)}</b> ${r.category ? '<span class="badge">' + esc(r.category) + "</span>" : ""}</summary>
+      <li><details><summary>${window.UI.icon(r.category)} <b>${esc(r.name)}</b> ${r.category ? '<span class="badge">' + esc(r.category) + "</span>" : ""}</summary>
         ${r.ingredients ? `<p><b>재료</b><br />${esc(r.ingredients).replace(/\n/g, "<br />")}</p>` : ""}
         ${(r.steps || []).length ? `<ol>${r.steps.map((s) => `<li>${esc(s).replace(/\n/g, "<br />")}</li>`).join("")}</ol>` : ""}
         ${r.notes ? `<p class="muted">${esc(r.notes)}</p>` : ""}

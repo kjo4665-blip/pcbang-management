@@ -15,7 +15,7 @@
       const cost = menuCost(m), price = Number(m.selling_price) || 0;
       const rate = price ? (cost / price) * 100 : 0;
       const cls = rate > 40 ? "low" : "ok";
-      return `<li><details><summary><b>${esc(m.name)}</b> <span class="badge">${esc(m.category)}</span>
+      return `<li><details><summary>${window.UI.icon(m.category)} <b>${esc(m.name)}</b> <span class="badge">${esc(m.category)}</span>
         <span class="badge ${cls}">원가율 ${rate.toFixed(1)}%</span></summary>
         <p class="muted">판매가 ${won(price)} · 원가 ${won(cost)} · 마진 ${won(price - cost)}</p>
         <ul class="list">${(m.components || []).map((c) => `<li>${esc(c.name)} <span class="muted">${c.usageQty}${esc(c.usageUnit || "")} 사용 · ${won(compCost(c))}</span></li>`).join("")}</ul>

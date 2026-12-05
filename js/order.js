@@ -13,7 +13,7 @@
     const groups = {};
     low.forEach((p) => (groups[p.vendor || "구매처 없음"] ||= []).push(p));
     const html = Object.entries(groups).map(([v, items]) => `
-      <div class="od-group"><div class="card-head"><h3>${esc(v)} <span class="badge">${items.length}개</span></h3>
+      <div class="od-group"><div class="card-head"><h3>🛍️ ${esc(v)} <span class="badge">${items.length}개</span></h3>
         <span><button class="btn small" data-od-open="${esc(v)}">링크 한번에 열기</button> <button class="btn small" data-od-copy="${esc(v)}">목록 복사</button></span></div>
         <ul class="list">${items.map((p) => {
           const need = Math.max(1, (Number(p.target_qty) || Number(p.min_qty) * 2) - Number(p.qty));
@@ -21,8 +21,8 @@
           return `<li class="prod"><span style="display:flex;align-items:center">${p.photo_url ? `<img src="${esc(p.photo_url)}" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : ""}
             <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span></span></span>
             <span class="prod-actions"><input type="number" min="1" value="${need}" data-od-qty="${p.id}" style="max-width:80px" />
-              ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">상품 열기</a>` : ""}
-              <button class="btn small" data-od-done="${p.id}">주문함</button></span></li>`;
+              ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 상품 열기</a>` : ""}
+              <button class="btn small" data-od-done="${p.id}">✔️ 주문함</button></span></li>`;
         }).join("")}</ul></div>`).join("");
     $("#od-list").innerHTML = html || '<p class="muted">부족한 품목이 없습니다. 👍</p>';
   }

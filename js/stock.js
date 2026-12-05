@@ -26,7 +26,7 @@
       .filter((p) => !catFilter || (p.cat || "") === catFilter)
       .sort((a, b) => Number(isLow(b)) - Number(isLow(a)));
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort();
-    $("#stock-cats").innerHTML = cats.length ? [`<button class="chip${catFilter ? "" : " is-active"}" data-cat="">전체 분류</button>`, ...cats.map((c) => `<button class="chip${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`)].join("") : "";
+    $("#stock-cats").innerHTML = cats.length ? [`<button class="chip${catFilter ? "" : " is-active"}" data-cat="">🗂️ 전체 분류</button>`, ...cats.map((c) => `<button class="chip${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}">${window.UI.icon(c)} ${esc(c)}</button>`)].join("") : "";
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<li class="muted">상품이 없습니다. "상품 추가"에서 등록하세요.</li>'; return; }
 
@@ -35,16 +35,16 @@
       const qtyCell = auditMode
         ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" style="max-width:90px" />`
         : `<button class="btn small" data-dec="${p.id}">−</button> <b>${p.qty}</b> <button class="btn small" data-inc="${p.id}">+</button>`;
-      const link = p.link ? ` <a href="${esc(p.link)}" target="_blank" rel="noopener">열기</a>` : "";
+      const link = p.link ? ` <a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 열기</a>` : "";
       const thumb = p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : "";
       const panel = openOrd === p.id ? ordPanel(p) : "";
       return `<li class="prod ${low ? "is-low" : ""}">
-        <span style="display:flex;align-items:center">${thumb}<span>${low ? '<span class="badge low">부족</span> ' : ""}<b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
+        <span style="display:flex;align-items:center">${thumb}<span>${low ? '<span class="badge low">부족</span> ' : ""}<b>${esc(p.name)}</b> <span class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "")}${p.vendor ? " · " + esc(p.vendor) : ""}</span>${link}
           <span class="muted">· 최소 ${p.min_qty} / 목표 ${p.target_qty}</span></span></span>
         <span class="prod-actions">${qtyCell}
-          <button class="btn small" data-ord="${p.id}">입고</button>
-          <button class="btn small" data-edit="${p.id}">수정</button>
-          <button class="btn small" data-del="${p.id}">삭제</button></span>
+          <button class="btn small" data-ord="${p.id}">📥 입고</button>
+          <button class="btn small" data-edit="${p.id}">✏️ 수정</button>
+          <button class="btn small" data-del="${p.id}">🗑️ 삭제</button></span>
       </li>${panel}`;
     }).join("");
   }
@@ -188,7 +188,7 @@
   $("#btn-stock-audit").addEventListener("click", async () => {
     if (!auditMode) {
       auditMode = true;
-      $("#btn-stock-audit").textContent = "조사 저장";
+      $("#btn-stock-audit").textContent = "💾 조사 저장";
       setMsg("실제 센 수량을 입력한 뒤 '조사 저장'을 누르세요.");
       render();
       return;
@@ -206,7 +206,7 @@
       }
     } catch (err) { setMsg("저장 실패: " + err.message); }
     auditMode = false;
-    $("#btn-stock-audit").textContent = "재고조사 모드";
+    $("#btn-stock-audit").textContent = "📋 재고조사 모드";
     setMsg(`재고조사 저장 완료 (변경 ${changed}건, ${new Date().toLocaleString("ko-KR")})`);
     render();
   });

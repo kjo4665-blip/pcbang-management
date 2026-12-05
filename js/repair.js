@@ -23,7 +23,7 @@
           return `<li class="prod">
             <span><span class="badge low">${r.pc}번</span> <b>${esc(r.description)}</b>
               <span class="muted">· ${fmt(r.created_at)}${pcCount ? ` · 과거 수리 ${pcCount}회` : ""}</span></span>
-            <button class="btn primary small" data-fix="${r.id}">고침</button>
+            <button class="btn primary small" data-fix="${r.id}">🔧 고침</button>
           </li>`;
         }).join("")
       : '<li class="muted">고장 중인 PC가 없습니다.</li>';

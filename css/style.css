@@ -369,3 +369,20 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .wt tr.bad td { background: rgba(224,48,44,.07); }
 
 #stock-cats { margin-top: 4px; }
+
+/* ===== 버튼화: 도구 버튼, 접이식 제목, 링크 ===== */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.btn.tool { padding: 12px 18px; border-radius: 14px; font-weight: 700; box-shadow: 0 2px 0 var(--line); }
+.btn.tool.is-active { background: var(--accent); color: #fff; border-color: transparent; }
+body[data-theme="c"] .btn.tool.is-active { color: #0f1418; }
+.tool-panel { border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; margin: 0 0 14px; background: var(--bg); }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+summary { list-style: none; display: block; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "▾"; float: right; opacity: .5; }
+details[open] > summary::after { content: "▴"; }
+details[open] > summary { background: var(--accent); color: #fff; border-color: transparent; }
+body[data-theme="c"] details[open] > summary { color: #0f1418; }
+details[open] > summary .badge { background: rgba(255,255,255,.3); color: inherit; }
+details > *:not(summary) { margin-top: 10px; }
+.tab { border: 1px solid transparent; border-radius: 12px 12px 0 0; }
