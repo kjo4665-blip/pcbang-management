@@ -487,3 +487,14 @@ details > *:not(summary) { margin-top: 10px; }
 .scard .sc-act .btn { padding: 6px 8px; font-size: 13px; }
 .scard .sc-act .btn.primary { flex: 1; }
 .sgrid { gap: 10px; }
+
+/* ===== 자동 담기 버튼 ===== */
+.cartbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 16px; }
+.cbtn { border: 1px solid; border-radius: 14px; padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 24px; cursor: pointer; }
+.cbtn span { font-size: 16px; font-weight: 800; }
+.cbtn.cp { background: #fff0dd; border-color: #e3b27a; color: #8a4a10; }
+.cbtn.nv { background: #dff6e8; border-color: #6cc08c; color: #0d5a35; }
+.cbtn.bf { background: #f1ebff; border-color: #b9a4ea; color: #4a2f8f; }
+.cbtn:hover { filter: brightness(.97); }
+.cart label { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .cartbar { grid-template-columns: 1fr; } .cbtn { flex-direction: row; justify-content: center; padding: 12px; } }
