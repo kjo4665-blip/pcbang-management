@@ -26,6 +26,7 @@
   }
   const SOLD = /(일시\s*품절|품절|판매\s*(종료|중지|중단)|재고\s*없음|SOLD\s*OUT)/i;
 
+  let pendingBtn = null;
   async function add(qty) {
     if (/login|nidlogin|nid\.naver\.com/i.test(location.href) && !/\/vp\/products/.test(location.href)) return { status: "failed", note: "로그인 필요" };
     const btn = await waitFor(findCartBtn, 10000);
@@ -36,21 +37,20 @@
     if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return { status: "soldout", note: "품절(버튼 비활성)" };
     setQty(qty);
     const before = cartCount();
+    // 빅푸드: 버튼을 누르면 장바구니 페이지로 넘어가므로, 먼저 응답을 보낸 뒤 누릅니다
+    if (H.includes("100woon.com")) { pendingBtn = btn; return { status: "nav-click", note: "" }; }
     btn.click();
     if (H.includes("coupang.com")) {
       const ok = await waitFor(() => { const c = cartCount(); return (before != null && c != null && c > before) || /장바구니에 (상품을 )?담[았겼]/.test(bodyText()); }, 7000);
       return ok ? { status: "added", note: "" } : { status: "failed", note: "담김 확인 못함(이미 담겨 있을 수 있음)" };
     }
-    await sleep(2500);
-    const t = bodyText();
-    if (/옵션.*(선택|필수)/.test(t) && !/장바구니에 (상품을 )?담[았겼]/.test(t)) return { status: "failed", note: "옵션 선택 필요" };
-    if (/장바구니에 (상품을 )?담[았겼]|장바구니 (바로가기|이동)|장바구니로 이동/.test(t)) return { status: "added", note: "" };
-    return { status: "clicked", note: "" };
+    await sleep(400);
+    return { status: "clicked", note: "" }; // 네이버: 성공 여부는 확장 프로그램 본체가 네트워크 응답으로 확인합니다
   }
 
   chrome.runtime.onMessage.addListener((m, _s, send) => {
     if (!m || m.type !== "add") return;
-    add(Number(m.qty) || 1).then(send).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
+    add(Number(m.qty) || 1).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
     return true;
   });
 })();

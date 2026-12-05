@@ -91,17 +91,42 @@ async function doJob(j, L) {
   let info = { title: "", text: "" };
   try { info = (await chrome.scripting.executeScript({ target: { tabId }, func: () => ({ title: document.title, text: (document.body ? document.body.innerText : "").slice(0, 600) }) }))[0].result; } catch (e) {}
   if (BLOCK.test(info.title + " " + info.text) && !/장바구니 담기|장바구니/.test(info.text.slice(0, 600))) { L("차단 감지: " + (info.title || info.text).slice(0, 60)); const e = new Error("BLOCKED"); throw e; }
-  await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => { window.__pcb = []; window.alert = (m) => { window.__pcb.push(String(m)); }; window.confirm = (m) => { window.__pcb.push(String(m)); return true; }; } });
+  await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => {
+    window.__pcb = []; window.__pcbNet = [];
+    window.alert = (m) => { window.__pcb.push(String(m)); }; window.confirm = (m) => { window.__pcb.push(String(m)); return true; };
+    try {
+      const _f = window.fetch;
+      window.fetch = function (...a) { const u = String((a[0] && a[0].url) || a[0]); const mt = (a[1] && a[1].method) || (a[0] && a[0].method) || "GET"; const p = _f.apply(this, a); if (/cart|basket/i.test(u) && /POST|PUT/i.test(mt)) p.then((r) => window.__pcbNet.push({ u: u.slice(0, 60), s: r.status })).catch(() => window.__pcbNet.push({ u: u.slice(0, 60), s: 0 })); return p; };
+      const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function (m, u) { this.__m = m; this.__u = String(u); return xo.apply(this, arguments); };
+      XMLHttpRequest.prototype.send = function () { this.addEventListener("loadend", () => { if (/cart|basket/i.test(this.__u) && /POST|PUT/i.test(this.__m)) window.__pcbNet.push({ u: this.__u.slice(0, 60), s: this.status }); }); return xs.apply(this, arguments); };
+    } catch (e) {}
+  } });
   let res = null;
-  for (let i = 0; i < 8 && !res; i++) { try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty }); } catch (e) { if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); } }
+  for (let i = 0; i < 8 && !res; i++) {
+    try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty }); }
+    catch (e) { if (/closed|port/i.test(String(e.message))) { res = { status: "nav-click" }; break; } if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); }
+  }
   if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
-  let al = "";
-  try { al = ((await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => window.__pcb || [] }))[0].result || []).join(" | "); } catch (e) {}
-  if (al) L("사이트 안내창: " + al.slice(0, 80));
+  if (res.status === "nav-click") {
+    // 클릭하면 장바구니 페이지로 이동하는 사이트(빅푸드): 주소가 장바구니로 바뀌면 담긴 것
+    let ok = false;
+    for (let i = 0; i < 24 && !ok; i++) { await sleep(500); try { ok = /cart/i.test((await chrome.tabs.get(tabId)).url || ""); } catch (e) { break; } }
+    if (ok) { L("완료: 담음 (장바구니 페이지로 이동 확인)"); return { status: "added", note: "" }; }
+    L("실패: 클릭 후 장바구니로 이동하지 않음"); return { status: "failed", note: "담김 확인 못함" };
+  }
+  const readAfter = async () => { try { return (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: () => ({ al: (window.__pcb || []).join(" | "), net: window.__pcbNet || [], text: (document.body ? document.body.innerText : "").slice(0, 4000) }) }))[0].result; } catch (e) { return { al: "", net: [], text: "" }; } };
   if (res.status === "clicked") {
-    if (/품절/.test(al)) res = { status: "soldout", note: "품절" };
-    else if (/로그인/.test(al)) res = { status: "failed", note: "로그인 필요" };
-    else if (/담[겼았기]|추가/.test(al)) res = { status: "added", note: "" };
+    let info2 = { al: "", net: [], text: "" };
+    for (let i = 0; i < 10; i++) { await sleep(600); info2 = await readAfter(); if (info2.net.length || info2.al || /장바구니에 (상품을 )?담[았겼]/.test(info2.text)) break; }
+    const okNet = info2.net.find((x) => x.s >= 200 && x.s < 300);
+    if (info2.al) L("사이트 안내창: " + info2.al.slice(0, 80));
+    if (info2.net.length) L("장바구니 요청 응답: " + info2.net.map((x) => x.s).join(","));
+    if (okNet) res = { status: "added", note: "" };
+    else if (/품절/.test(info2.al)) res = { status: "soldout", note: "품절" };
+    else if (/로그인/.test(info2.al)) res = { status: "failed", note: "로그인 필요" };
+    else if (/담[겼았기]|추가/.test(info2.al) || /장바구니에 (상품을 )?담[았겼]|장바구니 (바로가기|이동)/.test(info2.text)) res = { status: "added", note: "" };
+    else if (/(필수\s*옵션|옵션을\s*선택)/.test(info2.al + info2.text.slice(0, 1500)) && !info2.net.length) res = { status: "failed", note: "옵션 선택 필요" };
     else res = { status: "failed", note: "담김 확인 못함" };
   }
   L((res.status === "added" ? "완료: 담음" : res.status === "soldout" ? "품절 표시" : "실패: ") + (res.note || ""));
