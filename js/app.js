@@ -128,11 +128,13 @@
   };
 
   // ---- 시작 ----
-  (async function boot() {
-    Store.init();
+  // 모든 스크립트(홈·재고·원가 등)가 다 로드된 뒤에 시작해야 처음부터 데이터가 채워집니다.
+  Store.init(); // 클라이언트는 즉시 만들고(다른 모듈이 바로 쓸 수 있게), 화면 진입만 로드 후에 합니다
+  async function boot() {
     const s = await Store.session();
     if (s) enter(); else leave();
-  })();
+  }
+  if (document.readyState === "complete") boot(); else window.addEventListener("load", boot);
 })();
 
 // 새로고침 버튼: 캐시를 지우고 강제로 다시 불러옵니다 (Ctrl+F5와 비슷)

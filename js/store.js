@@ -17,12 +17,23 @@ window.Store = (function () {
   const signUp = (email, password) => sb.auth.signUp({ email, password });
   const signOut = () => sb.auth.signOut();
 
-  async function list(table, { order = "created_at", ascending = true, limit } = {}) {
-    let q = sb.from(table).select("*").order(order, { ascending });
-    if (limit) q = q.limit(limit);
-    const { data, error } = await q;
-    if (error) throw error;
-    return data || [];
+  // 같은 목록을 동시에 여러 모듈이 요청하면(로그인 직후) 한 번만 서버에 물어보고 결과를 나눠 씁니다.
+  // 응답이 오면 바로 지우므로 오래된 데이터를 쓰는 일은 없습니다.
+  const inflight = new Map();
+  function list(table, { order = "created_at", ascending = true, limit } = {}) {
+    const key = [table, order, ascending, limit || 0].join("|");
+    if (inflight.has(key)) return inflight.get(key).then((d) => d.slice());
+    const p = (async () => {
+      let q = sb.from(table).select("*").order(order, { ascending });
+      if (limit) q = q.limit(limit);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data || [];
+    })();
+    inflight.set(key, p);
+    const done = () => inflight.delete(key);
+    p.then(done, done);
+    return p.then((d) => d.slice());
   }
   async function insert(table, row) {
     const { data, error } = await sb.from(table).insert(row).select().single();
