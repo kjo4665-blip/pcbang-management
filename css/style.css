@@ -673,3 +673,10 @@ details > *:not(summary) { margin-top: 10px; }
 .scard.ro .sc-qty { font-size: clamp(26px, 14cqw, 54px); } .scard.ro .sc-qty small { font-size: clamp(14px, 6cqw, 24px); }
 .scard.ro .sc-tags .badge, .scard.ro .sc-mm { font-size: clamp(11px, 4.4cqw, 15px); }
 .scard.ro .sc-need, .scard.ro .sc-pend { font-size: clamp(11px, 4.6cqw, 15px); }
+
+/* 부족 재고 글씨 키우기 */
+.scard.ro .sc-name b { font-size: clamp(16px, 7.6cqw, 28px); }
+.scard.ro .sc-name .muted { font-size: clamp(13px, 5.2cqw, 20px); }
+.scard.ro .sc-qty { font-size: clamp(30px, 16cqw, 60px); } .scard.ro .sc-qty small { font-size: clamp(16px, 7cqw, 28px); }
+.scard.ro .sc-tags .badge, .scard.ro .sc-mm { font-size: clamp(13px, 5.2cqw, 18px); }
+.scard.ro .sc-need, .scard.ro .sc-pend { font-size: clamp(13px, 5.2cqw, 18px); }
