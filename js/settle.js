@@ -87,8 +87,9 @@
     $("#cs-clock-d").textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})`;
   }
   // 경고음: 삑-삑 (브라우저 내장 소리, 파일 필요 없음)
-  function warnBeep(text) {
+  function warnBeep(text, quiet) {
     try {
+      if (quiet) throw 0;
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       const c = new A(), t0 = c.currentTime;
       [0, 0.28].forEach((d) => { const o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = 880; o.connect(g); g.connect(c.destination);
@@ -97,9 +98,8 @@
     } catch (e) { /* 소리 실패는 무시 */ }
     // 음성 안내: "이미 출근하셨습니다"
     try {
-      const m = String(text || "");
-      const say = /이미 출근/.test(m) ? "이미 출근하셨습니다" : /이미 퇴근/.test(m) ? "이미 퇴근하셨습니다" : /출근 기록이 없/.test(m) ? "출근 기록이 없습니다. 먼저 출근해 주세요" : "";
-      if (say && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1; setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 650); }
+      const say = String(text || "");
+      if (say && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1; setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, quiet ? 0 : 650); }
     } catch (e) { /* 음성 실패는 무시 */ }
   }
   let punching = false;
@@ -109,20 +109,20 @@
     if (punching) return; punching = true; setTimeout(() => (punching = false), 1500); // 연타 방지
     const type = b.dataset.punch, label = type === "in" ? "출근" : "퇴근", out = $("#cs-punch-msg");
     const worker = $("#cs-actor") ? $("#cs-actor").value : "";
-    if (!worker) { out.textContent = "⚠️ 아래 「정산자」에서 직원을 먼저 선택해 주세요."; out.className = "cs-punch-msg bad"; warnBeep(out.textContent); return; }
+    if (!worker) { out.textContent = "⚠️ 아래 「정산자」에서 직원을 먼저 선택해 주세요."; out.className = "cs-punch-msg bad"; warnBeep("직원을 먼저 선택해 주세요"); return; }
     const now = new Date();
     try {
       const recs = (await Store.list("attendance", { order: "at", ascending: false, limit: 300 })).filter((a) => a.worker === worker);
       const last = recs[0];
       const when = (a) => new Date(a.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-      if (last && last.type === type) { out.textContent = `⚠️ ${worker}님은 이미 ${label}하였습니다. (${when(last)})`; out.className = "cs-punch-msg bad"; warnBeep(out.textContent); return; }
-      if (!last && type === "out") { out.textContent = `⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`; out.className = "cs-punch-msg bad"; warnBeep(out.textContent); return; }
+      if (last && last.type === type) { out.textContent = `⚠️ ${worker}님은 이미 ${label}하였습니다. (${when(last)})`; out.className = "cs-punch-msg bad"; warnBeep(`${worker}님이 이미 ${label}하였습니다`); return; }
+      if (!last && type === "out") { out.textContent = `⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`; out.className = "cs-punch-msg bad"; warnBeep(`${worker}님은 출근 기록이 없습니다. 먼저 출근해 주세요`); return; }
     } catch (err) { /* 확인 실패 시에는 그대로 진행 */ }
     if (!confirm(`${worker}님 ${label}를 기록할까요?\n현재 시각 ${now.toLocaleTimeString("ko-KR")}`)) return;
     b.disabled = true;
     try {
       await Store.insert("attendance", { worker, type, at: now.toISOString() });
-      out.textContent = `✅ ${worker}님 ${label} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`; out.className = "cs-punch-msg ok";
+      out.textContent = `✅ ${worker}님 ${label} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`; out.className = "cs-punch-msg ok"; warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
       if (window.AttendanceModule) window.AttendanceModule.render();
     } catch (err) { out.textContent = "⚠️ 저장 실패: " + err.message; out.className = "cs-punch-msg bad"; }
     b.disabled = false;

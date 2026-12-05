@@ -225,8 +225,9 @@
   }
 
   // 경고음: 삑-삑 (브라우저 내장 소리, 파일 필요 없음)
-  function warnBeep(text) {
+  function warnBeep(text, quiet) {
     try {
+      if (quiet) throw 0;
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       const c = new A(), t0 = c.currentTime;
       [0, 0.28].forEach((d) => { const o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = 880; o.connect(g); g.connect(c.destination);
@@ -235,9 +236,8 @@
     } catch (e) { /* 소리 실패는 무시 */ }
     // 음성 안내: "이미 출근하셨습니다"
     try {
-      const m = String(text || "");
-      const say = /이미 출근/.test(m) ? "이미 출근하셨습니다" : /이미 퇴근/.test(m) ? "이미 퇴근하셨습니다" : /출근 기록이 없/.test(m) ? "출근 기록이 없습니다. 먼저 출근해 주세요" : "";
-      if (say && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1; setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 650); }
+      const say = String(text || "");
+      if (say && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1; setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, quiet ? 0 : 650); }
     } catch (e) { /* 음성 실패는 무시 */ }
   }
   let recording = false;
@@ -250,12 +250,13 @@
       // 이미 같은 기록이 마지막이면 막기 (출근 후엔 퇴근만, 퇴근 후엔 출근만)
       const recs = (await window.Store.list("attendance", { order: "at", ascending: false, limit: 300 })).filter((a) => a.worker === worker);
       const last = recs[0];
-      if (last && last.type === type) return warnBeep(`이미 ${label}`), msg(`⚠️ ${worker}님은 이미 ${label}하였습니다. (${new Date(last.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })})`);
-      if (!last && type === "out") return warnBeep("출근 기록이 없"), msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
+      if (last && last.type === type) return warnBeep(`${worker}님이 이미 ${label}하였습니다`), msg(`⚠️ ${worker}님은 이미 ${label}하였습니다. (${new Date(last.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })})`);
+      if (!last && type === "out") return warnBeep(`${worker}님은 출근 기록이 없습니다. 먼저 출근해 주세요`), msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
     } catch (e) { /* 확인 실패 시 그대로 진행 */ }
     try {
       await window.Store.insert("attendance", { worker, type, at: new Date().toISOString() });
       msg(`${worker}님 ${type === "in" ? "출근" : "퇴근"} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`);
+      warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
       await render();
     } catch (e) { msg("저장 실패: " + e.message); }
   }
