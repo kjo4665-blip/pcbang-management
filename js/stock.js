@@ -29,6 +29,7 @@
   }
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
 
+  let cols = "auto"; try { cols = localStorage.getItem("pcb_cols") || "auto"; } catch (e) {}
   const collapsed = new Set();
   function card(p) {
     const low = isLow(p);
@@ -80,8 +81,8 @@
     if (!rows.length) { $("#stock-list").innerHTML = '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup" style="--vc:${VCOL[g.i % VCOL.length]}">
-      <header class="vg-head" data-vg="${esc(g.v)}"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-tg">${collapsed.has(g.v) ? "▶" : "▼"}</span><span class="vg-cnt">${g.items.length}품목${g.items.filter(isLow).length ? ` · 부족 ${g.items.filter(isLow).length}` : ""}</span></header>
-      <div class="sgrid"${collapsed.has(g.v) ? " hidden" : ""}>${g.items.sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, "ko")).map((p) => card(p)).join("")}</div></section>`).join("");
+      <header class="vg-head" data-vg="${esc(g.v)}"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-tg">${collapsed.has(g.v) ? "▶" : "▼"}</span><span class="vg-cols" title="한 줄에 보일 카드 수">${["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("")}</span><span class="vg-cnt">${g.items.length}품목${g.items.filter(isLow).length ? ` · 부족 ${g.items.filter(isLow).length}` : ""}</span></header>
+      <div class="sgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(g.v) ? " hidden" : ""}>${g.items.sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, "ko")).map((p) => card(p)).join("")}</div></section>`).join("");
   }
 
   // 구매처 책갈피 / 사진 일괄 가져오기
@@ -306,6 +307,8 @@
   });
 
   $("#stock-list").addEventListener("click", async (e) => {
+    const cb = e.target.closest("[data-cols]");
+    if (cb) { e.stopPropagation(); cols = cb.dataset.cols; try { localStorage.setItem("pcb_cols", cols); } catch (x) {} return render(); }
     const t = e.target.closest("button") || e.target;
     const hd = e.target.closest("[data-vg]");
     if (hd && !t.dataset.edit) { const v = hd.dataset.vg; collapsed.has(v) ? collapsed.delete(v) : collapsed.add(v); return render(); }

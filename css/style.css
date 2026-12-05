@@ -646,3 +646,22 @@ details > *:not(summary) { margin-top: 10px; }
 .pc-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .pc-act .btn { flex: 1 1 auto; }
 @media (max-width: 760px) { .pgrid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; } .pc-name { font-size: 15px; } .pc-big { font-size: 24px; } .pcard { padding: 10px; } }
+
+/* 부족 재고 카드: 열 수 선택 + 좁은 카드에서도 잘 보이게 */
+.vg-cols { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.vg-cols .vc { border: 0; background: transparent; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; color: #555; }
+.vg-cols .vc.on { background: var(--vc); color: #fff; }
+.vg-cnt { margin-left: 8px; white-space: nowrap; }
+.sgrid.fixed { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+@media (max-width: 900px) { .sgrid.fixed { grid-template-columns: repeat(min(var(--cols), 3), minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sgrid.fixed { grid-template-columns: repeat(min(var(--cols), 2), minmax(0, 1fr)); } .vg-cols { order: 5; margin-left: 0; } .vg-head { flex-wrap: wrap; } .vg-cols .vc { padding: 5px 9px; } }
+.scard { container-type: inline-size; }
+.scard .badge, .sc-mm, .sc-act .btn, .sc-qty { white-space: nowrap; }
+/* 좁은 카드(약 260px 미만): 사진을 위로 크게, 글씨를 아래로 */
+.sc-top { flex-direction: column-reverse; }
+.sc-top .sc-photo { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.sc-tags { flex-wrap: wrap; } .sc-act .btn { flex: 1 1 auto; }
+@container (min-width: 270px) {
+  .sc-top { flex-direction: row; }
+  .sc-top .sc-photo { width: 92px; height: 92px; aspect-ratio: auto; }
+}
