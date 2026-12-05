@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=55" />
+  <link rel="stylesheet" href="css/style.css?v=56" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -474,7 +474,7 @@
             <div id="ic-list"></div>
           </div>
           <details class="ic-help"><summary>계산 방법 보기</summary>
-            <p>총 구매량 = 구매 개수 × 1개당 내용량<br>구매 1개당 원가 = 구매가 ÷ 구매 개수<br>개당(단위당) 원가 = 구매가 ÷ 총 구매량<br>kg은 g으로, L은 ml로 바꿔서 단가를 보여줍니다.<br>예) 500g 제품 2봉을 10,000원에 구매 → 구매가 10,000 / 구매 개수 2 / 1개당 내용량 500g → <b>g당 10원</b>, 봉지당 5,000원</p></details>
+            <p>총 구매량 = 구매 개수 × 1개당 내용량<br>구매 1개당 원가 = 구매가 ÷ 구매 개수<br>개당(단위당) 원가 = 구매가 ÷ 총 구매량<br>g·kg은 <b>100g당</b>, ml·L는 <b>100ml당</b> 원가로 보여줍니다. (개·봉·팩 등은 1개당)<br>예) 500g 제품 2봉을 10,000원에 구매 → 구매가 10,000 / 구매 개수 2 / 1개당 내용량 500g → <b>100g당 1,000원</b>, 봉지당 5,000원</p></details>
         </div>
       </section>
       <section id="view-cost" class="view">
@@ -502,27 +502,27 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=55"></script>
-  <script src="js/store.js?v=55"></script>
-  <script src="js/app.js?v=55"></script>
-  <script src="js/attendance.js?v=55"></script>
-  <script src="js/catalog.js?v=55"></script>
-  <script src="js/stock.js?v=55"></script>
-  <script src="js/repair.js?v=55"></script>
-  <script src="js/checklist_data.js?v=55"></script>
-  <script src="js/checklist.js?v=55"></script>
-  <script src="js/cost.js?v=55"></script>
-  <script src="js/ingcost.js?v=55"></script>
-  <script src="js/import.js?v=55"></script>
-  <script src="js/extra.js?v=55"></script>
-  <script src="js/alerts.js?v=55"></script>
-  <script src="js/order.js?v=55"></script>
-  <script src="js/cart.js?v=55"></script>
-  <script src="js/sales.js?v=55"></script>
-  <script src="js/monthly.js?v=55"></script>
-  <script src="js/settle.js?v=55"></script>
-  <script src="js/home.js?v=55"></script>
-  <script src="js/extsync.js?v=55"></script>
+  <script src="js/config.js?v=56"></script>
+  <script src="js/store.js?v=56"></script>
+  <script src="js/app.js?v=56"></script>
+  <script src="js/attendance.js?v=56"></script>
+  <script src="js/catalog.js?v=56"></script>
+  <script src="js/stock.js?v=56"></script>
+  <script src="js/repair.js?v=56"></script>
+  <script src="js/checklist_data.js?v=56"></script>
+  <script src="js/checklist.js?v=56"></script>
+  <script src="js/cost.js?v=56"></script>
+  <script src="js/ingcost.js?v=56"></script>
+  <script src="js/import.js?v=56"></script>
+  <script src="js/extra.js?v=56"></script>
+  <script src="js/alerts.js?v=56"></script>
+  <script src="js/order.js?v=56"></script>
+  <script src="js/cart.js?v=56"></script>
+  <script src="js/sales.js?v=56"></script>
+  <script src="js/monthly.js?v=56"></script>
+  <script src="js/settle.js?v=56"></script>
+  <script src="js/home.js?v=56"></script>
+  <script src="js/extsync.js?v=56"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

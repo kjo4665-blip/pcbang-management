@@ -15,7 +15,8 @@
     if (!(price > 0) || !(cnt > 0) || !(per > 0)) return null;
     const f = FACT[r.unit] || [1, r.unit || "개"];
     const total = cnt * per * f[0];
-    return { total, unit: f[1], perBuy: price / cnt, perUnit: price / total, totalShown: cnt * per, unitShown: r.unit || "개" };
+    const base = f[1] === "g" || f[1] === "ml" ? 100 : 1; // g·ml는 100g / 100ml 기준
+    return { total, unit: base === 100 ? "100" + f[1] : f[1], perBuy: price / cnt, perUnit: (price / total) * base, totalShown: cnt * per, unitShown: r.unit || "개" };
   }
 
   // ---- 링크 가격 자동 읽기 (PC 크롬 확장 프로그램이 처리) ----
