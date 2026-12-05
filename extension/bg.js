@@ -286,8 +286,112 @@ async function pollPrices() {
   } finally { clearInterval(keep); closeTabs(); running = false; }
 }
 
+// ---- 주문내역 읽기: 결제 완료·배송 상태 확인용 (order_scans) — 읽기만 하며 주문·결제는 건드리지 않습니다 ----
+const ORDER_URL = { coupang: "https://mc.coupang.com/ssr/desktop/order/list", naver: "https://shopping.naver.com/my/order", bigfood: "https://www.100woon.com/shop/orderinquiry.php" };
+const LOGIN_RE = /(login\.coupang\.com|nid\.naver\.com\/nidlogin|nid\.naver\.com\/login|\/bbs\/login|login\.php)/i;
+// 아래 파서 함수들은 페이지 안에서 실행되므로 서로 독립적이어야 합니다
+function pgGeneric(kind) {
+  const lines = document.body.innerText.split("\n").map((s) => s.trim()).filter(Boolean);
+  const ST = kind === "coupang"
+    ? /^(결제완료|상품준비중|배송준비중|배송중|배송완료|주문취소|취소완료|반품.*|교환.*|환불.*|결제실패)$/
+    : /^(결제완료|결제대기|입금대기|입금확인중|배송준비중?|상품준비중|발송대기|배송중|배송완료|구매확정|취소완료|취소요청|반품.*|교환.*|환불.*|배송지연.*)$/;
+  const SKIP = /(분리 ?배송|주문 ?상세|배송 ?조회|주문 ?· ?배송 ?취소|리뷰|장바구니|교환, ?반품|도착( ?예정)?|^\d+개$|^수량|^주문번호|^결제금액|더보기|바로가기|영수증|문의)/;
+  const PRICE = /^([\d,]+)\s*원$/, QTY = /^(?:수량\s*)?(\d+)\s*개$/;
+  const items = []; let date = "", status = "", name = "";
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]; let m;
+    if ((m = l.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/)) && /주문|결제|\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(l) && l.length < 30) { date = `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`; continue; }
+    if (ST.test(l)) { status = l; continue; }
+    if ((m = l.match(PRICE)) && name) {
+      let q = 0;
+      for (let k = 1; k <= 3 && !q; k++) { const qm = (lines[i + k] || "").match(QTY); if (qm) q = Number(qm[1]); }
+      items.push({ date, status, name, price: Number(m[1].replace(/,/g, "")), qty: q || 1 });
+      name = ""; continue;
+    }
+    if (l.length >= 4 && l.length <= 160 && !SKIP.test(l) && !PRICE.test(l) && !ST.test(l)) name = l;
+  }
+  return { items, sample: document.body.innerText.slice(0, 1200) };
+}
+function pgBigList() {
+  const out = [];
+  document.body.innerText.split("\n").forEach((l) => {
+    const m = l.trim().match(/(\d{16})\s+(\d\d)-(\d\d)-(\d\d)\s+(\d\d:\d\d)\s*\(.\)\s+(\d+)\s+([\d,]+)원\s*(.*)$/);
+    if (m) out.push({ id: m[1], date: `20${m[2]}-${m[3]}-${m[4]}`, time: m[5], count: Number(m[6]), amount: Number(m[7].replace(/,/g, "")), status: (m[8].trim().split(/\s+/).pop() || "") });
+  });
+  return { orders: out, sample: document.body.innerText.slice(0, 600) };
+}
+function pgBigDetail() {
+  const items = [];
+  document.body.innerText.split("\n").forEach((l) => {
+    const m = l.trim().match(/^(.+?)\s+(\d+)\s+([\d,]+)\s+([\d,]+)\s+(선불|착불|무료|포함)/);
+    if (m) items.push({ name: m[1], qty: Number(m[2]), price: Number(m[3].replace(/,/g, "")) });
+  });
+  const t = document.body.innerText;
+  return { items, unpaid: /아직 입금되지 않았거나/.test(t), cancelled: /주문\s*취소됨|취소완료/.test(t) };
+}
+async function scanPage(url, func, args, L, tries) {
+  const tab = await chrome.tabs.create({ url, active: false });
+  try {
+    await waitComplete(tab.id, 30000); await sleep(2500);
+    const cur = (await chrome.tabs.get(tab.id)).url || "";
+    if (LOGIN_RE.test(cur)) { const e = new Error("로그인 필요"); e.login = true; throw e; }
+    let data = null;
+    for (let i = 0; i < (tries || 5); i++) {
+      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args: args || [] });
+      data = r && r.result;
+      if (data && ((data.items && data.items.length) || (data.orders && data.orders.length))) break;
+      L("내용 기다리는 중… " + (i + 1)); await sleep(1500);
+    }
+    return data || {};
+  } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
+}
+async function pollOrders() {
+  if (running) return;
+  let first; try { first = await api(`/rest/v1/order_scans?status=eq.pending&order=created_at&limit=1`); } catch (e) { return; }
+  if (!first || !first.length) return;
+  running = true;
+  const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+  try {
+    await api(`/rest/v1/order_scans?status=eq.running&updated_at=lt.${new Date(Date.now() - 5 * 60000).toISOString()}`, { method: "PATCH", body: JSON.stringify({ status: "pending" }) }).catch(() => {});
+    for (let n = 0; n < 10; n++) {
+      const next = await api(`/rest/v1/order_scans?status=eq.pending&order=created_at&limit=1`);
+      if (!next.length) break;
+      const claimed = await api(`/rest/v1/order_scans?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
+      if (!claimed || !claimed.length) continue;
+      const j = claimed[0], lines = [];
+      const L = (m) => { lines.push(hms() + " " + m); api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ note: m.slice(0, 80), log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {}); };
+      let res = { status: "failed", note: "알 수 없는 오류" };
+      try {
+        if (!ORDER_URL[j.vendor]) throw new Error("모르는 업체: " + j.vendor);
+        L("주문내역 여는 중… (" + new URL(ORDER_URL[j.vendor]).hostname + ")");
+        let items = [], sample = "";
+        if (j.vendor === "bigfood") {
+          const lst = await scanPage(ORDER_URL.bigfood, pgBigList, [], L, 3);
+          const orders = (lst.orders || []).slice(0, 8); sample = lst.sample || "";
+          L(`주문 ${orders.length}건 확인, 상세 읽는 중…`);
+          for (const o of orders) {
+            const d = await scanPage("https://www.100woon.com/shop/orderinquiryview.php?od_id=" + o.id, pgBigDetail, [], () => {}, 2);
+            const unpaid = /입금확인중|미입금|주문$/.test(o.status) || d.unpaid;
+            (d.items || []).forEach((it) => items.push({ date: o.date, status: d.cancelled ? "취소" : unpaid ? "입금확인중" : o.status, name: it.name, price: it.price, qty: it.qty, order_id: o.id, paid: !unpaid && !d.cancelled }));
+            L(`${o.id.slice(-8)} ${o.status} · 품목 ${(d.items || []).length}개`);
+          }
+        } else {
+          const r = await scanPage(ORDER_URL[j.vendor], pgGeneric, [j.vendor], L, 5);
+          items = (r.items || []).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          L(`상품 ${items.length}개 읽음`);
+          if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
+        }
+        res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length ? "" : sample.slice(0, 800) } };
+      } catch (e) { res = { status: "failed", note: e.login ? "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도" : String(e.message || e).slice(0, 100) }; }
+      await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
+      await sleep(800);
+    }
+  } catch (e) {} finally { clearInterval(keep); running = false; }
+}
+
 chrome.runtime.onMessage.addListener((m) => {
   if (m.type === "price-start") pollPrices();
+  if (m.type === "order-start") pollOrders();
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => chrome.action.setBadgeText({ text: "" }));
   if (m.type === "cart-start") pollAndRun();
@@ -298,4 +402,4 @@ chrome.runtime.onMessage.addListener((m) => {
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
 chrome.runtime.onInstalled.addListener(setAlarm);
 chrome.runtime.onStartup.addListener(setAlarm);
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).catch(() => {}); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).catch(() => {}); });

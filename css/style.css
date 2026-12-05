@@ -614,3 +614,11 @@ details > *:not(summary) { margin-top: 10px; }
 .cs-punch:active { transform: scale(.97); } .cs-punch:disabled { opacity: .5; }
 .cs-punch-msg { margin-top: 10px; font-weight: 700; min-height: 1.2em; } .cs-punch-msg.ok { color: #1f7a39; } .cs-punch-msg.bad { color: #b02a2a; }
 @media (max-width: 760px) { .cs-clock-row { gap: 8px; } .cs-punch { min-width: 76px; padding: 12px 8px; font-size: 24px; } .cs-punch span { font-size: 16px; } .cs-clock b { font-size: 40px !important; } .cs-clock-mid .muted { font-size: 11px; } }
+
+/* 주문내역 결제 확인 */
+.oc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
+.oc-warn { background: #fff6e0; border: 1px solid #f0d58a; border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+.oc-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; cursor: pointer; }
+.oc-row input { margin-top: 4px; width: 20px; height: 20px; flex: 0 0 auto; }
+.oc-nm { font-size: 12px; }
+.oc-st { padding: 4px 10px; border-radius: 999px; background: #eef2fb; font-size: 13px; font-weight: 700; white-space: nowrap; } .oc-st.done { background: #e1f6e7; color: #1f7a39; }

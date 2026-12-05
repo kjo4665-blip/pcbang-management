@@ -416,4 +416,5 @@
   });
 
   window.StockModule = { render, setSub };
+  window.StockData = { get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
 })();
