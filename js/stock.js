@@ -176,7 +176,7 @@
     const paid = sub === "paid";
     if (!["unpaid", "paid"].includes(sub)) return;
     const rows = pending().filter((o) => !!o.paid === paid);
-    $("#pend-title").textContent = paid ? "결제 완료 입고 대기" : "결제 전 입고 대기";
+    $("#pend-title").textContent = paid ? "결제완료/입고확인" : "결제 전 입고 대기";
     $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
     $("#pend-count").textContent = rows.length + "건";
     $("#pend-list").innerHTML = rows.length ? rows.map((o) => {
@@ -185,7 +185,7 @@
       return `<li class="prod"><span>${window.UI.icon(p.cat)} <b>${esc(p.name)}</b> <span class="muted">주문 ${o.amount}${esc(o.unit || "")} · 입고 ${o.received_qty || 0} · 남은 ${left}${o.supplier ? " · " + esc(o.supplier) : ""} · ${new Date(o.created_at).toLocaleDateString("ko-KR")}</span></span>
         <span class="prod-actions">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}
         <button class="btn small" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></span></li>`;
-    }).join("") : `<li class="muted">${paid ? "결제 완료 입고 대기 주문이 없습니다." : "결제 전 입고 대기 주문이 없습니다."}</li>`;
+    }).join("") : `<li class="muted">${paid ? "결제완료/입고확인 주문이 없습니다." : "결제 전 입고 대기 주문이 없습니다."}</li>`;
   }
   $("#pend-list").addEventListener("click", async (e) => {
     const t = e.target;
