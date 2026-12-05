@@ -224,9 +224,19 @@
     renderStaff();
   }
 
+  let recording = false;
   async function record(type) {
+    if (recording) return; recording = true; setTimeout(() => (recording = false), 1500); // 연타 방지
     const worker = $("#worker-select").value;
+    const label = type === "in" ? "출근" : "퇴근";
     if (!worker) return msg("직원을 먼저 등록하고 선택하세요 (직원 탭).");
+    try {
+      // 이미 같은 기록이 마지막이면 막기 (출근 후엔 퇴근만, 퇴근 후엔 출근만)
+      const recs = (await window.Store.list("attendance", { order: "at", ascending: false, limit: 300 })).filter((a) => a.worker === worker);
+      const last = recs[0];
+      if (last && last.type === type) return msg(`⚠️ ${worker}님은 이미 ${label}하였습니다. (${new Date(last.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })})`);
+      if (!last && type === "out") return msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
+    } catch (e) { /* 확인 실패 시 그대로 진행 */ }
     try {
       await window.Store.insert("attendance", { worker, type, at: new Date().toISOString() });
       msg(`${worker}님 ${type === "in" ? "출근" : "퇴근"} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`);
