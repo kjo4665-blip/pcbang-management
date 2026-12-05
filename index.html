@@ -227,6 +227,10 @@
           <div class="stock-main">
             <div class="card" id="sv-list">
               <div class="card-head"><h2 id="sv-title">전체 재고</h2><button id="btn-stock-audit" class="btn primary" hidden>💾 조사 저장</button></div>
+              <div class="sstats" id="stock-stats"></div>
+              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
+              <div class="cat-tiles" id="stock-cats"></div>
+              <div class="vtabs" id="stock-vendors"></div>
               <div class="cartbar" id="cart-bar" hidden>
                 <button class="cbtn cp" data-cart="쿠팡"><i class="ci">📦</i><span>쿠팡 자동 담기</span></button>
                 <button class="cbtn nv" data-cart="네이버"><i class="ci">🛍️</i><span>네이버 자동 담기</span></button>
@@ -234,10 +238,6 @@
                 <label class="voice-opt"><input type="checkbox" id="cart-voice" checked /> 🔊 음성 안내</label>
                 <label class="voice-opt"><input type="checkbox" id="cart-force" /> 🔁 이미 담은 상품도 다시 담기 <small class="muted">(장바구니를 비웠을 때)</small></label>
               </div>
-              <div class="sstats" id="stock-stats"></div>
-              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
-              <div class="cat-tiles" id="stock-cats"></div>
-              <div class="vtabs" id="stock-vendors"></div>
               <div class="card-head"><div class="chips" id="stock-filter" hidden><button class="chip is-active" data-filter="all">📋 전체</button><button class="chip" data-filter="low">⚠️ 부족만</button></div><span id="stock-count" class="muted"></span></div>
               <p id="stock-msg" class="muted"></p>
               <div id="stock-list"></div>
