@@ -44,8 +44,11 @@
     for (let level = 0; level < 4 && !selectedBox(); level++) {
       const trg = [...document.querySelectorAll("a[role=button],button,[aria-haspopup]")].filter((e) => vis(e) && !NOT.test(txt(e)) && !dis(e) && txt(e).length < 40 && /(상품명|선택|수량|옵션)/.test(txt(e)));
       const t = trg[0]; if (!t) break;
+      const before = new Set(document.querySelectorAll("[role=option],ul[role=listbox] li,ul li"));
       t.click(); await sleep(600);
-      const items = [...document.querySelectorAll("[role=option],ul[role=listbox] li,ul li")].filter((e) => vis(e) && txt(e) && txt(e).length < 150 && !NOT.test(txt(e)));
+      // 클릭 전에 이미 있던 항목(상단 메뉴·마이페이지 등)은 제외하고, 클릭 뒤 새로 열린 목록만 옵션으로 본다
+      let items = [...document.querySelectorAll("[role=option],ul[role=listbox] li,ul li")].filter((e) => !before.has(e) && vis(e) && txt(e) && txt(e).length < 150 && !NOT.test(txt(e)));
+      if (!items.length) items = [...document.querySelectorAll("[role=option],ul[role=listbox] li")].filter((e) => vis(e) && txt(e) && txt(e).length < 150 && !NOT.test(txt(e)) && !e.closest("header,nav,#gnb,[class*=gnb],[class*=header]"));
       if (!items.length) return { fail: { status: "review", note: "옵션 목록을 열지 못함 — 직접 확인" } };
       const ok = items.filter((e) => !dis(e) && !/(품절|판매\s*중지|재고\s*없음)/.test(txt(e)));
       const want = parts[level];
