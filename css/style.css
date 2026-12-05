@@ -446,3 +446,5 @@ details > *:not(summary) { margin-top: 10px; }
 .sc-foot select { max-width: 150px; }
 .sc-act { display: flex; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 700px) { .sstats { grid-template-columns: 1fr; } .sgrid { grid-template-columns: 1fr; } .vg-head h3 { font-size: 21px; } }
+.brand { display: flex; align-items: center; gap: 14px; }
+.btn.refresh { font-size: 15px; padding: 10px 16px; font-weight: 700; }

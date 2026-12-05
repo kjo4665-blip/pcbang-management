@@ -133,3 +133,10 @@
     if (s) enter(); else leave();
   })();
 })();
+
+// 새로고침 버튼: 캐시를 지우고 강제로 다시 불러옵니다 (Ctrl+F5와 비슷)
+document.getElementById("btn-refresh").addEventListener("click", async () => {
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (_) {}
+  const u = new URL(location.href); u.searchParams.set("r", Date.now());
+  location.replace(u.toString());
+});
