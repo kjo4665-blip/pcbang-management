@@ -693,3 +693,5 @@ details > *:not(summary) { margin-top: 10px; }
 .upd-bar .btn { margin-left: 8px; }
 #pend-list .vgroup .pgrid { margin-top: 10px; }
 #pend-list .vgroup .pgrid[hidden] { display: none; }
+.wt td.seg { line-height: 1.25; white-space: nowrap; }
+.wt td.seg small { color: #6b7280; font-size: 10px; }

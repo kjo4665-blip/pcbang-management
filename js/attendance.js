@@ -158,7 +158,12 @@
         rowSum += v;
         dayTot[d] = (dayTot[d] || 0) + v;
         if (v > 0) { dayCnt[d] = (dayCnt[d] || 0) + 1; workedDays.add(key); people.add(n); }
-        return `<td>${v ? hmText(v) : "-"}</td>`;
+        // 그날 이 직원의 출근~퇴근 시각을 같이 보여줌 (10분 미만이면 실제 분 표시)
+        const ss = segs.filter((x) => x.name === n && x.outAt && ymd(x.inAt) === key);
+        if (!ss.length) return `<td>${v ? hmText(v) : "-"}</td>`;
+        const raw = Math.round(ss.reduce((a, x) => a + (new Date(x.outAt) - new Date(x.inAt)) / 60000, 0));
+        const times = ss.map((x) => `${hm(x.inAt)}~${hm(x.outAt)}`).join("<br>");
+        return `<td class="seg"><small>${times}</small><br><b>${v ? hmText(v) : raw + "분"}</b></td>`;
       }).join("");
       grand += rowSum;
       return `<tr><th class="lbl"><span class="emp-chip" style="--c:${colorOf(n)}">${esc(n)}</span></th>${cells}<td><b>${rowSum ? hmText(rowSum) : "-"}</b></td></tr>`;
@@ -167,6 +172,16 @@
     const totRow = `<tr class="sumrow"><th class="lbl">일별 총 근무시간</th>${range(days).map((d) => `<td>${dayTot[d] ? hmText(dayTot[d]) : "-"}</td>`).join("")}<td><b>${grand ? hmText(grand) : "-"}</b></td></tr>`;
     const cntRow = `<tr class="sumrow"><th class="lbl">일별 근무 인원</th>${range(days).map((d) => `<td>${dayCnt[d] || 0}명</td>`).join("")}<td></td></tr>`;
     $("#work-table").innerHTML = head + `<tbody>${body || '<tr><td class="muted">기록이 없습니다.</td></tr>'}${totRow}${cntRow}</tbody>`;
+
+    // 이번 달 근무 내역 목록 (직원 · 날짜 · 출근~퇴근 · 근무시간)
+    const { y: yy, m: mm } = agg, pre = `${yy}-${pad(mm + 1)}-`;
+    const lst = segs.filter((x) => ymd(x.inAt).startsWith(pre) && (!calFilter || x.name === calFilter)).sort((a, b) => new Date(b.inAt) - new Date(a.inAt));
+    const box = $("#seg-list");
+    if (box) box.innerHTML = lst.length ? lst.map((x) => {
+      const d = new Date(x.inAt), mins = x.outAt ? Math.round((new Date(x.outAt) - d) / 60000) : 0;
+      const dur = !x.outAt ? "근무중" : mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`;
+      return `<li><span class="emp-chip" style="--c:${colorOf(x.name)}">${esc(x.name)}</span> ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) <b>${hm(x.inAt)}</b> 출근 → <b>${x.outAt ? hm(x.outAt) : "-"}</b> 퇴근 · <b>${dur}</b></li>`;
+    }).join("") : '<li class="muted">이번 달 근무 기록이 없습니다.</li>';
 
     const activeDays = workedDays.size;
     $("#sum-title").textContent = `${y}년 ${m + 1}월 근무 기록`;
