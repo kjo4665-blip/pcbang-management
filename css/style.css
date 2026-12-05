@@ -558,3 +558,8 @@ details > *:not(summary) { margin-top: 10px; }
 .hm-li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 14px; }
 @media (max-width: 1100px) { .hm-tiles { grid-template-columns: repeat(3, 1fr); } .hm-grid3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .hm-tiles { grid-template-columns: repeat(2, 1fr); } .hm-grid, .hm-grid3 { grid-template-columns: 1fr; } .hm-hi { font-size: 21px; } .hm-hero { padding: 18px; } .hm-n { font-size: 22px; } }
+
+.voice-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 0 8px; cursor: pointer; align-self: center; }
+.cart-toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10000; max-width: 92vw; padding: 16px 22px; border-radius: 16px; background: #2e9e5b; color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.3); cursor: pointer; animation: toastIn .25s ease; }
+.cart-toast.warn { background: #d9830a; } .cart-toast[hidden] { display: none; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }

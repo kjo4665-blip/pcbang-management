@@ -23,6 +23,27 @@
 
   const lowItems = () => (window.StockChange ? window.StockChange.products() : []).filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
 
+
+  // 음성 안내 + 팝업 알림 (폰·PC 공통). 음성은 버튼을 누른 순간(사용자 조작)에 한 번 열어 두어야 나중에도 재생됩니다.
+  const voiceOn = () => { const el = document.getElementById("cart-voice"); return !el || el.checked; };
+  function speak(t) {
+    try {
+      if (!voiceOn() || !("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = 1; u.volume = 1;
+      const v = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function toast(t, tone) {
+    let el = document.getElementById("cart-toast");
+    if (!el) { el = document.createElement("div"); el.id = "cart-toast"; el.addEventListener("click", () => (el.hidden = true)); document.body.appendChild(el); }
+    el.textContent = t; el.className = "cart-toast " + (tone || ""); el.hidden = false;
+    clearTimeout(el._t); el._t = setTimeout(() => (el.hidden = true), 15000);
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+  const voiceSaved = localStorage.getItem("pcb_voice"); const vb = document.getElementById("cart-voice");
+  if (vb) { vb.checked = voiceSaved !== "0"; vb.addEventListener("change", () => localStorage.setItem("pcb_voice", vb.checked ? "1" : "0")); }
+
   function render() {
     const c = (s) => rows.filter((r) => r.status === s).length;
     const total = rows.length, done = rows.filter((r) => DONE.includes(r.status)).length;
@@ -42,6 +63,8 @@
     $("#cart-stop").hidden = allDone;
     if (allDone && !finished) {
       finished = true; clearInterval(timer);
+      const msg = `${vendor} 자동 담기 작업이 완료되었습니다. 담음 ${c("added")}건` + (c("review") ? `, 확인 필요 ${c("review")}건` : "") + (c("soldout") ? `, 품절 ${c("soldout")}건` : "") + (c("failed") ? `, 실패 ${c("failed")}건` : "") + (c("skipped") ? `, 중복 ${c("skipped")}건` : "") + "입니다.";
+      speak(msg); toast("✅ " + msg, c("failed") || c("review") ? "warn" : "ok");
       $("#cart-title").textContent = "✅ 자동 담기 완료 — 결과 확인";
       $("#cart-close").textContent = "확인";
       $("#cart-list").querySelectorAll("details").forEach((d) => (d.open = true));
@@ -60,6 +83,7 @@
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
     $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
     $("#cart-dialog").showModal();
+    speak(`${vendor} 자동 담기 작업을 시작했습니다.`); toast(`🛒 ${vendor} 자동 담기를 시작했습니다`);
     const sb = Store.client();
     if (window.StockChange) await window.StockChange.reload();
     // 30분 안에 시작한 미완료 작업이 있으면 새로 만들지 않고 이어서 봅니다 (중복 방지)
@@ -76,7 +100,7 @@
       if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
     }
     await refresh();
-    clearInterval(timer); timer = setInterval(() => { if ($("#cart-dialog").open) refresh(); }, 3000);
+    clearInterval(timer); timer = setInterval(() => { if (Date.now() - startedAt > 90 * 60000) return clearInterval(timer); refresh(); }, 3000);
     // 이 PC에 확장 프로그램이 있으면 곧바로 시작시키고, 없으면(폰 등) 켜져 있는 PC가 이어받습니다
     post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
     if (extReady) { await sendSession(); post({ type: "cart-start" }); }
@@ -84,9 +108,8 @@
   }
 
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (b) open(b.dataset.cart); });
-  $("#cart-close").addEventListener("click", () => { clearInterval(timer); $("#cart-dialog").close(); });
-  $("#cart-dialog").addEventListener("close", () => clearInterval(timer));
-  $("#cart-stop").addEventListener("click", async () => {
+  $("#cart-close").addEventListener("click", () => { $("#cart-dialog").close(); });
+    $("#cart-stop").addEventListener("click", async () => {
     post({ type: "cart-stop" });
     await Store.client().from("cart_jobs").update({ status: "skipped", note: "중지됨" }).eq("batch_id", batch).eq("status", "pending");
     $("#cart-text").textContent = "중지했습니다. 진행 중인 상품까지만 처리하고 멈춥니다."; refresh();
