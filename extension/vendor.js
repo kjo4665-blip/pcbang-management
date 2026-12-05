@@ -89,7 +89,7 @@
     if (!price && H.includes("naver.com")) { const m = document.documentElement.innerHTML.match(/"(?:discountedSalePrice|salePrice)"\s*:\s*(\d{3,9})/); if (m) price = num(m[1]); }
     if (!price) { const m = bodyText().match(/(?:판매\s*가격?|판매가|가격)\s*[:：]?\s*([\d,]{3,})\s*원/); if (m) price = num(m[1]); }
     if (!sold && SOLD.test(bodyText().slice(0, 3000)) && !findCartBtn()) sold = true;
-    return { price, title: title.slice(0, 120), sold };
+    return { price, title: title.slice(0, 120), sold, text: price ? "" : bodyText().slice(0, 500) };
   }
   async function readPrice() {
     let r = readPriceOnce();

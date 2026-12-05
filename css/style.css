@@ -578,3 +578,11 @@ details > *:not(summary) { margin-top: 10px; }
 .ic-prod b { font-size: 17px; }
 .ic-head, .ic-row { grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr 140px; }
 @media (max-width: 1000px) { .ic-head { display: none; } .ic-row { grid-template-columns: 1fr 1fr; } .ic-ghead h3 { font-size: 20px; } .ic-gauto { margin-left: 0; width: 100%; } .ic-auto { grid-column: 1 / -1; } }
+
+.ic-prog { border: 2px solid #3a7bd5; background: #f4f8ff; border-radius: 16px; padding: 14px 16px; margin: 10px 0 16px; }
+.ic-ph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .ic-ph b { flex: 1; min-width: 200px; font-size: 15px; }
+.ic-pbar { height: 10px; background: #dbe6f7; border-radius: 99px; overflow: hidden; margin: 10px 0; } .ic-pbar i { display: block; height: 100%; width: 0; background: #3a7bd5; transition: width .3s; }
+.ic-plist { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; } .ic-pi { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid #dbe6f7; font-size: 14px; flex-wrap: wrap; }
+.ic-ps { min-width: 84px; font-weight: 700; } .ic-pn { flex: 1; min-width: 160px; } .ic-pp { font-weight: 800; }
+.ic-pi.failed .ic-ps { color: #c0302c; } .ic-pi.done .ic-ps { color: #1f7a45; } .ic-pi.running { background: #e6f0ff; } .ic-pi details { width: 100%; }
+.ic-gref { margin-left: 0; font-weight: 700; padding: 8px 14px; }

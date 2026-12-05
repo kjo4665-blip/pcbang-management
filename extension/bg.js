@@ -231,10 +231,11 @@ async function pollPrices() {
   const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
     await api(`/rest/v1/price_jobs?status=eq.running&updated_at=lt.${new Date(Date.now() - 10 * 60000).toISOString()}`, { method: "PATCH", body: JSON.stringify({ status: "pending" }) }).catch(() => {});
-    let n = 0;
+    let n = 0, blocked = false;
     for (;;) {
       if ((await chrome.storage.local.get("stop")).stop) { await chrome.storage.local.remove("stop"); break; }
-      if (n >= 60) break;
+      if (blocked) { await api(`/rest/v1/price_jobs?status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "failed", note: "차단 감지로 중지됨" }) }).catch(() => {}); break; }
+      if (n >= 120) break;
       const next = await api(`/rest/v1/price_jobs?status=eq.pending&order=created_at&limit=1`);
       if (!next.length) break;
       const claimed = await api(`/rest/v1/price_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
@@ -265,7 +266,7 @@ async function pollPrices() {
       if (res.status === "failed") L("실패: " + res.note);
       await api(`/rest/v1/price_jobs?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, price: res.price || null, title: res.title || "", note: res.note || "", log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
       await notifyApp({ type: "price-progress", n });
-      await sleep(/100woon\.com/.test(j.link || "") ? 800 + Math.random() * 1200 : 3000 + Math.random() * 3000);
+      await sleep(/100woon\.com/.test(j.link || "") ? 300 + Math.random() * 500 : 1500 + Math.random() * 1500);
     }
     await notifyApp({ type: "price-done" });
   } catch (e) {
@@ -275,6 +276,7 @@ async function pollPrices() {
 
 chrome.runtime.onMessage.addListener((m) => {
   if (m.type === "price-start") pollPrices();
+  if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => chrome.action.setBadgeText({ text: "" }));
   if (m.type === "cart-start") pollAndRun();
   if (m.type === "cart-stop") chrome.storage.local.set({ stop: true });
