@@ -5,7 +5,7 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", (e) => {
   let d = { title: "까치산 관리", body: "" };
   try { d = Object.assign(d, e.data.json()); } catch (err) {}
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: false, tag: d.title + d.body }));
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: "assets/push-banner.png", tag: d.title + d.body }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
