@@ -181,10 +181,13 @@
     $("#pend-count").textContent = rows.length + "건";
     $("#pend-list").innerHTML = rows.length ? rows.map((o) => {
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
-      const left = Number(o.amount) - Number(o.received_qty || 0);
-      return `<li class="prod"><span>${window.UI.icon(p.cat)} <b>${esc(p.name)}</b> <span class="muted">주문 ${o.amount}${esc(o.unit || "")} · 입고 ${o.received_qty || 0} · 남은 ${left}${o.supplier ? " · " + esc(o.supplier) : ""} · ${new Date(o.created_at).toLocaleDateString("ko-KR")}</span></span>
-        <span class="prod-actions">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}
-        <button class="btn small" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></span></li>`;
+      const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
+      const photo = p.photo_url ? `<img class="pc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="pc-photo none">${window.UI.icon(p.cat)}</div>`;
+      return `<li class="pcard">${photo}
+        <div class="pc-name">${esc(p.name)}</div>
+        <div class="pc-info"><span class="pc-big">${o.amount}<small>${esc(unit)}</small></span><span class="muted">주문${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</span></div>
+        <div class="muted pc-sub">${esc(o.supplier || p.vendor || "")}${o.supplier || p.vendor ? " · " : ""}${new Date(o.created_at).toLocaleDateString("ko-KR")}</div>
+        <div class="pc-act">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     }).join("") : `<li class="muted">${paid ? "결제완료/입고확인 주문이 없습니다." : "결제 전 입고 대기 주문이 없습니다."}</li>`;
   }
   $("#pend-list").addEventListener("click", async (e) => {
