@@ -200,14 +200,20 @@ async function pollAndRun() {
 
 
 // ---- 재료 원가: 링크에서 가격 읽기 (price_jobs) ----
-function parsePack(title) {
+const BEV = /(음료|콜라|사이다|스프라이트|펩시|환타|밀키스|칠성|몬스터|레드불|핫식스|에너지|주스|쥬스|커피|아메리카노|라떼|이온|포카리|파워에이드|게토레이|에이드|탄산|생수|워터|삼다수|아이시스|맥주|소주|막걸리|우유|두유|식혜|차\b|티\b|음료수)/;
+function parsePack(title, bev) {
   const t = String(title || "");
   const out = {};
   // 1) "40개", "24개입", "12병", "30봉" 처럼 낱개 수량이 제목에 있으면 그 수로 나눕니다 (개당 원가)
   const cnt = t.match(/(\d{1,4})\s*(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스)(?![가-힣a-zA-Z]*당)/);
   const sz = t.match(/(\d+(?:\.\d+)?)\s*(kg|㎏|g|㎖|ml|mL|ℓ|L|l|리터)\b/);
   const mul = t.match(/[x×*]\s*(\d{1,3})\b/i);
-  if (cnt && Number(cnt[1]) >= 2) {
+  if (bev) {
+    // 음료는 항상 개당(병·캔) 원가: 제목의 N개/N병/N캔 또는 x N 으로 나누고, 없으면 1개
+    const n = (cnt && Number(cnt[1]) >= 1 ? Number(cnt[1]) : 0) || (mul ? Number(mul[1]) : 0) || 1;
+    out.per_qty = n; out.unit = "개"; out.buy_count = 1;
+    out._note = "음료 " + (sz ? sz[0].replace(/\s/g, "") + " " : "") + n + "개 → 개당";
+  } else if (cnt && Number(cnt[1]) >= 2) {
     out.per_qty = Number(cnt[1]); out.unit = "개"; out.buy_count = 1;
     out._note = (sz ? sz[0].replace(/\s/g, "") + " " : "") + cnt[0].replace(/\s/g, "") + " 묶음 → 개당";
   } else if (sz) {
@@ -248,9 +254,9 @@ async function pollPrices() {
           res = { status: "done", price: r.price, title: r.title, note: "" };
           L("가격 " + r.price + "원 · " + (r.title || "").slice(0, 40));
           if (j.ic_id) {
-            const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit,auto_note`))[0] || {};
+            const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit,auto_note,name,category,vendor`))[0] || {};
             const fresh = (Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1) || /추정/.test(cur.auto_note || "");
-            const pk = fresh ? parsePack(r.title) : {}; const pnote = pk._note; delete pk._note;
+            const pk = fresh ? parsePack(r.title, BEV.test((cur.name || "") + " " + (cur.category || "") + " " + (r.title || ""))) : {}; const pnote = pk._note; delete pk._note;
             await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}`, { method: "PATCH", body: JSON.stringify(Object.assign({ price: r.price, auto_title: r.title || "", auto_at: new Date().toISOString(), auto_note: fresh && pk.per_qty ? "제목에서 추정(" + pnote + ") — 확인하세요" : (fresh ? "용량은 직접 입력하세요" : "") , updated_at: new Date().toISOString() }, pk)) });
           }
         } else if (r.sold) res = { status: "soldout", note: "품절(가격 없음)", title: r.title };
