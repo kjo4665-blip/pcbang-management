@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=41" />
+  <link rel="stylesheet" href="css/style.css?v=42" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -126,6 +126,7 @@
       <button data-tab="checklist" class="tab">✅ 체크리스트</button>
       <button data-tab="recipe" class="tab">🍳 레시피</button>
       <button data-tab="cost" class="tab">🧮 원가율</button>
+      <button data-tab="ingcost" class="tab">🥣 재료 원가</button>
     </nav>
 
     <main>
@@ -445,6 +446,31 @@
         </div>
       </section>
 
+      <section id="view-ingcost" class="view">
+        <div class="card">
+          <div class="card-head"><h2>🥣 재료 원가 계산기</h2><span id="ic-saved" class="muted"></span></div>
+          <p class="muted">상품의 구매가·구매 개수·1개당 내용량만 넣으면 총 구매량, 구매 1개(박스·봉지)당 원가, 개당(g·ml당) 원가가 자동으로 계산됩니다. 값은 입력하는 즉시 저장돼요.</p>
+          <div class="sstats" id="ic-stats"></div>
+          <div class="ic-add">
+            <select id="ic-pick"></select>
+            <input id="ic-name" placeholder="직접 입력: 상품명" />
+            <input id="ic-link" placeholder="상품 링크 (선택)" />
+            <button id="ic-add" class="btn primary">➕ 재료 추가</button>
+            <button id="ic-import" class="btn">📥 재고 품목 전체 가져오기</button>
+          </div>
+          <div class="row"><input id="ic-search" placeholder="🔍 상품명 검색" /></div>
+          <div class="chips" id="ic-filter">
+            <button class="chip is-active" data-f="all">📋 전체</button><button class="chip" data-f="todo">✏️ 가격 미입력</button><button class="chip" data-f="done">✅ 계산 완료</button>
+          </div>
+          <p id="ic-msg" class="muted"></p>
+          <div class="ic-table">
+            <div class="ic-head"><span>상품</span><span>구매가 (총 결제금액)</span><span>구매 개수</span><span>구매 1개당 내용량</span><span>총 구매량</span><span>구매 1개당 원가<br><small>(박스·봉지)</small></span><span>개당 원가</span></div>
+            <div id="ic-list"></div>
+          </div>
+          <details class="ic-help"><summary>계산 방법 보기</summary>
+            <p>총 구매량 = 구매 개수 × 1개당 내용량<br>구매 1개당 원가 = 구매가 ÷ 구매 개수<br>개당(단위당) 원가 = 구매가 ÷ 총 구매량<br>kg은 g으로, L은 ml로 바꿔서 단가를 보여줍니다.<br>예) 500g 제품 2봉을 10,000원에 구매 → 구매가 10,000 / 구매 개수 2 / 1개당 내용량 500g → <b>g당 10원</b>, 봉지당 5,000원</p></details>
+        </div>
+      </section>
       <section id="view-cost" class="view">
         <div class="card">
           <h2>원가율</h2>
@@ -470,25 +496,26 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=41"></script>
-  <script src="js/store.js?v=41"></script>
-  <script src="js/app.js?v=41"></script>
-  <script src="js/attendance.js?v=41"></script>
-  <script src="js/catalog.js?v=41"></script>
-  <script src="js/stock.js?v=41"></script>
-  <script src="js/repair.js?v=41"></script>
-  <script src="js/checklist_data.js?v=41"></script>
-  <script src="js/checklist.js?v=41"></script>
-  <script src="js/cost.js?v=41"></script>
-  <script src="js/import.js?v=41"></script>
-  <script src="js/extra.js?v=41"></script>
-  <script src="js/alerts.js?v=41"></script>
-  <script src="js/order.js?v=41"></script>
-  <script src="js/cart.js?v=41"></script>
-  <script src="js/sales.js?v=41"></script>
-  <script src="js/monthly.js?v=41"></script>
-  <script src="js/settle.js?v=41"></script>
-  <script src="js/home.js?v=41"></script>
+  <script src="js/config.js?v=42"></script>
+  <script src="js/store.js?v=42"></script>
+  <script src="js/app.js?v=42"></script>
+  <script src="js/attendance.js?v=42"></script>
+  <script src="js/catalog.js?v=42"></script>
+  <script src="js/stock.js?v=42"></script>
+  <script src="js/repair.js?v=42"></script>
+  <script src="js/checklist_data.js?v=42"></script>
+  <script src="js/checklist.js?v=42"></script>
+  <script src="js/cost.js?v=42"></script>
+  <script src="js/ingcost.js?v=42"></script>
+  <script src="js/import.js?v=42"></script>
+  <script src="js/extra.js?v=42"></script>
+  <script src="js/alerts.js?v=42"></script>
+  <script src="js/order.js?v=42"></script>
+  <script src="js/cart.js?v=42"></script>
+  <script src="js/sales.js?v=42"></script>
+  <script src="js/monthly.js?v=42"></script>
+  <script src="js/settle.js?v=42"></script>
+  <script src="js/home.js?v=42"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

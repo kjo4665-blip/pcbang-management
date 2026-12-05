@@ -123,6 +123,7 @@
     window.RepairModule && window.RepairModule.render();
     window.ChecklistModule && window.ChecklistModule.render();
     window.CostModule && window.CostModule.render();
+    window.IngCostModule && window.IngCostModule.render();
     window.OrderModule && window.OrderModule.render();
   };
 

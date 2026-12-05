@@ -500,3 +500,32 @@ details > *:not(summary) { margin-top: 10px; }
 @media (max-width: 700px) { .cartbar { grid-template-columns: 1fr; } .cbtn { flex-direction: row; justify-content: center; padding: 12px; } }
 #stock-list { display: block; }
 .cart-log { white-space: pre-wrap; font-size: 12px; background: var(--bg, #f4f4f4); border-radius: 8px; padding: 6px 8px; margin: 4px 0 0; }
+
+/* ===== 재료 원가 계산기 ===== */
+#view-ingcost { --cat: #b5651d; }
+.tab[data-tab="ingcost"].is-active { border-bottom-color: #b5651d; }
+.ic-add { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(140px, 1fr) minmax(160px, 1.2fr) auto auto; gap: 8px; margin: 10px 0 14px; }
+.ic-table { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--card); }
+.ic-head, .ic-row { display: grid; grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr; gap: 10px; align-items: center; padding: 10px 14px; }
+.ic-head { background: color-mix(in srgb, var(--cat) 12%, var(--card)); font-weight: 700; font-size: 13px; position: sticky; top: 0; }
+.ic-head small { font-weight: 500; opacity: .7; }
+.ic-row { border-top: 1px solid var(--line); }
+.ic-row:hover { background: color-mix(in srgb, var(--cat) 5%, transparent); }
+.ic-row.todo { background: color-mix(in srgb, #f4a300 7%, transparent); }
+.ic-prod { display: flex; gap: 10px; align-items: flex-start; } .ic-ico { font-size: 24px; }
+.ic-prod b { font-size: 16px; }
+.ic-links { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; flex-wrap: wrap; } .ic-links a { font-weight: 700; text-decoration: none; }
+.ic-btn { border: none; background: none; cursor: pointer; font-size: 12px; color: var(--muted, #667); }
+.ic-row label { display: flex; align-items: center; gap: 6px; } .ic-row label input { width: 100%; min-width: 0; } .ic-row label select { width: 64px; flex: none; } .ic-row label em { font-style: normal; font-size: 12px; opacity: .65; white-space: nowrap; }
+.ic-out { font-size: 15px; } .ic-out b { font-size: 17px; } .ic-out small { margin-left: 4px; opacity: .65; }
+.ic-out.main { background: color-mix(in srgb, var(--cat) 14%, var(--card)); border-radius: 12px; padding: 8px 10px; text-align: center; } .ic-out.main b { font-size: 20px; color: color-mix(in srgb, var(--cat) 70%, #000); }
+.ic-help { margin-top: 14px; } .ic-help p { line-height: 1.7; }
+@media (max-width: 1000px) {
+  .ic-add { grid-template-columns: 1fr 1fr; }
+  .ic-head { display: none; }
+  .ic-row { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .ic-prod { grid-column: 1 / -1; }
+  .ic-row > [data-label]:not(.ic-prod)::before { content: attr(data-label); display: block; font-size: 11px; opacity: .65; margin-bottom: 2px; }
+  .ic-row label { flex-wrap: wrap; } .ic-row label::before { width: 100%; }
+}
+.ic-photo { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; display: block; }
