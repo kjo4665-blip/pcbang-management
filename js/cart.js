@@ -3,7 +3,24 @@
 (function () {
   const { $, esc } = window.UI;
   const ST = { pending: "⏳ 대기", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", skipped: "⏭️ 건너뜀" };
-  let vendor = "", batch = null, rows = [];
+  let vendor = "", batch = null, rows = [], extReady = false, timer = null;
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || !e.data || e.data.src !== "pcb-ext") return;
+    if (e.data.type === "ready") extReady = true;
+    if (e.data.type === "progress" || e.data.type === "done") refresh();
+    if (e.data.type === "error") { $("#cart-text").textContent = "확장 프로그램 오류: " + e.data.note; }
+  });
+  const ping = () => window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
+  async function startExt() {
+    extReady = false; ping(); await new Promise((r) => setTimeout(r, 700));
+    if (!extReady) {
+      $("#cart-text").textContent = `작업 ${rows.length}건이 만들어졌지만, 이 크롬에 '팝콘 PC CAFE 자동 담기' 확장 프로그램이 연결되어 있지 않습니다. 확장 프로그램을 설치한 뒤 이 화면을 새로고침하고 ▶ 담기 시작을 누르세요.`;
+      return false;
+    }
+    const { data } = await Store.client().auth.getSession(); const ses = data.session;
+    window.postMessage({ src: "pcb-app", type: "cart-start", batch, access: ses.access_token, refresh: ses.refresh_token }, location.origin);
+    return true;
+  }
 
   const lowItems = () => (window.StockChange ? window.StockChange.products() : []).filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
 
@@ -23,9 +40,10 @@
   }
 
   function renderJobs() {
-    $("#cart-text").textContent = `담기 작업 ${rows.length}건: 담음 ${rows.filter((r) => r.status === "added").length} · 품절 ${rows.filter((r) => r.status === "soldout").length} · 실패 ${rows.filter((r) => r.status === "failed").length} · 대기 ${rows.filter((r) => r.status === "pending").length}. 작업이 만들어졌습니다. Claude에게 "${vendor} 담아줘"라고 말하면 PC 크롬에서 차례로 담습니다.`;
+    $("#cart-text").textContent = `담기 작업 ${rows.length}건: 담음 ${rows.filter((r) => r.status === "added").length} · 품절 ${rows.filter((r) => r.status === "soldout").length} · 실패 ${rows.filter((r) => r.status === "failed").length} · 대기 ${rows.filter((r) => r.status === "pending").length}. 작업이 만들어졌습니다. 확장 프로그램이 새 탭을 열어 차례로 담습니다 (결제는 하지 않습니다).`;
     $("#cart-list").innerHTML = rows.map((r) => `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note ? " · " + esc(r.note) : ""}</span></span><span class="badge ${r.status === "added" ? "ok" : r.status === "pending" ? "" : "low"}">${ST[r.status] || r.status}</span></li>`).join("");
     $("#cart-make").hidden = true; $("#cart-refresh").hidden = false;
+    $("#cart-start").hidden = !rows.some((r) => r.status === "pending");
   }
 
   async function refresh() {
@@ -41,7 +59,9 @@
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`;
     renderPrep(); $("#cart-dialog").showModal();
   });
-  $("#cart-close").addEventListener("click", () => $("#cart-dialog").close());
+  $("#cart-close").addEventListener("click", () => { clearInterval(timer); $("#cart-dialog").close(); });
+  $("#cart-start").addEventListener("click", startExt);
+  $("#cart-stop").addEventListener("click", () => { window.postMessage({ src: "pcb-app", type: "cart-stop" }, location.origin); $("#cart-text").textContent = "중지를 요청했습니다. 진행 중인 상품까지만 처리하고 멈춥니다."; });
   $("#cart-refresh").addEventListener("click", refresh);
   $("#cart-make").addEventListener("click", async () => {
     const picks = [...document.querySelectorAll("[data-cp]:checked")].map((i) => i.dataset.cp);
@@ -55,5 +75,7 @@
     const { error } = await Store.client().from("cart_jobs").insert(payload);
     if (error) return ($("#cart-text").textContent = "작업 생성 실패: " + error.message);
     await refresh();
+    clearInterval(timer); timer = setInterval(() => { if ($("#cart-dialog").open && batch) refresh(); }, 4000);
+    startExt();
   });
 })();
