@@ -146,6 +146,16 @@ async function notifyApp(p) {
 }
 
 // 서버에 쌓인 '대기' 작업을 하나씩 가져와(선점) 처리합니다. 폰에서 만든 작업도 여기서 처리됩니다.
+// 담기에 성공하면 입고 대기 주문(결제 전)을 만들어 줍니다. 이미 입고 대기 중인 같은 상품이 있으면 새로 만들지 않습니다.
+async function makePendingOrder(j) {
+  if (!j.product_id) return;
+  const open = await api(`/rest/v1/orders?product_id=eq.${j.product_id}&cancelled=eq.false&received=eq.false&select=id,amount,received_qty&limit=5`);
+  if ((open || []).some((o) => Number(o.amount) > Number(o.received_qty || 0))) return;
+  const p = ((await api(`/rest/v1/products?id=eq.${j.product_id}&select=id,unit,qty,min_qty,target_qty,vendor`)) || [])[0]; if (!p) return;
+  const amount = Math.max(1, (Number(p.target_qty) || Number(p.min_qty) * 2 || 1) - Number(p.qty || 0));
+  await api(`/rest/v1/orders`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ product_id: p.id, amount, unit: p.unit || "", supplier: j.vendor || p.vendor || "", actor: "", note: "자동 담기", received: false, received_qty: 0, paid: false, cancelled: false }) });
+  await api(`/rest/v1/products?id=eq.${p.id}`, { method: "PATCH", body: JSON.stringify({ ordered_at: new Date().toISOString(), order_qty: amount }) }).catch(() => {});
+}
 async function pollAndRun() {
   if (running) return;
   const cd = (await chrome.storage.local.get("cooldownUntil")).cooldownUntil || 0;
@@ -189,6 +199,7 @@ async function pollAndRun() {
         L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) };
       }
       await patch(j.id, { status: r.status, note: r.note || "", log: lines.join("\n") });
+      if (r.status === "added") await makePendingOrder(j).catch(() => {}); // 담은 상품은 「결제 전 입고 대기」로 넘깁니다
       await notifyApp({ type: "progress", name: j.product_name, n });
       // 빅푸드는 조금 빠르게(1.5~3.5초), 쿠팡·네이버는 차단 방지를 위해 4~9초
       await sleep(/100woon\.com/.test(j.link || "") ? 1500 + Math.random() * 2000 : 4000 + Math.random() * 5000);
