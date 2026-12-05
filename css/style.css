@@ -665,3 +665,11 @@ details > *:not(summary) { margin-top: 10px; }
   .sc-top { flex-direction: row; }
   .sc-top .sc-photo { width: 92px; height: 92px; aspect-ratio: auto; }
 }
+
+/* 부족 재고(보기 전용) 카드: 사진을 위에 크게, 카드 너비(열 수)에 맞춰 사진·글씨 크기가 같이 조정됨 */
+.scard.ro .sc-top { flex-direction: column-reverse !important; }
+.scard.ro .sc-top .sc-photo { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; }
+.scard.ro .sc-name b { font-size: clamp(14px, 6.5cqw, 24px); line-height: 1.25; word-break: keep-all; }
+.scard.ro .sc-qty { font-size: clamp(26px, 14cqw, 54px); } .scard.ro .sc-qty small { font-size: clamp(14px, 6cqw, 24px); }
+.scard.ro .sc-tags .badge, .scard.ro .sc-mm { font-size: clamp(11px, 4.4cqw, 15px); }
+.scard.ro .sc-need, .scard.ro .sc-pend { font-size: clamp(11px, 4.6cqw, 15px); }

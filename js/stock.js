@@ -41,15 +41,16 @@
       ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" class="sc-input" />`
       : `<span class="sc-qty${low ? " low" : ""}">${p.qty}<small>${esc(unit)}</small></span>`;
     const mm = Number(p.min_qty) || Number(p.target_qty) ? `최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}` : "최소·목표 미설정";
-    return `<div class="scard${low ? " is-low" : ""}">
+    const ro = sub === "low"; // 부족 재고 화면은 보기 전용 (수정은 전체 재고에서)
+    return `<div class="scard${low ? " is-low" : ""}${ro ? " ro" : ""}">
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
-      <div class="sc-mid">${qtyCell}${auditMode ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
+      <div class="sc-mid">${qtyCell}${auditMode || ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
       <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span></div>
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
-      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
-      <div class="sc-act"><button class="btn small primary" data-qset="${p.id}">수량 입력</button><button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>
-      ${openOrd === p.id ? ordPanel(p) : ""}
+      ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
+      <div class="sc-act"><button class="btn small primary" data-qset="${p.id}">수량 입력</button><button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>`}
+      ${openOrd === p.id && !ro ? ordPanel(p) : ""}
     </div>`;
   }
 
