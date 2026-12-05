@@ -202,6 +202,7 @@ chrome.runtime.onMessage.addListener((m) => {
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => chrome.action.setBadgeText({ text: "" }));
   if (m.type === "cart-start") pollAndRun();
   if (m.type === "cart-stop") chrome.storage.local.set({ stop: true });
+  if (m.type === "reload-ext") setTimeout(() => chrome.runtime.reload(), 300); // 앱이 새 버전을 감지하면 확장 프로그램을 스스로 다시 불러옵니다
 });
 // 30초마다 서버를 확인합니다 (폰에서 만든 작업도 이어받기 위해)
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
