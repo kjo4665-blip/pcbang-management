@@ -203,12 +203,18 @@ async function pollAndRun() {
 function parsePack(title) {
   const t = String(title || "");
   const out = {};
+  // 1) "40개", "24개입", "12병", "30봉" 처럼 낱개 수량이 제목에 있으면 그 수로 나눕니다 (개당 원가)
+  const cnt = t.match(/(\d{1,4})\s*(?:개입|개|입|봉|팩|병|캔|ea|EA|롤|매|장|포|세트|박스)(?![가-힣a-zA-Z]*당)/);
   const sz = t.match(/(\d+(?:\.\d+)?)\s*(kg|㎏|g|㎖|ml|mL|ℓ|L|l|리터)\b/);
-  const mul = t.match(/[x×*]\s*(\d{1,3})\b/i) || t.match(/(\d{1,3})\s*(?:개입|입|봉|팩|병|캔|ea|EA|롤|세트)/);
-  if (sz) {
+  const mul = t.match(/[x×*]\s*(\d{1,3})\b/i);
+  if (cnt && Number(cnt[1]) >= 2) {
+    out.per_qty = Number(cnt[1]); out.unit = "개"; out.buy_count = 1;
+    out._note = (sz ? sz[0].replace(/\s/g, "") + " " : "") + cnt[0].replace(/\s/g, "") + " 묶음 → 개당";
+  } else if (sz) {
     let u = sz[2]; u = /^(kg|㎏)$/.test(u) ? "kg" : /^g$/.test(u) ? "g" : /(ml|mL|㎖)/.test(u) ? "ml" : "L";
     out.per_qty = Number(sz[1]); out.unit = u; out.buy_count = mul ? Number(mul[1]) : 1;
-  } else { const c = mul || t.match(/(\d{1,5})\s*(?:개|매|장|ea|EA)/); if (c) { out.per_qty = Number(c[1]); out.unit = "개"; out.buy_count = 1; } }
+    out._note = sz[0].replace(/\s/g, "") + (mul ? " ×" + mul[1] : "") + " 기준";
+  } else if (mul) { out.per_qty = Number(mul[1]); out.unit = "개"; out.buy_count = 1; out._note = mul[0] + " 기준"; }
   return out;
 }
 async function pollPrices() {
@@ -242,10 +248,10 @@ async function pollPrices() {
           res = { status: "done", price: r.price, title: r.title, note: "" };
           L("가격 " + r.price + "원 · " + (r.title || "").slice(0, 40));
           if (j.ic_id) {
-            const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit`))[0] || {};
-            const fresh = Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1;
-            const pk = fresh ? parsePack(r.title) : {};
-            await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}`, { method: "PATCH", body: JSON.stringify(Object.assign({ price: r.price, auto_title: r.title || "", auto_at: new Date().toISOString(), auto_note: fresh && pk.per_qty ? "제목에서 용량 추정: 확인하세요" : (fresh ? "용량은 직접 입력하세요" : "") , updated_at: new Date().toISOString() }, pk)) });
+            const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit,auto_note`))[0] || {};
+            const fresh = (Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1) || /추정/.test(cur.auto_note || "");
+            const pk = fresh ? parsePack(r.title) : {}; const pnote = pk._note; delete pk._note;
+            await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}`, { method: "PATCH", body: JSON.stringify(Object.assign({ price: r.price, auto_title: r.title || "", auto_at: new Date().toISOString(), auto_note: fresh && pk.per_qty ? "제목에서 추정(" + pnote + ") — 확인하세요" : (fresh ? "용량은 직접 입력하세요" : "") , updated_at: new Date().toISOString() }, pk)) });
           }
         } else if (r.sold) res = { status: "soldout", note: "품절(가격 없음)", title: r.title };
         else res = { status: "failed", note: "가격을 찾지 못함" };
