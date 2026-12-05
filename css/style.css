@@ -466,3 +466,24 @@ details > *:not(summary) { margin-top: 10px; }
 .ph::backdrop { background: rgba(0,0,0,.45); }
 .ph-bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0; } .ph-bar i { display: block; height: 100%; width: 0; background: var(--cat, #2e9e5b); transition: width .2s; }
 .ph-btns { justify-content: flex-end; margin-top: 12px; }
+
+/* ===== 재고 카드 (컴팩트) ===== */
+.vg-head { cursor: pointer; user-select: none; }
+.vg-tg { font-size: 12px; opacity: .6; margin-left: 4px; }
+.sgrid[hidden] { display: none; }
+.scard { padding: 10px; gap: 6px; min-height: 0; }
+.scard .sc-top { align-items: flex-start; }
+.scard .sc-name b { font-size: 16px; line-height: 1.25; display: block; }
+.scard .sc-name .muted { font-size: 12px; margin-top: 2px; }
+.scard .sc-photo { width: 62px; height: 62px; border-radius: 10px; }
+.scard .sc-photo.none { font-size: 26px; }
+.scard .sc-qty { font-size: 32px; } .scard .sc-qty small { font-size: 17px; }
+.scard .sc-mm { font-size: 12px; padding: 3px 8px; }
+.scard .sc-need { font-size: 12px; } .scard .sc-pend { font-size: 12px; padding: 4px 8px; }
+.scard .sc-foot { font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; display: flex; justify-content: space-between; gap: 6px; }
+.scard .sc-foot a { color: var(--accent, #1f6feb); text-decoration: none; font-weight: 600; }
+.sc-lnk { border: none; background: none; cursor: pointer; font-size: 12px; color: var(--muted, #667); }
+.scard .sc-act { display: flex; gap: 4px; margin-top: auto; }
+.scard .sc-act .btn { padding: 6px 8px; font-size: 13px; }
+.scard .sc-act .btn.primary { flex: 1; }
+.sgrid { gap: 10px; }

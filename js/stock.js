@@ -29,26 +29,25 @@
   }
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
 
-  function card(p, n) {
+  const collapsed = new Set();
+  function card(p) {
     const low = isLow(p);
     const pend = pending().filter((o) => o.product_id === p.id).reduce((s, o) => s + Number(o.amount) - Number(o.received_qty || 0), 0);
     const unit = p.unit || "개";
+    const need = low && Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
+    const photo = p.photo_url ? `<img class="sc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sc-photo none">${window.UI.icon(p.cat)}</div>`;
     const qtyCell = auditMode
       ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" class="sc-input" />`
       : `<span class="sc-qty${low ? " low" : ""}">${p.qty}<small>${esc(unit)}</small></span>`;
-    const need = low && Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
-    const photo = p.photo_url ? `<img class="sc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sc-photo none">${window.UI.icon(p.cat)}</div>`;
-    const vopts = vendorList().filter((v) => v !== "미지정");
-    if (p.vendor && !vopts.includes(p.vendor)) vopts.push(p.vendor);
+    const mm = Number(p.min_qty) || Number(p.target_qty) ? `최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}` : "최소·목표 미설정";
     return `<div class="scard${low ? " is-low" : ""}">
-      <div class="sc-top"><div class="sc-name"><span>${window.UI.icon(p.cat)}</span><div><b>${esc(p.name)}</b> <button class="sc-pen" data-edit="${p.id}" title="수정">✏️</button><div class="muted">${esc(p.cat || "분류 없음")}</div></div></div>${photo}</div>
+      <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
       <div class="sc-mid">${qtyCell}${auditMode ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
-      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span></div>
+      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span></div>
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
-      ${pend ? `<div class="sc-pend">📦 입고 대기 중 ${pend}${esc(unit)}</div>` : ""}
-      <div class="sc-foot"><select data-vsel="${p.id}"><option value="">구매처 선택</option>${vopts.map((v) => `<option${v === p.vendor ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>
-        ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 상품 보러 가기</a>` : '<span class="muted">링크 없음</span>'}</div>
-      <div class="sc-act"><button class="btn small" data-ord="${p.id}">📥 입고</button><button class="btn small" data-edit="${p.id}">🔗 링크 수정</button><button class="btn small" data-del="${p.id}">🗑️</button></div>
+      ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
+      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
+      <div class="sc-act"><button class="btn small primary" data-qset="${p.id}">수량 입력</button><button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>
       ${openOrd === p.id ? ordPanel(p) : ""}
     </div>`;
   }
@@ -81,8 +80,8 @@
     if (!rows.length) { $("#stock-list").innerHTML = '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup" style="--vc:${VCOL[g.i % VCOL.length]}">
-      <header class="vg-head"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-cnt">${g.items.length}품목${g.items.filter(isLow).length ? ` · 부족 ${g.items.filter(isLow).length}` : ""}</span></header>
-      <div class="sgrid">${g.items.sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, "ko")).map((p) => card(p)).join("")}</div></section>`).join("");
+      <header class="vg-head" data-vg="${esc(g.v)}"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-tg">${collapsed.has(g.v) ? "▶" : "▼"}</span><span class="vg-cnt">${g.items.length}품목${g.items.filter(isLow).length ? ` · 부족 ${g.items.filter(isLow).length}` : ""}</span></header>
+      <div class="sgrid"${collapsed.has(g.v) ? " hidden" : ""}>${g.items.sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, "ko")).map((p) => card(p)).join("")}</div></section>`).join("");
   }
 
   // 구매처 책갈피 / 사진 일괄 가져오기
@@ -304,6 +303,20 @@
 
   $("#stock-list").addEventListener("click", async (e) => {
     const t = e.target.closest("button") || e.target;
+    const hd = e.target.closest("[data-vg]");
+    if (hd && !t.dataset.edit) { const v = hd.dataset.vg; collapsed.has(v) ? collapsed.delete(v) : collapsed.add(v); return render(); }
+    if (t.dataset.qset) {
+      const p = findP(t.dataset.qset), v = prompt(`'${p.name}' 현재 수량 (지금 ${p.qty})`, p.qty);
+      if (v === null) return;
+      try { await changeQty(p, Number(v) || 0, "수량 입력"); } catch (err) { setMsg("저장 실패: " + err.message); }
+      return render();
+    }
+    if (t.dataset.mmset) {
+      const p = findP(t.dataset.mmset), mn = prompt(`'${p.name}' 최소 수량 (이하이면 부족)`, p.min_qty || 0); if (mn === null) return;
+      const tg = prompt(`'${p.name}' 목표 수량 (채울 양)`, p.target_qty || 0); if (tg === null) return;
+      try { await Store.update(T, p.id, { min_qty: Number(mn) || 0, target_qty: Number(tg) || 0 }); } catch (err) { setMsg("저장 실패: " + err.message); }
+      return render();
+    }
     if (t.dataset.ord) { openOrd = openOrd === t.dataset.ord ? null : t.dataset.ord; return render(); }
     if (t.dataset.ordAdd) {
       const p = findP(t.dataset.ordAdd);
