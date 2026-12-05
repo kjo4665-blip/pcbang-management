@@ -389,3 +389,60 @@ details > *:not(summary) { margin-top: 10px; }
 
 .pe select, #pn-add select { width: 100%; }
 #pn-add .row select { flex: 1 1 140px; }
+
+/* ===== 통합재고조사 서브 메뉴 ===== */
+.stock-wrap { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
+.subnav { position: sticky; top: 12px; background: color-mix(in srgb, var(--cat) 7%, var(--card)); border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.subnav-title { font-weight: 800; font-size: 17px; padding: 12px 12px 10px; color: color-mix(in srgb, var(--cat) 60%, var(--text)); }
+.sub { text-align: left; padding: 12px 14px; border: none; border-radius: 12px; background: transparent; color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sub:hover { background: color-mix(in srgb, var(--cat) 10%, transparent); }
+.sub.is-active { background: var(--cat); color: #fff; }
+.sb { background: #fde0dc; color: #b3261e; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
+.sub.is-active .sb { background: rgba(255,255,255,.9); }
+.sb[hidden] { display: none; }
+.stock-main .card { margin-top: 0; }
+@media (max-width: 900px) {
+  .stock-wrap { grid-template-columns: 1fr; gap: 12px; }
+  .subnav { position: static; flex-direction: row; overflow-x: auto; padding: 8px; }
+  .subnav-title { display: none; }
+  .sub { white-space: nowrap; }
+}
+
+/* ===== 전체 재고: 구매처별 카드 ===== */
+.sstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 6px 0 14px; }
+.sstat { border-radius: 16px; padding: 16px 20px; border: 1px solid var(--line); cursor: default; }
+.sstat[data-gosub] { cursor: pointer; }
+.sstat .t { font-weight: 800; font-size: 17px; } .sstat .v { font-size: 30px; font-weight: 800; margin: 8px 0 2px; } .sstat .v small { font-size: 14px; font-weight: 500; margin-left: 4px; opacity: .6; } .sstat .d { font-size: 14px; font-weight: 600; }
+.sstat.a { background: #e8f2fc; color: #1f4f80; } .sstat.b { background: #fdebe7; color: #a03a20; } .sstat.c { background: #fff3dc; color: #8a5a10; }
+.cat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.cat-tile { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-size: 14px; }
+.cat-tile .ci { font-size: 28px; background: #fff; border-radius: 12px; width: 48px; height: 48px; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.cat-tile .cn { font-weight: 600; text-align: center; line-height: 1.2; } .cat-tile .cc { background: color-mix(in srgb, var(--cat) 15%, transparent); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; }
+.cat-tile.is-active { background: var(--cat); color: #fff; } .cat-tile.is-active .cc { background: rgba(255,255,255,.25); }
+.vtabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 6px 0 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.vtab { padding: 10px 18px; font-size: 16px; font-weight: 700; border: 2px solid var(--vc); border-bottom: none; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--vc) 10%, var(--card)); color: color-mix(in srgb, var(--vc) 80%, #000); cursor: pointer; }
+.vtab.is-active { background: var(--vc); color: #fff; }
+.vgroup { border: 2px dashed color-mix(in srgb, var(--vc) 55%, transparent); background: color-mix(in srgb, var(--vc) 6%, var(--card)); border-radius: 20px; padding: 16px; margin: 0 0 26px; }
+.vg-head { display: flex; align-items: center; gap: 12px; padding: 6px 4px 14px; }
+.vg-head h3 { margin: 0; font-size: 26px; }
+.vg-no { background: var(--vc); color: #fff; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.vg-cnt { margin-left: auto; background: color-mix(in srgb, var(--vc) 18%, transparent); padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.scard { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.scard.is-low { border-color: #e9a99a; box-shadow: 0 0 0 2px #fbe3dd inset; }
+.sc-top { display: flex; justify-content: space-between; gap: 10px; }
+.sc-name { display: flex; gap: 8px; font-size: 18px; } .sc-name > span { font-size: 24px; } .sc-name b { font-size: 19px; }
+.sc-pen { border: none; background: none; cursor: pointer; font-size: 13px; }
+.sc-photo { width: 118px; height: 118px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); flex: none; background: #fff; }
+.sc-photo.none { display: grid; place-items: center; font-size: 42px; background: color-mix(in srgb, var(--vc) 10%, #fff); }
+.sc-mid { display: flex; align-items: center; justify-content: space-between; }
+.sc-qty { font-size: 44px; font-weight: 800; line-height: 1; } .sc-qty small { font-size: 26px; margin-left: 2px; } .sc-qty.low { color: #d1352b; }
+.sc-input { width: 110px; font-size: 24px; } .sc-step { display: flex; gap: 6px; }
+.sc-tags { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sc-mm { background: #e8f2fc; border-radius: 10px; padding: 5px 12px; font-weight: 700; font-size: 14px; color: #1f4f80; }
+.sc-need { color: #c0392b; font-weight: 600; font-size: 14px; }
+.sc-pend { background: #eef0f3; border-radius: 8px; padding: 7px 10px; font-size: 14px; font-weight: 600; }
+.sc-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.sc-foot select { max-width: 150px; }
+.sc-act { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 700px) { .sstats { grid-template-columns: 1fr; } .sgrid { grid-template-columns: 1fr; } .vg-head h3 { font-size: 21px; } }

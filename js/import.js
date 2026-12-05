@@ -48,7 +48,7 @@
       orderRows.push({
         user_id: uid, source_id: o.id, product_id: pid, amount: o.amount || 0, unit: o.unit || "",
         supplier: o.supplier || "", actor: o.actor || "", note: o.note || "",
-        received: !!o.received, cancelled: !!o.cancelled,
+        received: Number(o.received || 0) >= Number(o.amount || 0), received_qty: Number(o.received || 0), cancelled: !!o.cancelled,
       });
     }
     await Store.upsert("orders", orderRows, "user_id,source_id");

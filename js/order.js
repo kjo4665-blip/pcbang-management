@@ -43,7 +43,11 @@
       try { await navigator.clipboard.writeText(text); $("#od-msg").textContent = "주문 목록을 복사했습니다."; } catch (err) { $("#od-msg").textContent = "복사 실패: " + err.message; }
     }
     if (t.dataset.odDone) {
-      try { await Store.update("products", t.dataset.odDone, { ordered_at: new Date().toISOString(), order_qty: qtyOf(t.dataset.odDone) }); }
+      try {
+        const q = qtyOf(t.dataset.odDone), p = low.find((x) => x.id === t.dataset.odDone);
+        await Store.update("products", p.id, { ordered_at: new Date().toISOString(), order_qty: q });
+        await Store.insert("orders", { product_id: p.id, amount: q, unit: p.unit || "", supplier: p.vendor || "", actor: "", note: "발주 탭", received: false, received_qty: 0, paid: false, cancelled: false });
+      }
       catch (err) { return ($("#od-msg").textContent = "저장 실패: " + err.message); }
       render();
     }

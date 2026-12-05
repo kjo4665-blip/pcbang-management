@@ -95,6 +95,7 @@
   });
   $("#btn-goto-import").addEventListener("click", () => {
     document.querySelector('.tab[data-tab="stock"]').click();
+    document.querySelector('[data-sub="manage"]').click();
     document.querySelector('[data-panel="pn-import"]').click();
     document.querySelector("#pn-import").scrollIntoView({ behavior: "smooth", block: "center" });
   });
