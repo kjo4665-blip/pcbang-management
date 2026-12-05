@@ -281,7 +281,7 @@ async function pollPrices() {
             const bev = BEV.test((cur.name || "") + " " + (cur.category || "") + " " + (r.title || ""));
             // 입수(상품 정보 표)가 있으면 그 값을 먼저 쓰고, 없으면 제목에서 추정합니다
             let pk = fresh ? parsePack(r.pack || "", bev) : {}; let src = "입수 " + (r.pack || "");
-            if (fresh && !pk.per_qty) { pk = parsePack(r.title, bev); src = "제목"; }
+            if (fresh && (!pk.per_qty || !String(r.pack || "").trim())) { pk = parsePack(r.title, bev); src = "제목"; } // 입수 칸이 비어 있으면(네이버 등) 제목에서 N개를 읽는다
             const pnote = pk._note ? src + ": " + pk._note : ""; delete pk._note;
             await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}`, { method: "PATCH", body: JSON.stringify(Object.assign({ price: r.price, auto_title: r.title || "", auto_at: new Date().toISOString(), auto_note: fresh && pk.per_qty ? "추정(" + pnote + ") — 확인하세요" : (fresh ? "용량은 직접 입력하세요" : "") , updated_at: new Date().toISOString() }, pk)) });
           }
