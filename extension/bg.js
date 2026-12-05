@@ -264,7 +264,7 @@ async function pollPrices() {
           L("가격 " + r.price + "원 · " + (r.title || "").slice(0, 40));
           if (j.ic_id) {
             const cur = (await api(`/rest/v1/ingredient_costs?id=eq.${j.ic_id}&select=buy_count,per_qty,unit,auto_note,name,category,vendor`))[0] || {};
-            const fresh = (Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1) || /추정/.test(cur.auto_note || "");
+            const fresh = (Number(cur.per_qty || 1) === 1 && (cur.unit || "개") === "개" && Number(cur.buy_count || 1) === 1) || /추정/.test(cur.auto_note || "") || !!j.overwrite; // 한 줄 버튼으로 직접 누른 경우는 용량·개수도 다시 채웁니다
             const bev = BEV.test((cur.name || "") + " " + (cur.category || "") + " " + (r.title || ""));
             // 입수(상품 정보 표)가 있으면 그 값을 먼저 쓰고, 없으면 제목에서 추정합니다
             let pk = fresh ? parsePack(r.pack || "", bev) : {}; let src = "입수 " + (r.pack || "");

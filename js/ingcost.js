@@ -38,7 +38,7 @@
     // 이전에 남은 대기·진행 작업은 먼저 취소해야 새 작업이 곧바로 시작됩니다 (확장 프로그램은 한 번에 하나씩 순서대로 처리)
     await Store.client().from("price_jobs").update({ status: "failed", note: "새 작업 시작으로 취소", updated_at: new Date().toISOString() }).in("status", ["pending", "running"]);
     pBatch = crypto.randomUUID(); lastDone = -1;
-    const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: pBatch, ic_id: r.id, product_name: r.name, link: r.link })));
+    const { error } = await Store.client().from("price_jobs").insert(targets.map((r) => ({ batch_id: pBatch, ic_id: r.id, product_name: r.name, link: r.link, overwrite: !mode })));
     if (error) return say2("작업 생성 실패: " + error.message);
     speak(`가격 ${mode === "refresh" ? "갱신" : "자동 계산"}을 시작했습니다. ${targets.length}개입니다.`);
     $("#ic-prog").hidden = false; $("#ic-ptext").textContent = `🔍 ${targets.length}개 준비 중…`; $("#ic-plist").innerHTML = "";
