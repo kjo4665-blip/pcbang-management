@@ -691,3 +691,5 @@ details > *:not(summary) { margin-top: 10px; }
 
 .upd-bar { position: sticky; top: 0; z-index: 1000; background: #fff3cd; border-bottom: 2px solid #f0c24b; padding: 10px 14px; text-align: center; font-weight: 700; }
 .upd-bar .btn { margin-left: 8px; }
+#pend-list .vgroup .pgrid { margin-top: 10px; }
+#pend-list .vgroup .pgrid[hidden] { display: none; }

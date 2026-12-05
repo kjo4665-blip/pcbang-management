@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=82" />
+  <link rel="stylesheet" href="css/style.css?v=83" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -245,7 +245,7 @@
               <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
               <p class="muted" id="pend-hint"></p>
               <div class="oc-bar"><b>🔎 주문내역 확인</b><button class="btn primary" data-ocgo="all">전체</button><button class="btn" data-ocgo="coupang">쿠팡</button><button class="btn" data-ocgo="naver">네이버</button><button class="btn" data-ocgo="bigfood">빅푸드</button><button class="btn small" data-ocgo="view">📋 결과 보기</button><span class="muted">누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</span></div>
-              <ul id="pend-list" class="pgrid"></ul>
+              <div id="pend-list"></div>
             </div>
             <div class="card" id="sv-miss" hidden>
               <h2>미입력 품목</h2>
@@ -509,7 +509,7 @@
   <script src="js/app.js?v=63"></script>
   <script src="js/attendance.js?v=63"></script>
   <script src="js/catalog.js?v=63"></script>
-  <script src="js/stock.js?v=79"></script>
+  <script src="js/stock.js?v=83"></script>
   <script src="js/repair.js?v=63"></script>
   <script src="js/checklist_data.js?v=63"></script>
   <script src="js/checklist.js?v=63"></script>
