@@ -218,6 +218,7 @@
         const got = Number(o.received_qty || 0) + n;
         await Store.update("orders", o.id, { received_qty: got, received: got >= Number(o.amount), paid: true });
         if (p) await changeQty(p, Number(p.qty) + n, "입고");
+        say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
       }
     } catch (err) { return setMsg("처리 실패: " + err.message); }
     render();
@@ -350,6 +351,7 @@
         });
         await changeQty(p, Number(p.qty) + amt, "입고");
         setMsg(`'${p.name}' ${amt}개 입고 기록됨`);
+        say(`${p.name} 입고 완료하였습니다`);
       } catch (err) { setMsg("입고 저장 실패: " + err.message); }
       return render();
     }
@@ -436,14 +438,19 @@
   });
 
   window.StockModule = { render, setSub };
-  async function receiveOrder(id, n) {
+  // 음성 안내 (설정에서 음성을 껐으면 말하지 않음)
+  function say(text) {
+    try { if (!("speechSynthesis" in window) || localStorage.getItem("pcb_voice") === "0") return; const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {}
+  }
+  async function receiveOrder(id, n, quiet) {
     const o = orders.find((x) => x.id === id); if (!o) throw new Error("주문을 찾을 수 없습니다");
     const p = findP(o.product_id), left = Number(o.amount) - Number(o.received_qty || 0);
     const k = Math.min(left, Math.max(0, Number(n) || 0)); if (!k) return 0;
     const got = Number(o.received_qty || 0) + k;
     await Store.update("orders", o.id, { received_qty: got, received: got >= Number(o.amount), paid: true });
     if (p) await changeQty(p, Number(p.qty) + k, "입고");
+    if (!quiet) say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
     return k;
   }
-  window.StockData = { receive: receiveOrder, get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
+  window.StockData = { receive: receiveOrder, say, get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
 })();
