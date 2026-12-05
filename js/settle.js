@@ -93,6 +93,13 @@
     const worker = $("#cs-actor") ? $("#cs-actor").value : "";
     if (!worker) { out.textContent = "⚠️ 아래 「정산자」에서 직원을 먼저 선택해 주세요."; out.className = "cs-punch-msg bad"; return; }
     const now = new Date();
+    try {
+      const recs = (await Store.list("attendance", { order: "at", ascending: false, limit: 300 })).filter((a) => a.worker === worker);
+      const last = recs[0];
+      const when = (a) => new Date(a.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+      if (last && last.type === type) { out.textContent = `⚠️ ${worker}님은 이미 ${label}하였습니다. (${when(last)})`; out.className = "cs-punch-msg bad"; return; }
+      if (!last && type === "out") { out.textContent = `⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`; out.className = "cs-punch-msg bad"; return; }
+    } catch (err) { /* 확인 실패 시에는 그대로 진행 */ }
     if (!confirm(`${worker}님 ${label}를 기록할까요?\n현재 시각 ${now.toLocaleTimeString("ko-KR")}`)) return;
     b.disabled = true;
     try {
