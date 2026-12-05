@@ -462,3 +462,9 @@ details > *:not(summary) { margin-top: 10px; }
 .scard .sc-foot { border-top: none; padding-top: 0; }
 .scard .sc-need, .scard .sc-pend { display: inline-block; justify-self: start; }
 @media (max-width: 1100px) { .scard { grid-template-columns: 1fr 1fr; } .scard .sc-top { grid-column: 1 / -1; } }
+
+/* 사진 가져오기 팝업: 화면 가운데 */
+.ph { width: min(640px, 92vw); max-height: 80vh; overflow: auto; margin: auto; border: none; border-radius: 18px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.ph::backdrop { background: rgba(0,0,0,.45); }
+.ph-bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0; } .ph-bar i { display: block; height: 100%; width: 0; background: var(--cat, #2e9e5b); transition: width .2s; }
+.ph-btns { justify-content: flex-end; margin-top: 12px; }

@@ -90,27 +90,46 @@
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.vt !== undefined) { vendorTab = t.dataset.vt; return render(); }
     if (t.dataset.photoVendor === undefined) return;
-    const v = t.dataset.photoVendor;
-    const targets = cache.filter((p) => p.link && !p.photo_url && (v === "*" || p.vendor === v));
-    if (!targets.length) return setMsg("사진을 새로 가져올 상품이 없습니다 (링크가 있고 사진이 비어 있는 상품 기준).");
-    if (!confirm(`링크가 등록된 ${targets.length}개 상품의 사진을 가져옵니다. 계속할까요?`)) return;
-    let ok = 0, fail = 0, i = 0;
-    const btns = $$("#stock-vendors button"); btns.forEach((b) => (b.disabled = true));
+    openPhotoDialog(t.dataset.photoVendor);
+  });
+
+  // 사진 가져오기 팝업 (화면 가운데): 확인 → 진행 → 실패 목록
+  let phTargets = [], phRunning = false;
+  function openPhotoDialog(v) {
+    phTargets = cache.filter((p) => p.link && !p.photo_url && (v === "*" || p.vendor === v));
+    const d = $("#ph-dialog");
+    $("#ph-title").textContent = `🖼️ ${v === "*" ? "링크 등록된 상품" : v} 사진 가져오기`;
+    $("#ph-fail").innerHTML = ""; $("#ph-bar").hidden = true;
+    $("#ph-go").hidden = !phTargets.length; $("#ph-go").disabled = false;
+    $("#ph-text").textContent = phTargets.length ? `링크가 있고 사진이 비어 있는 ${phTargets.length}개 상품의 사진을 가져옵니다.` : "사진을 새로 가져올 상품이 없습니다. (링크가 있고 사진이 비어 있는 상품 기준)";
+    d.showModal();
+  }
+  $("#ph-close").addEventListener("click", () => { if (!phRunning) { $("#ph-dialog").close(); render(); } });
+  $("#ph-go").addEventListener("click", async () => {
+    phRunning = true; $("#ph-go").disabled = true; $("#ph-close").disabled = true; $("#ph-bar").hidden = false;
+    const fails = []; let ok = 0, i = 0;
+    const upd = () => { $("#ph-text").textContent = `가져오는 중… ${ok + fails.length}/${phTargets.length} (성공 ${ok}, 실패 ${fails.length})`; $("#ph-bar i").style.width = ((ok + fails.length) / phTargets.length * 100) + "%"; };
     async function worker() {
-      while (i < targets.length) {
-        const p = targets[i++];
+      while (i < phTargets.length) {
+        const p = phTargets[i++];
         try {
           const { data, error } = await Store.client().functions.invoke("og-image", { body: { url: p.link } });
-          if (error || !data || data.error || !data.image) throw new Error("no image");
+          if (error) throw new Error("서버 응답 오류");
+          if (!data || data.error || !data.image) throw new Error((data && data.error) || "사진을 찾지 못함");
           await Store.update(T, p.id, { photo_url: data.image }); ok++;
-        } catch (_) { fail++; }
-        setMsg(`🖼️ 사진 가져오는 중… ${ok + fail}/${targets.length} (성공 ${ok}, 실패 ${fail})`);
+        } catch (e) { fails.push({ p, why: e.message }); }
+        upd();
       }
     }
     await Promise.all([worker(), worker(), worker()]);
-    btns.forEach((b) => (b.disabled = false));
-    setMsg(`🖼️ 사진 가져오기 완료: 성공 ${ok}개, 실패 ${fail}개${fail ? " (실패한 상품은 ✏️ 수정에서 사진 주소를 직접 넣을 수 있어요)" : ""}`);
+    phRunning = false; $("#ph-close").disabled = false; $("#ph-go").hidden = true;
+    $("#ph-text").textContent = `완료: 성공 ${ok}개, 실패 ${fails.length}개` + (fails.length ? " — 아래 상품은 ✏️ 수정에서 사진 주소를 직접 넣어 주세요." : "");
+    $("#ph-fail").innerHTML = fails.map((f) => `<li class="prod"><span><b>${esc(f.p.name)}</b> <span class="muted">${esc(f.p.vendor || "")} · ${esc(f.why)}</span></span><span class="prod-actions"><a class="btn small" href="${esc(f.p.link)}" target="_blank" rel="noopener">🔗 링크</a><button class="btn small" data-ph-edit="${f.p.id}">✏️ 수정</button></span></li>`).join("");
     render();
+  });
+  $("#ph-fail").addEventListener("click", (e) => {
+    const id = e.target.dataset.phEdit; if (!id) return;
+    $("#ph-dialog").close(); editProduct(findP(id));
   });
   $("#stock-stats").addEventListener("click", (e) => { const g = e.target.closest("[data-gosub]"); if (g) setSub(g.dataset.gosub); });
   $("#stock-list").addEventListener("change", async (e) => {
