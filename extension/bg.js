@@ -87,7 +87,7 @@ async function doJob(j, L) {
   const timedOut = await gotoInPage(tabId, j.link, 30000);
   if (timedOut) L("지연: 페이지가 30초 넘게 로딩 중 (계속 진행)");
   else if (Date.now() - t0 > 12000) L(`지연: 페이지 로딩 ${Math.round((Date.now() - t0) / 1000)}초`);
-  await sleep(800 + Math.random() * 1200);
+  await sleep(/100woon\.com/.test(j.link || "") ? 300 + Math.random() * 500 : 800 + Math.random() * 1200);
   let info = { title: "", text: "" };
   try { info = (await chrome.scripting.executeScript({ target: { tabId }, func: () => ({ title: document.title, text: (document.body ? document.body.innerText : "").slice(0, 600) }) }))[0].result; } catch (e) {}
   if (BLOCK.test(info.title + " " + info.text) && !/장바구니 담기|장바구니/.test(info.text.slice(0, 600))) { L("차단 감지: " + (info.title || info.text).slice(0, 60)); const e = new Error("BLOCKED"); throw e; }
@@ -188,7 +188,8 @@ async function pollAndRun() {
       }
       await patch(j.id, { status: r.status, note: r.note || "", log: lines.join("\n") });
       await notifyApp({ type: "progress", name: j.product_name, n });
-      await sleep(4000 + Math.random() * 5000);
+      // 빅푸드는 조금 빠르게(1.5~3.5초), 쿠팡·네이버는 차단 방지를 위해 4~9초
+      await sleep(/100woon\.com/.test(j.link || "") ? 1500 + Math.random() * 2000 : 4000 + Math.random() * 5000);
     }
     if (any) await notifyApp({ type: "done" });
   } catch (e) {
