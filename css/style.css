@@ -588,3 +588,8 @@ details > *:not(summary) { margin-top: 10px; }
 .ic-gref { margin-left: 0; font-weight: 700; padding: 8px 14px; }
 
 .ic-plive { background: #0f1a2b; color: #cfe3ff; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; border-radius: 12px; max-height: 190px; overflow: auto; white-space: pre-wrap; margin: 0 0 10px; }
+
+/* 시재 정산: 현재 시각 (정산 화면을 캡처해 출퇴근 확인용으로 사용) */
+.cs-clock { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; text-align: right; }
+.cs-clock b { font-size: 44px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text, #111); }
+@media (max-width: 760px) { .cs-clock { align-items: flex-start; text-align: left; } .cs-clock b { font-size: 36px; } }

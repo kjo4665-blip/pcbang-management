@@ -70,6 +70,14 @@
       $("#cs-actor").innerHTML = '<option value="">직원을 선택하세요</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
     } catch (e) {}
   }
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  function tickClock() {
+    const t = $("#cs-clock-t"); if (!t) return;
+    const d = new Date(), h = d.getHours(), p2 = (n) => String(n).padStart(2, "0");
+    t.textContent = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    $("#cs-clock-d").textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${DOW[d.getDay()]})`;
+  }
+  setInterval(tickClock, 1000);
   async function loadLast() {
     try {
       const rows = (await Store.list("cash_settlements", { order: "created_at", ascending: false, limit: 10 })).filter((r) => !r.voided);
@@ -78,6 +86,8 @@
         ? `<div><span class="muted">현재 시재</span><b class="big">${won(r.counter_total)}</b><span class="muted">${esc(r.date)} · ${esc(SHIFT_NAME[r.shift] || r.shift)} · ${esc(r.actor)} · ${new Date(r.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })} 저장</span></div>
            <div class="last-diff"><span class="muted">해당 정산 오차</span><b class="${Number(r.difference) < 0 ? "neg" : ""}">${won(r.difference)}</b></div>`
         : '<div class="muted">저장된 정산이 아직 없습니다.</div>';
+      $("#cs-last").insertAdjacentHTML("beforeend", '<div class="cs-clock"><span class="muted">현재 시각 (출퇴근 확인용)</span><b id="cs-clock-t"></b><span id="cs-clock-d" class="muted"></span></div>');
+      tickClock();
     } catch (e) {}
   }
 
