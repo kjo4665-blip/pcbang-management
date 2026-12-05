@@ -577,3 +577,4 @@ details > *:not(summary) { margin-top: 10px; }
 .ic-auto .btn:disabled { background: #c5ccd6; box-shadow: none; }
 .ic-prod b { font-size: 17px; }
 .ic-head, .ic-row { grid-template-columns: minmax(220px, 2.2fr) 1.2fr 1fr 1.4fr 1fr 1.2fr 1.3fr 140px; }
+@media (max-width: 1000px) { .ic-head { display: none; } .ic-row { grid-template-columns: 1fr 1fr; } .ic-ghead h3 { font-size: 20px; } .ic-gauto { margin-left: 0; width: 100%; } .ic-auto { grid-column: 1 / -1; } }
