@@ -323,7 +323,7 @@ function pgGeneric(kind) {
     }
     if (l.length >= 4 && l.length <= 160 && !SKIP.test(l) && !PRICE.test(l) && !ST.test(l)) name = l;
   }
-  return { items, sample: document.body.innerText.slice(0, 1200) };
+  return { items, sample: document.body.innerText.slice(0, 3000) };
 }
 function pgBigList() {
   const out = [];
@@ -455,11 +455,11 @@ async function pollOrders() {
           const r = await scanPage(ORDER_URL[j.vendor], pgGeneric, [j.vendor], L, 5);
           // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
           const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
-          items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && (j.vendor === "naver" || !BAD_ST.test(it.status || "")) && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
           L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
-        res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length ? "" : sample.slice(0, 800) } };
+        res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length && j.vendor !== "naver" ? "" : sample.slice(0, 3000) } };
       } catch (e) { res = { status: "failed", note: e.login ? "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도" : String(e.message || e).slice(0, 100) }; }
       if (res.status === "done" && res.result) { try { await processOrders(j.vendor, res.result.items || [], L); } catch (e) { L("알림 처리 실패: " + String(e.message || e).slice(0, 60)); } }
       await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
