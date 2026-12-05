@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=42" />
+  <link rel="stylesheet" href="css/style.css?v=43" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -54,6 +54,7 @@
       <label class="fld"><span>목표 수량</span><input id="pe-target" type="number" min="0" /></label>
     </div>
     <label class="fld"><span>상품 링크 (상품을 바꿀 때 여기만 바꾸세요)</span><input id="pe-link" placeholder="https://..." /></label>
+    <label class="fld"><span>네이버 옵션 선택 (옵션이 필수인 상품만)</span><input id="pe-option" placeholder="예: 62호  /  단계가 2개면 62호 / 백색  (몬스터 음료는 비워도 자동으로 단품)" /></label>
     <label class="fld"><span>사진 주소</span><input id="pe-photo" placeholder="https://... (비워도 됩니다)" /></label>
     <div class="row"><button id="pe-fetch" class="btn small" type="button">링크에서 이미지 가져오기</button></div>
     <div id="pe-preview" class="pe-preview"></div>
@@ -496,26 +497,26 @@
     </main>
   </div>
 
-  <script src="js/config.js?v=42"></script>
-  <script src="js/store.js?v=42"></script>
-  <script src="js/app.js?v=42"></script>
-  <script src="js/attendance.js?v=42"></script>
-  <script src="js/catalog.js?v=42"></script>
-  <script src="js/stock.js?v=42"></script>
-  <script src="js/repair.js?v=42"></script>
-  <script src="js/checklist_data.js?v=42"></script>
-  <script src="js/checklist.js?v=42"></script>
-  <script src="js/cost.js?v=42"></script>
-  <script src="js/ingcost.js?v=42"></script>
-  <script src="js/import.js?v=42"></script>
-  <script src="js/extra.js?v=42"></script>
-  <script src="js/alerts.js?v=42"></script>
-  <script src="js/order.js?v=42"></script>
-  <script src="js/cart.js?v=42"></script>
-  <script src="js/sales.js?v=42"></script>
-  <script src="js/monthly.js?v=42"></script>
-  <script src="js/settle.js?v=42"></script>
-  <script src="js/home.js?v=42"></script>
+  <script src="js/config.js?v=43"></script>
+  <script src="js/store.js?v=43"></script>
+  <script src="js/app.js?v=43"></script>
+  <script src="js/attendance.js?v=43"></script>
+  <script src="js/catalog.js?v=43"></script>
+  <script src="js/stock.js?v=43"></script>
+  <script src="js/repair.js?v=43"></script>
+  <script src="js/checklist_data.js?v=43"></script>
+  <script src="js/checklist.js?v=43"></script>
+  <script src="js/cost.js?v=43"></script>
+  <script src="js/ingcost.js?v=43"></script>
+  <script src="js/import.js?v=43"></script>
+  <script src="js/extra.js?v=43"></script>
+  <script src="js/alerts.js?v=43"></script>
+  <script src="js/order.js?v=43"></script>
+  <script src="js/cart.js?v=43"></script>
+  <script src="js/sales.js?v=43"></script>
+  <script src="js/monthly.js?v=43"></script>
+  <script src="js/settle.js?v=43"></script>
+  <script src="js/home.js?v=43"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>
 </html>

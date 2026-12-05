@@ -72,7 +72,7 @@
       const ok = c.filter((p) => p.link);
       if (!ok.length) { $("#cart-text").textContent = `${vendor}에서 링크가 등록된 부족 상품이 없습니다.` + (noLink.length ? `\n링크가 없어 제외: ${noLink.join(", ")}` : ""); $("#cart-stop").hidden = true; return; }
       batch = crypto.randomUUID();
-      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending" })));
+      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
       if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
     }
     await refresh();

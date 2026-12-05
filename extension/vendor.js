@@ -26,9 +26,35 @@
   }
   const SOLD = /(일시\s*품절|품절|판매\s*(종료|중지|중단)|재고\s*없음|SOLD\s*OUT)/i;
 
+
+  // 네이버: 옵션이 필수인 상품은 옵션을 골라야 장바구니가 활성화됩니다. hint가 "62호 / 백색"처럼 오면 단계별로 해당 글자가 들어간 항목을 고르고, 없으면 실패로 알려 줍니다.
+  async function pickNaverOptions(hint) {
+    const need = () => /옵션\s*선택\s*\(?필수/.test(bodyText());
+    if (!need()) return null;
+    const parts = String(hint || "").split(/[\/|>]/).map((x) => x.trim()).filter(Boolean);
+    const NOT = /(선물|구매하기|장바구니|찜|톡톡|문의|공유|리뷰)/;
+    const selectedBox = () => /총\s*\d+\s*개/.test(bodyText()) && /총\s*(상품|금액)/.test(bodyText());
+    for (let level = 0; level < 4 && !selectedBox(); level++) {
+      const trg = [...document.querySelectorAll("a[role=button],button,[aria-haspopup]")].filter((e) => vis(e) && !NOT.test(txt(e)) && e.getAttribute("aria-disabled") !== "true" && !e.disabled && e.closest("div,fieldset,section") && /(상품명|선택|수량)/.test(txt(e)) && txt(e).length < 40);
+      const t = trg[0]; if (!t) break;
+      t.click(); await sleep(500);
+      const items = [...document.querySelectorAll("[role=option],ul[role=listbox] li,ul li a,ul li")].filter((e) => vis(e) && txt(e) && txt(e).length < 120 && !NOT.test(txt(e)));
+      const ok = items.filter((e) => !/(품절|판매\s*중지)/.test(txt(e)));
+      if (!items.length) return { status: "failed", note: "옵션 목록을 열지 못함" };
+      const want = parts[level] || (parts.length === 0 ? null : parts[parts.length - 1]);
+      let pick = want ? ok.find((e) => txt(e).replace(/\s/g, "").includes(want.replace(/\s/g, ""))) : null;
+      if (!pick && !want) return { status: "failed", note: "옵션 선택 필요 — 상품 수정에서 '네이버 옵션'을 입력하세요" };
+      if (!pick) return { status: ok.length ? "failed" : "soldout", note: ok.length ? `옵션 '${want}' 없음` : "품절(옵션 모두 품절)" };
+      (pick.querySelector("a,button") || pick).click(); await sleep(600);
+    }
+    if (!selectedBox()) return { status: "failed", note: "옵션 선택 확인 못함" };
+    return null;
+  }
+
   let pendingBtn = null;
-  async function add(qty) {
+  async function add(qty, option) {
     if (/login|nidlogin|nid\.naver\.com/i.test(location.href) && !/\/vp\/products/.test(location.href)) return { status: "failed", note: "로그인 필요" };
+    if (H.includes("naver.com")) { await sleep(800); const r = await pickNaverOptions(option); if (r) return r; }
     const btn = await waitFor(findCartBtn, 10000);
     if (!btn) {
       if (SOLD.test(bodyText())) return { status: "soldout", note: "품절" };
@@ -50,7 +76,7 @@
 
   chrome.runtime.onMessage.addListener((m, _s, send) => {
     if (!m || m.type !== "add") return;
-    add(Number(m.qty) || 1).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
+    add(Number(m.qty) || 1, m.option).then((r) => { send(r); if (r && r.status === "nav-click" && pendingBtn) setTimeout(() => pendingBtn.click(), 120); }).catch((e) => send({ status: "failed", note: String(e.message || e).slice(0, 80) }));
     return true;
   });
 })();

@@ -351,7 +351,7 @@
     editing = p;
     const set = (id, v) => ($(id).value = v ?? "");
     set("#pe-name", p.name); set("#pe-cat", p.cat); set("#pe-vendor", p.vendor); set("#pe-unit", p.unit);
-    set("#pe-min", p.min_qty); set("#pe-target", p.target_qty); set("#pe-link", p.link); set("#pe-photo", p.photo_url);
+    set("#pe-min", p.min_qty); set("#pe-target", p.target_qty); set("#pe-link", p.link); set("#pe-photo", p.photo_url); set("#pe-option", p.option_hint);
     $("#pe-msg").textContent = "";
     ["pe-vendor", "pe-cat", "pe-unit"].forEach(refreshCombo);
     updatePhotoPreview();
@@ -383,7 +383,7 @@
       await Store.update(T, editing.id, {
         name, cat: $("#pe-cat").value.trim(), vendor: $("#pe-vendor").value.trim(), unit: $("#pe-unit").value.trim(),
         min_qty: Number($("#pe-min").value) || 0, target_qty: Number($("#pe-target").value) || 0,
-        link: $("#pe-link").value.trim(), photo_url: $("#pe-photo").value.trim(),
+        link: $("#pe-link").value.trim(), photo_url: $("#pe-photo").value.trim(), option_hint: $("#pe-option").value.trim(),
       });
       $("#pe-dialog").close();
       setMsg(`'${name}' 저장됨`);

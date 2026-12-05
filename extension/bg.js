@@ -104,7 +104,7 @@ async function doJob(j, L) {
   } });
   let res = null;
   for (let i = 0; i < 8 && !res; i++) {
-    try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty }); }
+    try { res = await chrome.tabs.sendMessage(tabId, { type: "add", qty: j.qty, option: j.option_hint || (/몬스터/.test(j.product_name || "") ? "단품" : "") }); }
     catch (e) { if (/closed|port/i.test(String(e.message))) { res = { status: "nav-click" }; break; } if (i === 3) L("지연: 페이지 스크립트 응답 대기 중"); await sleep(1000); }
   }
   if (!res) { L("실패: 페이지가 응답하지 않음 (로그인/차단 페이지일 수 있음)"); return { status: "failed", note: "페이지가 응답하지 않음" }; }
