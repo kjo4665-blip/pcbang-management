@@ -94,7 +94,18 @@
     else return ($("#ic-msg").textContent = "재고 품목을 고르거나 상품명을 입력해 주세요.");
     $("#ic-name").value = ""; $("#ic-link").value = ""; $("#ic-msg").textContent = "";
   });
-  $("#ic-import").addEventListener("click", async () => {
+  async function importMissing(auto) {
+    await load();
+    const have = new Set(rows.map((r) => r.product_id).filter(Boolean));
+    const add = prods.filter((p) => !have.has(p.id)).map((p) => ({ product_id: p.id, name: p.name, category: p.cat || "", vendor: p.vendor || "", link: p.link || "", unit: p.unit || "개" }));
+    if (!add.length) { if (!auto) $("#ic-msg").textContent = "재고 품목이 모두 이미 들어 있습니다. (새 품목 없음)"; return 0; }
+    if (!auto && !confirm(`재고 품목 ${add.length}개를 원가 계산기에 추가할까요?`)) return 0;
+    for (let i = 0; i < add.length; i += 100) { const { error } = await Store.client().from(T).insert(add.slice(i, i + 100)); if (error) throw error; }
+    await load(); render(); $("#ic-msg").textContent = `재고 품목 ${add.length}개를 가져왔습니다. 이제 구매가·개수·내용량만 입력하면 원가가 자동 계산됩니다.`;
+    return add.length;
+  }
+  $("#ic-import").addEventListener("click", async () => { try { await importMissing(false); } catch (e) { $("#ic-msg").textContent = "가져오기 실패: " + e.message; } });
+  $("#ic-import-old").addEventListener("click", async () => {
     const have = new Set(rows.map((r) => r.product_id).filter(Boolean));
     const add = prods.filter((p) => !have.has(p.id)).map((p) => ({ product_id: p.id, name: p.name, category: p.cat || "", vendor: p.vendor || "", link: p.link || "", unit: p.unit || "개" }));
     if (!add.length) return ($("#ic-msg").textContent = "가져올 새 품목이 없습니다.");
@@ -103,7 +114,8 @@
     catch (e) { $("#ic-msg").textContent = "가져오기 실패: " + e.message; }
   });
   $("#ic-search").addEventListener("input", render);
+  document.querySelector('.tab[data-tab="ingcost"]').addEventListener("click", () => window.IngCostModule.render());
   $("#ic-filter").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; $$("#ic-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.f === f)); render(); });
 
-  window.IngCostModule = { render: async () => { try { await load(); render(); } catch (e) { $("#ic-msg").textContent = "불러오기 실패: " + e.message; } } };
+  window.IngCostModule = { render: async () => { try { await load(); if (!rows.length && prods.length) await importMissing(true); else render(); } catch (e) { $("#ic-msg").textContent = "불러오기 실패: " + e.message; } } };
 })();
