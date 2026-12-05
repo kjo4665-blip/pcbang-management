@@ -695,3 +695,25 @@ details > *:not(summary) { margin-top: 10px; }
 #pend-list .vgroup .pgrid[hidden] { display: none; }
 .wt td.seg { line-height: 1.25; white-space: nowrap; }
 .wt td.seg small { color: #6b7280; font-size: 10px; }
+/* 컴퓨터 유지보수: PC 카드 */
+.rp-sum { margin: 4px 0 10px; font-size: 15px; } .rp-sum .bad { color: #d4380d; }
+.rp-only { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.rp-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.rp-card { background: #eef2fb; border: 1px solid #d3dcf0; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.rp-card.bad { border: 2px solid #e5484d; background: #fff5f5; }
+.rp-h { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.rp-t { font-weight: 800; font-size: 14px; } .rp-n { font-size: 11px; color: #6b7280; }
+.rp-ok { font-size: 12px; color: #6b7280; flex: 1; }
+.rp-issue { flex: 1; border-top: 1px solid #f0c4c4; padding-top: 4px; }
+.rp-d { color: #b42318; font-weight: 700; font-size: 13px; word-break: break-all; }
+.rp-m { font-size: 10px; color: #6b7280; margin-top: 2px; }
+.rp-ck { display: flex; gap: 4px; align-items: center; font-size: 12px; margin-top: 4px; cursor: pointer; }
+.rp-add { width: 100%; margin-top: auto; border: 1px solid #e0a52e; background: #fffaf0; font-size: 12px; }
+.rp-hi { padding: 10px 0; border-bottom: 1px solid #e5e7eb; display: grid; gap: 2px; }
+.rp-hi .ok { color: #0f9d58; font-weight: 700; } .rp-hh { font-size: 14px; }
+.rep-dlg { border: 0; border-radius: 14px; padding: 18px; width: min(92vw, 380px); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.rep-dlg::backdrop { background: rgba(0,0,0,.4); }
+.rep-dlg label { display: grid; gap: 4px; margin: 10px 0; font-size: 13px; font-weight: 600; }
+.rep-dlg .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 1100px) { .rp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .rp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

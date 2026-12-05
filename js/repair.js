@@ -1,71 +1,122 @@
-// 컴퓨터 유지보수: 고장 등록 → 고침(이력 저장 후 목록에서 제거) → 이력 검색
+// 컴퓨터 유지보수: PC 카드(87대) → 고장 내용 입력 → 해결 완료(조치자·조치 내용) → 해결 이력 검색
 (function () {
-  const { $, esc, fmt } = window.UI;
-  const T = "repairs";
-  const H = "repair_history";
-  let open = [];
-  let history = [];
+  const { $, esc } = window.UI;
+  const T = "repairs", H = "repair_history";
+  const TOTAL = 87;                 // 매장 PC 수
+  let open = [], history = [], emps = [];
+  let onlyBad = false, histPc = "", histRange = "all";
 
-  function setMsg(t) { $("#repair-msg").textContent = t; }
+  const setMsg = (t) => { $("#repair-msg").textContent = t; };
+  const kst = (d) => new Date(d).toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const who = () => { const s = $("#worker-select"); return s && s.value ? s.value : ""; };
+
+  async function load() {
+    [open, history] = await Promise.all([
+      Store.list(T, { order: "created_at", ascending: true }),
+      Store.list(H, { order: "fixed_at", ascending: false, limit: 1000 }),
+    ]);
+    try { emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active).map((e) => e.name); } catch (e) { emps = []; }
+  }
 
   async function render() {
-    try {
-      [open, history] = await Promise.all([
-        Store.list(T, { order: "pc", ascending: true }),
-        Store.list(H, { order: "fixed_at", ascending: false, limit: 300 }),
-      ]);
-    } catch (e) { return setMsg("불러오기 실패: " + e.message); }
-
-    $("#rep-count").textContent = `고장 ${open.length}대`;
-    $("#repair-list").innerHTML = open.length
-      ? open.map((r) => {
-          const pcCount = history.filter((h) => h.pc === r.pc).length;
-          return `<li class="prod">
-            <span><span class="badge low">${r.pc}번</span> <b>${esc(r.description)}</b>
-              <span class="muted">· ${fmt(r.created_at)}${pcCount ? ` · 과거 수리 ${pcCount}회` : ""}</span></span>
-            <button class="btn primary small" data-fix="${r.id}">🔧 고침</button>
-          </li>`;
-        }).join("")
-      : '<li class="muted">고장 중인 PC가 없습니다.</li>';
+    try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
+    const byPc = {};
+    open.forEach((r) => (byPc[r.pc] ||= []).push(r));
+    const total = Math.max(TOTAL, ...open.map((r) => r.pc), ...history.map((h) => h.pc));
+    const badPcs = Object.keys(byPc).length;
+    $("#rep-sum").innerHTML = `총 ${total}대 · 문제 있는 PC <b class="bad">${badPcs}대</b> · 미해결 <b class="bad">${open.length}건</b>`;
+    const cards = [];
+    for (let n = 1; n <= total; n++) {
+      const its = byPc[n] || [];
+      if (onlyBad && !its.length) continue;
+      const done = history.filter((h) => h.pc === n).length;
+      cards.push(`<div class="rp-card${its.length ? " bad" : ""}">
+        <div class="rp-h"><span class="rp-t">🖥️ ${n}번 PC</span>${done ? `<span class="rp-n" title="과거 수리 횟수">수리 ${done}회</span>` : ""}</div>
+        ${its.length ? its.map((r) => `<div class="rp-issue"><div class="rp-d">${esc(r.description)}</div>
+            <div class="rp-m">접수 ${esc(kst(r.created_at))}${r.reporter ? " · 작성자 " + esc(r.reporter) : ""}</div>
+            <label class="rp-ck"><input type="checkbox" data-fix="${r.id}" /> 해결 완료</label></div>`).join("") : '<div class="rp-ok">등록된 문제 없음</div>'}
+        <button class="btn small rp-add" data-add="${n}">＋ 고장 내용 입력</button>
+      </div>`);
+    }
+    $("#repair-grid").innerHTML = cards.length ? cards.join("") : '<p class="muted">고장 난 PC가 없습니다. 👍</p>';
     renderHistory();
   }
 
   function renderHistory() {
-    const q = $("#rep-hist-search").value.trim();
-    const rows = history.filter((h) => !q || String(h.pc) === q);
+    const sel = $("#rep-hist-pc");
+    const pcs = [...new Set(history.map((h) => h.pc))].sort((a, b) => a - b);
+    sel.innerHTML = `<option value="">전체 PC</option>` + pcs.map((p) => `<option value="${p}"${String(p) === histPc ? " selected" : ""}>${p}번 PC</option>`).join("");
+    const now = Date.now(), lim = histRange === "1m" ? 31 : histRange === "3m" ? 92 : 0;
+    const rows = history.filter((h) => (!histPc || String(h.pc) === histPc) && (!lim || now - new Date(h.fixed_at).getTime() <= lim * 864e5));
+    // 같은 PC가 자주 고장 나는지 보여주기
+    const cnt = {}; rows.forEach((h) => (cnt[h.pc] = (cnt[h.pc] || 0) + 1));
+    const top = Object.entries(cnt).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    $("#rep-top").innerHTML = top.length ? "자주 고장 나는 PC: " + top.map(([p, c]) => `<b>${p}번</b> ${c}회`).join(" · ") : "";
     $("#repair-history").innerHTML = rows.length
-      ? rows.slice(0, 100).map((h) => `<li><b>${h.pc}번</b> · ${esc(h.description)} <span class="muted">· 고침 ${fmt(h.fixed_at)}</span></li>`).join("")
-      : '<li class="muted">수리 이력이 없습니다.</li>';
+      ? rows.slice(0, 200).map((h) => `<li class="rp-hi"><div class="rp-hh"><b>${h.pc}번 PC</b> · <span class="ok">해결 완료</span></div>
+          <div><span class="muted">고장 내용</span> ${esc(h.description)}</div>
+          ${h.fixer ? `<div><span class="muted">조치자</span> ${esc(h.fixer)}</div>` : ""}
+          ${h.fix_note ? `<div><span class="muted">조치 내용</span> ${esc(h.fix_note)}</div>` : ""}
+          <div class="rp-m">${h.reported_at ? "접수 " + esc(kst(h.reported_at)) : ""}${h.reporter ? " · 작성자 " + esc(h.reporter) : ""} · 해결 ${esc(kst(h.fixed_at))}</div></li>`).join("")
+      : '<li class="muted">해결 이력이 없습니다.</li>';
   }
 
-  $("#btn-rep-add").addEventListener("click", async () => {
-    const pc = Number($("#rep-pc").value);
-    const description = $("#rep-desc").value.trim();
-    if (!pc) return setMsg("PC 번호를 입력해 주세요.");
-    if (!description) return setMsg("증상을 입력해 주세요.");
-    try {
-      await Store.insert(T, { pc, description });
-      $("#rep-pc").value = ""; $("#rep-desc").value = "";
-      setMsg(`${pc}번 PC 고장 등록`);
-      render();
-    } catch (e) { setMsg("등록 실패: " + e.message); }
-  });
+  // ---- 입력 창 (고장 내용 / 해결 완료) ----
+  function dlg() {
+    let d = $("#rep-dlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "rep-dlg"; d.className = "rep-dlg"; document.body.appendChild(d); }
+    return d;
+  }
+  const nameOpts = (cur) => `<option value="">(선택 안 함)</option>` + emps.map((n) => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
 
-  // 고침: 이력에 먼저 남기고 나서 목록에서 지운다
-  $("#repair-list").addEventListener("click", async (e) => {
-    const id = e.target.dataset.fix;
-    if (!id) return;
-    const r = open.find((x) => x.id === id);
-    if (!r || !confirm(`${r.pc}번 PC를 수리 완료로 처리할까요?`)) return;
-    try {
-      await Store.insert(H, { pc: r.pc, description: r.description, reported_at: r.created_at });
-      await Store.remove(T, id);
-      setMsg(`${r.pc}번 PC 수리 완료 (이력에 저장됨)`);
-    } catch (err) { return setMsg("처리 실패: " + err.message); }
-    render();
-  });
+  function askAdd(pc) {
+    const d = dlg();
+    d.innerHTML = `<form method="dialog"><h3>${pc}번 PC 고장 내용 입력</h3>
+      <label>고장 내용<input id="rd-desc" placeholder="예: 키보드 방향키 고장" autocomplete="off" /></label>
+      <label>작성자<select id="rd-who">${nameOpts(who())}</select></label>
+      <div class="row"><button type="button" class="btn" id="rd-cancel">취소</button><button type="button" class="btn primary" id="rd-ok">등록</button></div></form>`;
+    d.showModal(); $("#rd-desc").focus();
+    $("#rd-cancel").onclick = () => d.close();
+    const go = async () => {
+      const description = $("#rd-desc").value.trim();
+      if (!description) return $("#rd-desc").focus();
+      const reporter = $("#rd-who").value;
+      try { await Store.insert(T, { pc, description, reporter }); d.close(); setMsg(`${pc}번 PC 고장 등록`); render(); }
+      catch (e) { setMsg("등록 실패: " + e.message); }
+    };
+    $("#rd-ok").onclick = go;
+    $("#rd-desc").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+  }
 
-  $("#rep-hist-search").addEventListener("input", renderHistory);
+  function askFix(r, box) {
+    const d = dlg();
+    d.innerHTML = `<form method="dialog"><h3>${r.pc}번 PC 해결 완료</h3>
+      <p class="muted">고장 내용: ${esc(r.description)}</p>
+      <label>조치자<select id="rd-who">${nameOpts(who())}</select></label>
+      <label>조치 내용<input id="rd-note" placeholder="예: 키보드 교체" autocomplete="off" /></label>
+      <div class="row"><button type="button" class="btn" id="rd-cancel">취소</button><button type="button" class="btn primary" id="rd-ok">해결 완료</button></div></form>`;
+    d.showModal(); $("#rd-note").focus();
+    const cancel = () => { box.checked = false; d.close(); };
+    $("#rd-cancel").onclick = cancel; d.oncancel = () => { box.checked = false; };
+    $("#rd-ok").onclick = async () => {
+      try {
+        await Store.insert(H, { pc: r.pc, description: r.description, reported_at: r.created_at, reporter: r.reporter || "", fixer: $("#rd-who").value, fix_note: $("#rd-note").value.trim() });
+        await Store.remove(T, r.id);
+        d.close(); setMsg(`${r.pc}번 PC 해결 완료 (이력에 저장됨)`); render();
+      } catch (e) { setMsg("처리 실패: " + e.message); }
+    };
+  }
+
+  $("#repair-grid").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-add]"); if (a) return askAdd(Number(a.dataset.add));
+  });
+  $("#repair-grid").addEventListener("change", (e) => {
+    const id = e.target.dataset && e.target.dataset.fix; if (!id || !e.target.checked) return;
+    const r = open.find((x) => x.id === id); if (r) askFix(r, e.target);
+  });
+  $("#rep-only").addEventListener("change", (e) => { onlyBad = e.target.checked; render(); });
+  $("#rep-hist-pc").addEventListener("change", (e) => { histPc = e.target.value; renderHistory(); });
+  $("#rep-hist-range").addEventListener("change", (e) => { histRange = e.target.value; renderHistory(); });
 
   window.RepairModule = { render };
 })();
