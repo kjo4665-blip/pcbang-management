@@ -98,7 +98,7 @@
   function filesHtml(e) {
     const f = e.files || {};
     return KINDS.map(([k, label]) => `<div class="stf-kind"><b>${label}</b>
-      <ul class="list">${(f[k] || []).map((x, i) => `<li><span>${esc(x.name)}</span><span class="prod-actions"><button class="btn small" data-sf-ocr="${k}:${i}">🔍 읽기</button><button class="btn small" data-sf-view="${k}:${i}">보기</button><button class="btn small" data-sf-del="${k}:${i}">삭제</button></span></li>`).join("") || '<li class="muted">업로드된 파일이 없습니다.</li>'}</ul>
+      <ul class="list">${(f[k] || []).map((x, i) => `<li><span>${esc(x.name)}</span><span class="prod-actions">${k === "contract" ? "" : `<button class="btn small" data-sf-ocr="${k}:${i}">🔍 읽기</button>`}<button class="btn small" data-sf-view="${k}:${i}">보기</button><button class="btn small" data-sf-del="${k}:${i}">삭제</button></span></li>`).join("") || '<li class="muted">업로드된 파일이 없습니다.</li>'}</ul>
       <label class="stf-up">⬆️ 사진 · PDF 올리기<input type="file" accept="image/*,application/pdf" multiple data-sf-up="${k}" /></label></div>`).join("");
   }
   const inp = (id, label, val, extra = "") => `<label class="fld"><span>${label}</span><input id="${id}" value="${esc(val)}" ${extra} /></label>`;
