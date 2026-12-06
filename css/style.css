@@ -869,3 +869,19 @@ html.chatwin #app:not([hidden]) { display: block; }
 .sfv-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; cursor: zoom-in; }
 .sfv-body img.zoom { max-width: none; max-height: none; width: 160%; cursor: zoom-out; }
 .sfv-hint { text-align: center; padding: 6px; font-size: 12px; }
+
+/* 채팅 별도 창 */
+html.chatwin .chatwin-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f4a300; color: #2b1d00; position: sticky; top: 0; z-index: 5; }
+html.chatwin .chatwin-bar .muted { flex: 1; font-size: 12px; opacity: .8; }
+html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
+#chat-close-dlg { border: 0; border-radius: 16px; padding: 22px; width: min(360px, 92vw); background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+#chat-close-dlg::backdrop { background: rgba(10,14,20,.6); }
+#chat-close-dlg input { width: 100%; margin: 8px 0; }
+#chat-close-dlg .row { justify-content: flex-end; margin: 10px 0 0; }
+.cc-msg { color: #e0302c; font-size: 13px; min-height: 18px; }
+#chat-lock-ov { position: fixed; inset: 0; z-index: 9999; background: rgba(10,14,20,.72); display: grid; place-items: center; }
+#chat-lock-ov[hidden] { display: none; }
+.clo-card { background: var(--card); color: var(--text); border-radius: 18px; padding: 28px 26px; width: min(380px, 92vw); text-align: center; }
+.clo-card .btn.primary { width: 100%; padding: 13px; font-weight: 700; margin: 8px 0 14px; }
+.clo-ic { font-size: 40px; }
+.clo-card details { text-align: left; } .clo-card .row { margin: 8px 0 0; }

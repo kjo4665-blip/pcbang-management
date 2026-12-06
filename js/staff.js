@@ -69,6 +69,7 @@
       if (error) throw error; lockRow = { salt, hash }; setOpen(true);
     } catch (e) { msg("실패: " + (e.message || e)); }
   }
+  window.AdminPw = { async check(pw) { if (!lockLoaded) await loadLock(); if (!lockRow) return "none"; return (await hashPw(pw || "", lockRow.salt)) === lockRow.hash ? "ok" : "bad"; } };
   setInterval(() => {
     const v = $("#view-staff"); if (!v) return;
     if (v.classList.contains("is-active") && !isOpen() && !$("#staff-lock").querySelector("#lk-go") && !unlockedAt) paint();

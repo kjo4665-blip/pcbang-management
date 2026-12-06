@@ -5,6 +5,7 @@
   const sb = () => Store.client();
   const isChatWin = new URLSearchParams(location.search).get("chatwin") === "1";
   if (isChatWin) document.documentElement.classList.add("chatwin");
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const DEVICE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? "📱 폰" : "💻 PC";
   const sentIds = new Set(), seen = new Set(), urlCache = new Map();
   let uid = null, started = false, lastAt = null, unread = 0, myEndpoint = "", pendingImg = null;
@@ -67,7 +68,9 @@
     const wasSeen = seen.has(m.id);
     add(m);
     if (wasSeen || m.device === DEVICE || sentIds.has(m.id)) return;
-    if (chatVisible()) { beep(); } else { unread++; badge(); }
+    if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
+    chime();
+    if (!chatVisible()) { unread++; badge(); }
   }
   function markRead() { unread = 0; badge(); }
 
@@ -160,10 +163,81 @@
     if (isChatWin) { document.body.classList.add("chatwin"); const t = $('.tab[data-tab="chat"]'); if (t) t.click(); }
   }
 
+  // ---------- 항상 별도 창 · 닫기 보호 · 알림음 ----------
+  const ALIVE = "pcbang.chatwin.alive", LOCK = "pcbang.chatLock";
+  function winAlive() { try { return Date.now() - Number(localStorage.getItem(ALIVE) || 0) < 6000; } catch (e) { return false; } }
+  let chatWinRef = null, closeOK = false, actx = null;
+  function openChatWin() {
+    if (chatWinRef && !chatWinRef.closed) { chatWinRef.focus(); return chatWinRef; }
+    const w = window.open("", "pcbchat", "popup=yes,width=430,height=740,left=40,top=40");
+    if (!w) return null;
+    let fresh = false; try { fresh = w.location.href === "about:blank"; } catch (e) {}
+    if (fresh) w.location.href = location.pathname + "?chatwin=1#chat";
+    chatWinRef = w; try { w.focus(); localStorage.setItem(LOCK, "1"); localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {}
+    return w;
+  }
+  if (!isChatWin && !isMobile) {
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest('.tab[data-tab="chat"], #chat-fab')) return;
+      const w = openChatWin(); if (w) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+  // 소리
+  const getCtx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
+  const unlock = () => { try { getCtx().resume(); } catch (e) {} };
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+  function chime() {
+    try {
+      const a = getCtx(); if (a.state !== "running") a.resume(); const t = a.currentTime;
+      [[880, 0], [1175, 0.17]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(a.destination);
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.4); o.start(t + d); o.stop(t + d + 0.45); });
+    } catch (e) {}
+    try { setTimeout(() => { const u = new SpeechSynthesisUtterance("메시지가 도착했습니다"); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 450); } catch (e) {}
+  }
+  // 별도 창 안: 상단 바 + 닫기 보호
+  function chatWinSetup() {
+    const bar = document.createElement("div"); bar.className = "chatwin-bar";
+    bar.innerHTML = '<b>💬 채팅</b><span id="chatwin-snd" class="muted"></span><button class="btn small" id="chatwin-x">🔒 닫기</button>';
+    document.body.prepend(bar);
+    const beat = () => { try { localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {} }; beat(); setInterval(beat, 2000);
+    setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
+    window.addEventListener("beforeunload", (e) => { if (closeOK) return; e.preventDefault(); e.returnValue = ""; });
+    window.addEventListener("pagehide", () => { if (closeOK) { try { localStorage.removeItem(ALIVE); localStorage.removeItem(LOCK); } catch (e) {} } });
+    const dlg = document.createElement("dialog"); dlg.id = "chat-close-dlg";
+    dlg.innerHTML = '<h3>🔒 채팅창은 끌 수 없습니다</h3><p class="muted">채팅창은 항상 켜 두는 창입니다.<br>끄려면 <b>관리자 비밀번호</b>를 입력하세요.</p><input id="chat-close-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off" /><div class="cc-msg" id="chat-close-msg"></div><div class="row"><button class="btn" id="chat-close-no">취소 (계속 켜 두기)</button><button class="btn primary" id="chat-close-ok">비밀번호 확인 · 끄기</button></div>';
+    document.body.appendChild(dlg);
+    const msg = (t) => ($("#chat-close-msg").textContent = t);
+    $("#chatwin-x").addEventListener("click", () => { $("#chat-close-pw").value = ""; msg(""); dlg.showModal(); $("#chat-close-pw").focus(); });
+    $("#chat-close-no").addEventListener("click", () => dlg.close());
+    const go = async () => {
+      const r = window.AdminPw ? await window.AdminPw.check($("#chat-close-pw").value) : "none";
+      if (r === "bad") { $("#chat-close-pw").value = ""; return msg("비밀번호가 맞지 않습니다."); }
+      if (r === "none" && !confirm("관리자 비밀번호가 아직 정해지지 않았습니다.\n(직원관리 메뉴에서 정할 수 있어요) 그래도 끌까요?")) return;
+      closeOK = true; dlg.close(); try { localStorage.removeItem(LOCK); localStorage.removeItem(ALIVE); } catch (e) {} window.close();
+      setTimeout(() => { closeOK = false; }, 1500);
+    };
+    $("#chat-close-ok").addEventListener("click", go);
+    $("#chat-close-pw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+  // 메인 화면: 채팅창이 꺼졌을 때 다시 열기 안내
+  function lockWatcher() {
+    const ov = document.createElement("div"); ov.id = "chat-lock-ov"; ov.hidden = true;
+    ov.innerHTML = '<div class="clo-card"><div class="clo-ic">💬</div><h2>채팅창이 꺼져 있습니다</h2><p>채팅창은 항상 켜 두어야 합니다.<br>아래 버튼으로 다시 열어 주세요.</p><button class="btn primary" id="clo-open">💬 채팅창 다시 열기</button><details><summary class="muted">채팅을 끄려면 (관리자)</summary><div class="row"><input id="clo-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off" /><button class="btn" id="clo-off">확인</button></div><div class="cc-msg" id="clo-msg"></div></details></div>';
+    document.body.appendChild(ov);
+    $("#clo-open").addEventListener("click", () => { if (!openChatWin()) $("#clo-msg").textContent = "팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용해 주세요."; });
+    $("#clo-off").addEventListener("click", async () => {
+      const r = window.AdminPw ? await window.AdminPw.check($("#clo-pw").value) : "none";
+      if (r === "bad") { $("#clo-pw").value = ""; return ($("#clo-msg").textContent = "비밀번호가 맞지 않습니다."); }
+      try { localStorage.removeItem(LOCK); } catch (e) {} ov.hidden = true;
+    });
+    setInterval(() => { let lk = false; try { lk = localStorage.getItem(LOCK) === "1"; } catch (e) {} ov.hidden = !(lk && started && !winAlive()); }, 2000);
+  }
+
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
     uid = s.user.id; started = true; wire(); await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
+    if (isChatWin) chatWinSetup(); else if (!isMobile) lockWatcher();
   }
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); start(); };
