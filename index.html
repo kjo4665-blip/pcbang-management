@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=94" />
+  <link rel="stylesheet" href="css/style.css?v=95" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -114,21 +114,27 @@
     </header>
 
     <nav class="tabs" id="tabs">
-      <button data-tab="home" class="tab is-active">🏠 홈</button>
-      <button data-tab="settle" class="tab">💰 시재 정산</button>
-      <button data-tab="attendance" class="tab">⏱️ 출퇴근</button>
-      <button data-tab="staff" class="tab">👥 직원</button>
-      <button data-tab="stock" class="tab">📦 재고</button>
-      <button data-tab="order" class="tab">🛒 발주</button>
-      <button data-tab="repair" class="tab">🖥️ 컴퓨터 유지보수</button>
-      <button data-tab="monthly" class="tab">📅 월 정산</button>
-      <button data-tab="handover" class="tab">📝 인수인계</button>
-      <button data-tab="notice" class="tab">📢 공지</button>
-      <button data-tab="checklist" class="tab">✅ 체크리스트</button>
-      <button data-tab="recipe" class="tab">🍳 레시피</button>
-      <button data-tab="cost" class="tab">🧮 원가율</button>
-      <button data-tab="ingcost" class="tab">🥣 재료 원가</button>
-      <button data-tab="chat" class="tab">💬 채팅 <span class="tb" hidden></span></button>
+      <button class="tab-fold" id="tab-fold" title="메뉴 접기/펴기" style="--o:0">◀</button>
+      <span class="tab-grp" style="--o:10">홈 · 소통</span>
+      <span class="tab-grp" style="--o:20">매장 운영</span>
+      <span class="tab-grp" style="--o:30">재고 · 구매</span>
+      <span class="tab-grp" style="--o:40">정산</span>
+      <span class="tab-grp" style="--o:50">원가 · 레시피</span>
+      <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
+      <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">시재 정산</span></button>
+      <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
+      <button data-tab="staff" class="tab" style="--o:22"><span class="ti">👥</span><span class="tl">직원</span></button>
+      <button data-tab="stock" class="tab" style="--o:31"><span class="ti">📦</span><span class="tl">재고</span></button>
+      <button data-tab="order" class="tab" style="--o:32"><span class="ti">🛒</span><span class="tl">발주</span></button>
+      <button data-tab="repair" class="tab" style="--o:24"><span class="ti">🖥️</span><span class="tl">컴퓨터 유지보수</span></button>
+      <button data-tab="monthly" class="tab" style="--o:42"><span class="ti">📅</span><span class="tl">월 정산</span></button>
+      <button data-tab="handover" class="tab" style="--o:14"><span class="ti">📝</span><span class="tl">인수인계</span></button>
+      <button data-tab="notice" class="tab" style="--o:13"><span class="ti">📢</span><span class="tl">공지</span></button>
+      <button data-tab="checklist" class="tab" style="--o:23"><span class="ti">✅</span><span class="tl">체크리스트</span></button>
+      <button data-tab="recipe" class="tab" style="--o:51"><span class="ti">🍳</span><span class="tl">레시피</span></button>
+      <button data-tab="cost" class="tab" style="--o:52"><span class="ti">🧮</span><span class="tl">원가율</span></button>
+      <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
+      <button data-tab="chat" class="tab" style="--o:12"><span class="ti">💬</span><span class="tl">채팅</span> <span class="tb" hidden></span></button>
     </nav>
 
     <main>
@@ -518,7 +524,7 @@
 
   <script src="js/config.js?v=63"></script>
   <script src="js/store.js?v=63"></script>
-  <script src="js/app.js?v=63"></script>
+  <script src="js/app.js?v=64"></script>
   <script src="js/attendance.js?v=88"></script>
   <script src="js/catalog.js?v=63"></script>
   <script src="js/stock.js?v=93"></script>

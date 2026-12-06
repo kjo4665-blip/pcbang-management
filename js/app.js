@@ -65,6 +65,11 @@
   history.replaceState({ tab: "home" }, "", location.hash || "#home");
   showTab(location.hash.slice(1) || "home");
 
+  // ---- PC 왼쪽 세로 메뉴 접기/펴기 (기기별 저장) ----
+  try { if (localStorage.getItem("pcbang.navfold") === "1") document.body.classList.add("navfold"); } catch (e) {}
+  const foldBtn = document.getElementById("tab-fold");
+  if (foldBtn) foldBtn.addEventListener("click", () => { const on = document.body.classList.toggle("navfold"); try { localStorage.setItem("pcbang.navfold", on ? "1" : "0"); } catch (e) {} });
+
   // ---- 로그인 ----
   const authMsg = (t) => { $("#auth-msg").textContent = t; };
   async function enter() {
