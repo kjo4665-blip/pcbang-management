@@ -49,7 +49,7 @@
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
       ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
-      <div class="sc-act"><button class="btn small primary" data-qset="${p.id}">수량 입력</button><button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>`}
+      <div class="sc-act">${auditMode ? `<button class="btn small primary" data-asave="${p.id}">저장</button>` : `<button class="btn small primary" data-qset="${p.id}">수량 입력</button>`}<button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>`}
       ${openOrd === p.id && !ro ? ordPanel(p) : ""}
     </div>`;
   }
@@ -443,6 +443,22 @@
     const id = b.dataset.ainc || b.dataset.adec, i = document.querySelector(`[data-count="${id}"]`); if (!i) return;
     i.value = Math.max(0, (Number(i.value) || 0) + (b.dataset.ainc ? 1 : -1));
     i.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  // 재고조사 카드의 '저장': 입력 칸에 있는 수량을 바로 재고에 반영 (다른 카드에 입력 중인 값은 그대로 둡니다)
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-asave]"); if (!b) return;
+    const p = findP(b.dataset.asave), i = document.querySelector(`[data-count="${b.dataset.asave}"]`); if (!p || !i) return;
+    b.disabled = true; b.textContent = "저장 중…";
+    try {
+      await changeQty(p, Math.max(0, Number(i.value) || 0), "재고조사");
+      await Store.update(T, p.id, { audited_at: new Date().toISOString() });
+      i.value = p.qty; b.textContent = "저장됨 ✓"; setTimeout(() => { b.textContent = "저장"; }, 1500);
+    } catch (err) { b.textContent = "저장"; setMsg("저장 실패: " + err.message); }
+    b.disabled = false;
+  });
+  // 재고조사 숫자 칸: 누르면 기존 숫자가 선택돼서 바로 덮어쓸 수 있게
+  document.addEventListener("focusin", (e) => {
+    const i = e.target; if (i.matches && i.matches(".sc-input, #mc-ov .mc-q input")) setTimeout(() => { try { i.select(); } catch (x) {} }, 0);
   });
   window.StockModule = { render, setSub };
   // 음성 안내 (설정에서 음성을 껐으면 말하지 않음)
