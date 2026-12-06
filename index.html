@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=103" />
+  <link rel="stylesheet" href="css/style.css?v=104" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -96,7 +96,7 @@
       <div class="brand">
         <img id="brand-logo" alt="로고" />
         <div>
-          <div class="brand-name" id="store-name"></div>
+          <div class="brand-name"><span id="store-name"></span><button id="store-edit" class="se-btn" title="매장 이름 바꾸기" aria-label="매장 이름 바꾸기">✎</button></div>
           <div class="brand-sub">재고 · 출퇴근 · 유지보수 · 정산</div>
         </div>
         <button id="btn-refresh" class="btn refresh" title="새로고침 (Ctrl+F5)">🔄 새로고침</button>
@@ -551,14 +551,15 @@
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=4"></script>
   <script src="js/staff.js?v=10"></script>
+  <script src="js/brand.js?v=1"></script>
   <script src="js/extra.js?v=66"></script>
-  <script src="js/alerts.js?v=64"></script>
+  <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=63"></script>
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=88"></script>
-  <script src="js/home.js?v=65"></script>
+  <script src="js/home.js?v=66"></script>
   <script src="js/updatecheck.js?v=82"></script>
   <script src="js/ordercheck.js?v=94"></script>
   <script src="js/extsync.js?v=92"></script>

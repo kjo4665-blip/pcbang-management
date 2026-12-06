@@ -56,7 +56,7 @@
     if (!(say && speak(say))) beep();
     else if (navigator.vibrate && cfg.sound) navigator.vibrate([200, 100, 200]);
     if (cfg.browser && "Notification" in window && Notification.permission === "granted") {
-      try { new Notification(title, { body }); } catch (e) {}
+      try { new Notification((window.StoreName ? window.StoreName + " · " : "") + title, { body }); } catch (e) {}
     }
   }
 

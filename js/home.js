@@ -9,7 +9,7 @@
   async function renderHome() {
     const now = new Date(), h = now.getHours();
     $("#hm-hi").textContent = (h < 6 ? "늦은 시간까지 수고 많으세요 🌙" : h < 12 ? "좋은 아침입니다 ☀️" : h < 18 ? "오늘도 수고 많으세요 🍿" : "저녁 영업 화이팅 🌆");
-    $("#hm-date").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }) + " · 팝콘 PC CAFE 까치산점";
+    $("#hm-date").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }) + " · " + (window.StoreName || "팝콘 PC CAFE 까치산점");
     try {
       const [prods, reps, att, hand, notice, orders, moves] = await Promise.all([
         Store.list("products", { order: "name", ascending: true }),
