@@ -9,8 +9,10 @@
     if (error && !data) throw error;
     return data || {};
   };
-  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || "null"); return o && o.until > Date.now() ? o : null; } catch (e) { return null; } };
-  const write = (o) => { try { o ? localStorage.setItem(KEY, JSON.stringify(o)) : localStorage.removeItem(KEY); } catch (e) {} };
+  // 로그인은 이 탭/앱을 쓰는 동안만 유지 (sessionStorage). 앱을 새로 열면 매번 이름을 다시 고릅니다.
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  const read = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || "null"); return o && o.until > Date.now() ? o : null; } catch (e) { return null; } };
+  const write = (o) => { try { o ? sessionStorage.setItem(KEY, JSON.stringify(o)) : sessionStorage.removeItem(KEY); } catch (e) {} };
   const set = (o) => { window.Staff = o ? { id: o.id, name: o.name } : null; };
   set(read());
 
@@ -136,6 +138,13 @@
     pickScreen();
   }
   setInterval(() => { if (window.Staff && !read()) logout(); }, 30000);
+  // 앱을 2분 넘게 닫아 뒀다가(화면 끔·다른 앱) 다시 열면 자동으로 나가기 → 이름 다시 고르기
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000) { if (window.Staff) logout(); else { if (window.MLock) window.MLock.lock(); show(); } }
+    hiddenAt = 0;
+  });
   (async function init() {
     for (let i = 0; i < 120; i++) { try { if (await Store.session()) break; } catch (e) {} await new Promise((r) => setTimeout(r, 500)); }
     navBtn(); show();
