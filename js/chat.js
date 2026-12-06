@@ -201,7 +201,7 @@
     document.body.prepend(bar);
     const beat = () => { try { localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {} }; beat(); setInterval(beat, 2000);
     setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
-    window.addEventListener("beforeunload", (e) => { if (closeOK) return; e.preventDefault(); e.returnValue = ""; });
+    window.addEventListener("beforeunload", (e) => { if (closeOK) return; try { if (localStorage.getItem(LOCK) !== "1") return; } catch (x) {} e.preventDefault(); e.returnValue = ""; });
     window.addEventListener("pagehide", () => { if (closeOK) { try { localStorage.removeItem(ALIVE); localStorage.removeItem(LOCK); } catch (e) {} } });
     const dlg = document.createElement("dialog"); dlg.id = "chat-close-dlg";
     dlg.innerHTML = '<h3>🔒 채팅창은 끌 수 없습니다</h3><p class="muted">채팅창은 항상 켜 두는 창입니다.<br>끄려면 <b>관리자 비밀번호</b>를 입력하세요.</p><input id="chat-close-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off" /><div class="cc-msg" id="chat-close-msg"></div><div class="row"><button class="btn" id="chat-close-no">취소 (계속 켜 두기)</button><button class="btn primary" id="chat-close-ok">비밀번호 확인 · 끄기</button></div>';
@@ -243,11 +243,27 @@
     }, 2000);
   }
 
+  // 상단 버튼: 채팅창 자동 켜기 ON/OFF (끌 때만 관리자 비밀번호)
+  function autoToggle() {
+    const b = document.getElementById("btn-chatauto"); if (!b) return; b.hidden = false;
+    const on = () => { try { return localStorage.getItem(LOCK) === "1"; } catch (e) { return false; } };
+    const paint = () => { const v = on(); b.textContent = v ? "💬 채팅 자동켜기: ON" : "💬 채팅 자동켜기: OFF"; b.classList.toggle("is-on", v); };
+    paint(); setInterval(paint, 1500); window.addEventListener("storage", paint);
+    b.addEventListener("click", async () => {
+      if (!on()) { try { localStorage.setItem(LOCK, "1"); } catch (e) {} const w = openChatWin(); paint(); if (!w) alert("팝업이 차단되었어요. 주소창 오른쪽에서 이 사이트의 팝업을 '항상 허용'으로 바꿔 주세요."); return; }
+      const pw = prompt("자동 켜기를 끄려면 관리자 비밀번호를 입력하세요.");
+      if (pw === null) return;
+      const r = window.AdminPw ? await window.AdminPw.check(pw) : "none";
+      if (r === "bad") return alert("비밀번호가 맞지 않아요.");
+      try { localStorage.removeItem(LOCK); } catch (e) {} paint();
+    });
+  }
+
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
     uid = s.user.id; started = true; wire(); await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
-    if (isChatWin) chatWinSetup(); else if (!isMobile) lockWatcher();
+    if (isChatWin) chatWinSetup(); else if (!isMobile) { lockWatcher(); autoToggle(); }
   }
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); start(); };

@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=124" />
+  <link rel="stylesheet" href="css/style.css?v=125" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -107,6 +107,7 @@
           <button data-set-theme="b" class="theme-btn">B</button>
           <button data-set-theme="c" class="theme-btn">C</button>
         </div>
+        <button id="btn-chatauto" class="btn small chatauto" hidden>💬 채팅 자동켜기</button>
         <button id="btn-alerts" class="btn small">🔔 알림</button>
         <button id="btn-goto-import" class="btn small">백업 가져오기</button>
         <button id="btn-logout" class="btn small">로그아웃</button>
@@ -570,7 +571,7 @@
   <script src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
-  <script src="js/chat.js?v=6"></script>
+  <script src="js/chat.js?v=7"></script>
   <script src="js/staff.js?v=12"></script>
   <script src="js/mlock.js?v=6"></script>
   <script src="js/staffpin.js?v=4"></script>

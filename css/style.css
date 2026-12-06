@@ -1068,3 +1068,7 @@ button[hidden] { display: none !important; }
 .nt-status { margin-top: 18px; }
 .nt-status h3 { margin: 0 0 6px; }
 .ng-ok { color: #1f9d55; font-size: 14px; } .ng-no { color: #d9573a; font-size: 14px; font-weight: 700; }
+
+.chatauto.is-on { background: #1f9d55; color: #fff; border-color: #1f9d55; }
+.chatauto:not(.is-on) { background: #6b7280; color: #fff; border-color: #6b7280; }
+.chatauto[hidden] { display: none !important; }
