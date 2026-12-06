@@ -1,4 +1,4 @@
-// 업무 체크리스트: 날짜·근무조별로 항목을 체크하고 진행률을 본다
+// 업무리스트: 날짜·근무조별로 항목을 체크하고 진행률을 본다
 (function () {
   const { $, esc } = window.UI;
   const D = window.CHECKLIST;

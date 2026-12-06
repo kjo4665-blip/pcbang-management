@@ -920,8 +920,8 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 .mc-all.on { background: #f5a600; border-color: #f5a600; color: #3a2400; }
 
 /* 모바일 잠금 */
-.tab.ml-locked { opacity: .55; }
-.tab.ml-locked .tl::after { content: " 🔒"; font-size: .85em; }
+.tab.ml-locked { display: none !important; }
+#tabs.ml-on .tab-grp { display: none !important; }
 #ml-dlg { border: 0; border-radius: 16px; padding: 22px; width: min(360px, 92vw); background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
 #ml-dlg::backdrop { background: rgba(10,14,20,.6); }
 #ml-dlg h3 { margin: 0 0 6px; } #ml-dlg p { margin: 0 0 10px; font-size: 14px; }

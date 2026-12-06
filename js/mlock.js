@@ -9,7 +9,7 @@
   const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
 
   const dlg = document.createElement("dialog"); dlg.id = "ml-dlg";
-  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·체크리스트는 바로 쓸 수 있어요.</p>
+  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·업무리스트는 바로 쓸 수 있어요.</p>
     <input id="ml-pw" type="password" inputmode="text" autocomplete="off" placeholder="관리자 비밀번호" /><div id="ml-msg" class="muted"></div>
     <div class="row"><button id="ml-no" class="btn">취소</button><button id="ml-ok" class="btn primary">확인</button></div>`;
   document.body.appendChild(dlg);
@@ -49,22 +49,28 @@
   }, 1000);
 
   function paint() {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("ml-locked", !unlocked() && !OPEN.includes(t.dataset.tab)));
-    let b = document.getElementById("ml-relock");
-    if (unlocked() && !noPw) {
-      if (!b) { b = document.createElement("button"); b.id = "ml-relock"; b.className = "tab"; b.style.setProperty("--o", "999"); b.innerHTML = '<span class="ti">🔒</span><span class="tl">잠그기</span>'; b.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); }; document.getElementById("tabs").appendChild(b); }
-    } else if (b) b.remove();
+    const locked = !unlocked();
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("ml-locked", locked && !OPEN.includes(t.dataset.tab) && t.id !== "ml-admin"));
+    const nav = document.getElementById("tabs"); if (nav) nav.classList.toggle("ml-on", locked);
+    let r = document.getElementById("ml-relock"), ad = document.getElementById("ml-admin");
+    if (!locked && !noPw) {
+      if (ad) ad.remove();
+      if (!r) { r = document.createElement("button"); r.id = "ml-relock"; r.className = "tab"; r.style.setProperty("--o", "999"); r.innerHTML = '<span class="ti">🔒</span><span class="tl">잠그기</span>'; r.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); }; nav.appendChild(r); }
+    } else {
+      if (r) r.remove();
+      if (locked && !ad) { ad = document.createElement("button"); ad.id = "ml-admin"; ad.className = "tab"; ad.style.setProperty("--o", "999"); ad.innerHTML = '<span class="ti">🔓</span><span class="tl">관리자</span>'; ad.onclick = () => ask("home"); nav.appendChild(ad); }
+    }
   }
   function guard() {
     if (unlocked() || OPEN.includes(cur())) return;
     if (busy) return; busy = true; const want0 = cur();
-    goStock(); setTimeout(() => { busy = false; }, 100); ask(want0);
+    goStock(); setTimeout(() => { busy = false; }, 100); if (want0 !== "home") ask(want0);
   }
 
   // 잠긴 메뉴를 누르면 이동하지 않고 비밀번호를 먼저 묻습니다
   document.addEventListener("click", (e) => {
-    const t = e.target.closest(".tab[data-tab]"); if (!t || t.id === "ml-relock") return;
-    if (!unlocked() && !OPEN.includes(t.dataset.tab)) { e.stopImmediatePropagation(); e.preventDefault(); ask(t.dataset.tab); }
+    const t = e.target.closest(".tab[data-tab]"); if (!t) return;
+    if (t.id !== "ml-admin" && !unlocked() && !OPEN.includes(t.dataset.tab)) { e.stopImmediatePropagation(); e.preventDefault(); ask(t.dataset.tab); }
   }, true);
   // 주소·알림 등 다른 길로 들어와도 막습니다
   new MutationObserver(guard).observe(document.getElementById("tabs"), { subtree: true, attributes: true, attributeFilter: ["class"] });

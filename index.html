@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=115" />
+  <link rel="stylesheet" href="css/style.css?v=116" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -130,7 +130,7 @@
       <button data-tab="repair" class="tab" style="--o:24"><span class="ti">🖥️</span><span class="tl">컴퓨터 유지보수</span></button>
       <button data-tab="monthly" class="tab" style="--o:42"><span class="ti">📅</span><span class="tl">월 정산</span></button>
       <button data-tab="notice" class="tab" style="--o:13"><span class="ti">📢</span><span class="tl">공지</span></button>
-      <button data-tab="checklist" class="tab" style="--o:23"><span class="ti">✅</span><span class="tl">체크리스트</span></button>
+      <button data-tab="checklist" class="tab" style="--o:23"><span class="ti">✅</span><span class="tl">업무리스트</span></button>
       <button data-tab="recipe" class="tab" style="--o:51"><span class="ti">🍳</span><span class="tl">레시피</span></button>
       <button data-tab="cost" class="tab" style="--o:52"><span class="ti">🧮</span><span class="tl">원가율</span></button>
       <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
@@ -473,7 +473,7 @@
 
       <section id="view-checklist" class="view">
         <div class="card">
-          <h2>업무 체크리스트</h2>
+          <h2>업무리스트</h2>
           <div class="row"><input id="ck-date" type="date" style="max-width:170px" /><input id="ck-actor" placeholder="체크하는 사람 이름" /></div>
           <div class="chips" id="ck-shift"></div>
           <p><b id="ck-progress"></b></p>
@@ -553,7 +553,7 @@
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=4"></script>
   <script src="js/staff.js?v=11"></script>
-  <script src="js/mlock.js?v=2"></script>
+  <script src="js/mlock.js?v=3"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=65"></script>
