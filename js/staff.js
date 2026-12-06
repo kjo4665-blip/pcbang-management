@@ -229,15 +229,21 @@
       dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.dataset.vclose) dlg.close(); if (e.target.id === "sfv-img") e.target.classList.toggle("zoom"); });
       dlg.addEventListener("close", () => { dlg.innerHTML = ""; }); }
     const pdf = /\.pdf$/i.test(f.path);
-    dlg.innerHTML = `<div class="sfv-bar"><b>${esc(who)} · ${esc(KLABEL[k] || k)}</b><span class="sfv-name">${esc(f.name)}</span><span class="stf-banner-btns"><a class="btn small" href="${url}" target="_blank" rel="noopener">새 탭으로 열기</a><button class="btn small primary" data-vclose="1">닫기 ✕</button></span></div>
+    dlg.innerHTML = `<div class="sfv-bar"><b>${esc(who)} · ${esc(KLABEL[k] || k)}</b><span class="sfv-name">${esc(f.name)}</span><span class="stf-banner-btns"><button class="btn small" data-vwin="${esc(url)}">🪟 새 창으로 열기</button><button class="btn small primary" data-vclose="1">닫기 ✕</button></span></div>
       <div class="sfv-body">${pdf ? `<iframe src="${url}" title="${esc(f.name)}"></iframe>` : `<img id="sfv-img" src="${url}" alt="${esc(f.name)}" />`}</div>
-      ${pdf ? "" : '<div class="sfv-hint muted">사진을 누르면 확대/축소됩니다 · 바깥을 누르거나 Esc로 닫기</div>'}`;
+      ${pdf ? "" : '<div class="sfv-hint muted">사진을 누르면 확대/축소됩니다 · 바깥을 누르거나 Esc로 닫기 · 입력하면서 보려면 "새 창으로 열기"</div>'}`;
     dlg.showModal();
   }
 
   document.addEventListener("click", async (ev) => {
     const t = ev.target;
     try {
+      if (t.dataset && t.dataset.vwin) {
+        const w = Math.min(1000, screen.availWidth - 80), h = Math.min(860, screen.availHeight - 80);
+        const win = window.open(t.dataset.vwin, "sfdoc", `popup=yes,width=${w},height=${h},left=${Math.round((screen.availWidth - w) / 2)},top=${Math.round((screen.availHeight - h) / 2)}`);
+        if (!win) { alert("팝업이 차단되었습니다. 주소창 오른쪽의 팝업 차단을 허용해 주세요."); return; }
+        const dlg = $("#sf-viewer"); if (dlg) dlg.close(); return;
+      }
       if (t.dataset && t.dataset.docs) { const [sc, md] = t.dataset.docs.split(":"); return exportDocs(sc, md); }
       if (t.dataset && t.dataset.sfOcr) { const [k, i] = t.dataset.sfOcr.split(":"); return runOcr(k, Number(i)); }
       if (t.id === "ocr-apply") {
