@@ -44,7 +44,7 @@
     const ro = sub === "low"; // 부족 재고 화면은 보기 전용 (수정은 전체 재고에서)
     return `<div class="scard${low ? " is-low" : ""}${ro ? " ro" : ""}">
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
-      <div class="sc-mid">${qtyCell}${auditMode || ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
+      <div class="sc-mid">${qtyCell}${auditMode ? `<span class="sc-step"><button class="btn small" data-adec="${p.id}">−</button><button class="btn small" data-ainc="${p.id}">+</button></span>` : ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
       <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span></div>
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
@@ -437,6 +437,13 @@
     render();
   });
 
+  // 재고조사 화면: −/+ 로 입력 칸 숫자만 바꾸고, '조사 저장'을 눌러야 반영됩니다
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ainc],[data-adec]"); if (!b) return;
+    const id = b.dataset.ainc || b.dataset.adec, i = document.querySelector(`[data-count="${id}"]`); if (!i) return;
+    i.value = Math.max(0, (Number(i.value) || 0) + (b.dataset.ainc ? 1 : -1));
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   window.StockModule = { render, setSub };
   // 음성 안내 (설정에서 음성을 껐으면 말하지 않음)
   function say(text) {
