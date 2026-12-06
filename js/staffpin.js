@@ -19,11 +19,11 @@
     const box = document.getElementById("staff-detail"); if (!box || box.hidden || box.querySelector("#sf-pin-sec")) return;
     const notes = box.querySelector("#sf-notes"); if (!notes) return;
     const sec = document.createElement("div"); sec.className = "stf-sec"; sec.id = "sf-pin-sec";
-    sec.innerHTML = `<h3>📱 폰 로그인 비밀번호</h3><p class="muted">직원이 폰에서 자기 이름을 고르고 입력하는 숫자 4자리예요. <b id="sf-pin-st">확인 중…</b></p>
+    sec.innerHTML = `<h3>📱 폰 로그인 비밀번호</h3><p class="muted">직원이 폰에서 이름을 고르고 입력하는 숫자 4자리예요. 처음에는 모두 <b>1234</b>이고, 직원이 폰에서 직접 바꿀 수 있어요. <b id="sf-pin-st">확인 중…</b></p>
       <div class="row"><input id="sf-pin" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" autocomplete="new-password" style="max-width:160px" />
-      <button class="btn primary" id="sf-pin-save" type="button">비밀번호 저장</button><button class="btn" id="sf-pin-clear" type="button">삭제</button></div><p class="muted" id="sf-pin-msg"></p>`;
+      <button class="btn primary" id="sf-pin-save" type="button">비밀번호 저장</button><button class="btn" id="sf-pin-clear" type="button">1234로 되돌리기</button></div><p class="muted" id="sf-pin-msg"></p>`;
     notes.closest(".stf-sec").before(sec);
-    call({ action: "list" }).then((r) => { const e = (r.employees || []).find((x) => x.id === box.dataset.emp); const st = sec.querySelector("#sf-pin-st"); if (st) st.textContent = e ? (e.has_pin ? "✅ 설정됨" : "아직 없음") : ""; }).catch(() => {});
+    call({ action: "list" }).then((r) => { const e = (r.employees || []).find((x) => x.id === box.dataset.emp); const st = sec.querySelector("#sf-pin-st"); if (st) st.textContent = e ? (e.is_default ? "지금은 처음 번호(1234)" : "✅ 직원이 정한 번호 사용 중") : ""; }).catch(() => {});
   }
   new MutationObserver(injectPinSection).observe(document.body, { childList: true, subtree: true });
   document.addEventListener("click", async (e) => {
@@ -33,12 +33,12 @@
     try {
       if (sv) {
         if (!/^\d{4}$/.test(inp.value)) { msg.textContent = "숫자 4자리를 입력해 주세요."; return; }
-        const r = await call({ action: "set", employee_id: id, pin: inp.value });
+        const pinSaved = inp.value; const r = await call({ action: "set", employee_id: id, pin: inp.value });
         if (!r.ok) throw new Error(r.error || "저장 실패");
-        inp.value = ""; msg.textContent = "✅ 저장했어요."; document.getElementById("sf-pin-st").textContent = "✅ 설정됨";
+        inp.value = ""; msg.textContent = "✅ 저장했어요."; document.getElementById("sf-pin-st").textContent = inp.value === "" && /^1234$/.test(pinSaved) ? "지금은 처음 번호(1234)" : "✅ 직원이 정한 번호 사용 중";
       } else {
-        if (!confirm("이 직원의 폰 비밀번호를 삭제할까요? 삭제하면 폰에서 이 직원은 들어올 수 없어요.")) return;
-        await call({ action: "clear", employee_id: id }); msg.textContent = "삭제했어요."; document.getElementById("sf-pin-st").textContent = "아직 없음";
+        if (!confirm("이 직원의 폰 비밀번호를 처음 번호(1234)로 되돌릴까요?")) return;
+        await call({ action: "clear", employee_id: id }); msg.textContent = "1234로 되돌렸어요."; document.getElementById("sf-pin-st").textContent = "지금은 처음 번호(1234)";
       }
     } catch (err) { msg.textContent = "실패: " + (err.message || err); }
   });
@@ -51,8 +51,8 @@
     const nav = document.getElementById("tabs"), s = window.Staff;
     let b = document.getElementById("sp-me");
     if (!s) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement("button"); b.id = "sp-me"; b.className = "tab"; b.style.setProperty("--o", "1000"); b.onclick = () => { if (confirm("나가시겠어요? (다음 사람이 이름을 고를 수 있어요)")) logout(); }; nav.appendChild(b); }
-    b.innerHTML = `<span class="ti">👤</span><span class="tl">${esc(s.name)} · 나가기</span>`;
+    if (!b) { b = document.createElement("button"); b.id = "sp-me"; b.className = "tab"; b.style.setProperty("--o", "1000"); b.onclick = () => { if (s.id !== "admin" && confirm("비밀번호를 바꿀까요?\n(취소를 누르면 다음 단계에서 나가기를 물어봐요)")) return changeScreen({ id: s.id, name: s.name }, "", false); if (confirm("나가시겠어요? (다음 사람이 이름을 고를 수 있어요)")) logout(); }; nav.appendChild(b); }
+    b.innerHTML = `<span class="ti">👤</span><span class="tl">${esc(s.name)} · 비번/나가기</span>`;
   }
   function logout() { write(null); set(null); if (window.MLock) window.MLock.lock(); navBtn(); show(); }
   function done(o) {
@@ -63,7 +63,7 @@
   }
   function frame(inner) { ov.innerHTML = `<div class="sp-box">${inner}</div>`; }
   function pickScreen(msg) {
-    frame(`<h2>누구세요?</h2><p class="muted">${msg || "이름을 누르고 비밀번호를 입력해 주세요."}</p>
+    frame(`<h2>누구세요?</h2><p class="muted">${msg || "이름을 누르고 비밀번호를 입력해 주세요. (처음 비밀번호는 1234)"}</p>
       <div class="sp-grid">${emps.map((e) => `<button class="sp-name" data-id="${e.id}">${esc(e.name)}</button>`).join("") || '<p class="muted">등록된 직원이 없어요.</p>'}</div>
       <button class="sp-link" id="sp-admin">관리자로 들어가기</button>`);
     ov.querySelectorAll(".sp-name").forEach((b) => (b.onclick = () => pinScreen(emps.find((x) => x.id === b.dataset.id))));
@@ -86,13 +86,35 @@
         busy = true; msg("확인 중…");
         try {
           const r = await call({ action: "verify", employee_id: emp.id, pin });
-          if (r.ok) return done({ id: r.id, name: r.name });
+          if (r.ok) return r.is_default ? changeScreen({ id: r.id, name: r.name }, pin, true) : done({ id: r.id, name: r.name });
           pin = ""; dots();
           msg(r.locked ? `${r.error} (${Math.ceil((r.wait || 300) / 60)}분 뒤 다시)` : r.no_pin ? r.error : `${r.error} (${r.left}번 남았어요)`);
         } catch (e) { pin = ""; dots(); msg("확인하지 못했어요. 인터넷을 확인해 주세요."); }
         busy = false;
       }
     }));
+  }
+  // 비밀번호 바꾸기 (처음 로그인이면 old=1234 로 자동, '나중에' 가능)
+  function changeScreen(who, oldPin, first) {
+    if (!ov) { ov = document.createElement("div"); ov.id = "sp-ov"; document.body.appendChild(ov); document.documentElement.style.overflow = "hidden"; }
+    frame(`<h2>${first ? "비밀번호를 바꿔 주세요" : "비밀번호 바꾸기"}</h2><p class="muted">${first ? "지금은 처음 번호(1234)예요. 원하는 숫자 4자리로 바꾸면 다른 사람이 내 이름으로 들어오기 어려워요." : "숫자 4자리로 입력해 주세요."}</p>
+      ${first ? "" : '<input id="sp-old" type="password" inputmode="numeric" maxlength="4" placeholder="지금 비밀번호" autocomplete="off" />'}
+      <input id="sp-new" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 (숫자 4자리)" autocomplete="off" />
+      <input id="sp-new2" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 한 번 더" autocomplete="off" />
+      <p id="sp-msg" class="sp-msg"></p><button class="btn primary sp-ok" id="sp-ok">바꾸기</button><button class="sp-link" id="sp-skip">${first ? "나중에 하기" : "취소"}</button>`);
+    const msg = (t) => { ov.querySelector("#sp-msg").textContent = t; };
+    ov.querySelector("#sp-skip").onclick = () => { if (first) done(who); else { ov.remove(); ov = null; document.documentElement.style.overflow = ""; } };
+    ov.querySelector("#sp-ok").onclick = async () => {
+      const o = first ? oldPin : ov.querySelector("#sp-old").value, n = ov.querySelector("#sp-new").value, n2 = ov.querySelector("#sp-new2").value;
+      if (!/^\d{4}$/.test(o) || !/^\d{4}$/.test(n)) return msg("숫자 4자리로 입력해 주세요.");
+      if (n !== n2) return msg("새 비밀번호 두 칸이 서로 달라요.");
+      msg("저장 중…");
+      try {
+        const r = await call({ action: "change", employee_id: who.id, old_pin: o, new_pin: n });
+        if (!r.ok) return msg(r.error || "바꾸지 못했어요.");
+        if (first) done(who); else { ov.remove(); ov = null; document.documentElement.style.overflow = ""; alert("비밀번호를 바꿨어요."); }
+      } catch (e) { msg("확인하지 못했어요. 인터넷을 확인해 주세요."); }
+    };
   }
   function adminScreen() {
     frame(`<h2>관리자</h2><p class="muted">관리자 비밀번호를 입력해 주세요.</p><input id="sp-apw" type="password" autocomplete="off" placeholder="관리자 비밀번호" />
