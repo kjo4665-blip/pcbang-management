@@ -142,8 +142,10 @@
 
   $("#btn-cs-add").addEventListener("click", async () => {
     const msg = (t) => ($("#cs-msg").textContent = t);
-    const date = $("#cs-date").value, actor = $("#cs-actor").value;
-    if (!date) return msg("정산일을 입력해 주세요.");
+    const actor = $("#cs-actor").value;
+    const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+    const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const hh = now.getHours(), shift = hh >= 23 || hh < 7 ? "night" : hh >= 15 ? "afternoon" : "morning";
     if (!actor) return msg("정산자를 선택해 주세요.");
     if ($("#cs-system").value === "") return msg("전산 시재를 입력해 주세요.");
     const r = recalc();
@@ -152,7 +154,7 @@
       kiosk: counts("k"), expenses: clean("expenses"), income: clean("income"), vault: clean("vault") };
     try {
       await Store.insert("cash_settlements", {
-        date, shift: $("#cs-shift").value, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
+        date, shift, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
         difference: r.diff, vault_total: r.vault, note: $("#cs-note").value.trim(), voided: false, payload,
       });
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
@@ -166,11 +168,7 @@
 
   build("#cs-counts-box", "c");
   build("#cs-kiosk-box", "k");
-  $("#cs-date").value = new Date().toISOString().slice(0, 10);
   $("#settle-month").value = new Date().toISOString().slice(0, 7);
-  $("#cs-shift").innerHTML = SHIFTS.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join("");
-  const h = new Date().getHours();
-  $("#cs-shift").value = h >= 23 || h < 7 ? "night" : h >= 15 ? "afternoon" : "morning";
   renderExtra();
 
   const prev = window.loadAllModules;

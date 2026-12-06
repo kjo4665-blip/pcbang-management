@@ -250,7 +250,7 @@ body[data-theme="c"] .cs-hero { background: linear-gradient(135deg, #0f6e62, #2d
 .cs-hero h2 { margin: 0 0 4px; font-size: 26px; }
 .cs-hero .muted { opacity: .8; color: inherit; }
 .cs-hero-icon { font-size: 46px; }
-.cs-top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+.cs-top { display: grid; grid-template-columns: minmax(180px, 320px); gap: 14px; margin-bottom: 16px; }
 .fld { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
 .fld input, .fld select, .fld textarea { font-weight: 400; margin: 0; width: 100%; }
 .cs-last { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 26px; border-radius: 18px; background: var(--card); border: 2px solid var(--accent); margin-bottom: 16px; flex-wrap: wrap; }
@@ -809,3 +809,7 @@ html.chatwin #app:not([hidden]) { display: block; }
 }
 .sh-side .card { margin-top: 0; }
 #view-settle { --cat: #2e9e5b; }
+
+.cs-sysbox { margin: 0 0 16px; padding: 16px 18px; border-radius: 14px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); border: 2px solid #c7d2fe; }
+.cs-sysbox .fld > span { font-size: 20px; font-weight: 800; }
+.cs-sysbox .fld input { font-size: 30px; font-weight: 800; padding: 12px 14px; height: auto; }

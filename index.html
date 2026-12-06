@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=97" />
+  <link rel="stylesheet" href="css/style.css?v=98" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -354,10 +354,7 @@
         </div>
 
         <div class="cs-top">
-          <label class="fld"><span>정산일</span><input id="cs-date" type="date" /></label>
-          <label class="fld"><span>근무 시간대</span><select id="cs-shift"></select></label>
           <label class="fld"><span>정산자 이름</span><select id="cs-actor"></select></label>
-          <label class="fld"><span>월드클래스 전산 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="전산에서 확인한 금액" /></label>
         </div>
 
         <div class="cs-last" id="cs-last"></div>
@@ -367,6 +364,10 @@
           <label><input type="radio" name="csmode" value="counts" checked style="flex:0" /> 권종별 수량으로 계산</label>
           <label><input type="radio" name="csmode" value="direct" style="flex:0" /> 현재 시재 직접 입력</label>
           <span class="muted">현재 시재는 카운터에서 실제로 확인한 현금입니다. 전산 시재와 비교하며, 두 입력 방식의 금액을 합산하지 않습니다.</span>
+        </div>
+
+        <div class="cs-sysbox">
+          <label class="fld"><span>월드클래스 전산 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="전산에서 확인한 금액" /></label>
         </div>
 
         <div class="cs-two">
@@ -548,7 +549,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=63"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=87"></script>
+  <script src="js/settle.js?v=88"></script>
   <script src="js/home.js?v=65"></script>
   <script src="js/updatecheck.js?v=82"></script>
   <script src="js/ordercheck.js?v=94"></script>
