@@ -46,6 +46,7 @@
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
       <div class="sc-mid">${qtyCell}${auditMode ? `<span class="sc-step"><button class="btn small" data-adec="${p.id}">−</button><button class="btn small" data-ainc="${p.id}">+</button></span>` : ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
       <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span></div>
+      ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
       ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
@@ -278,9 +279,17 @@
   async function changeQty(p, newQty, reason) {
     newQty = Math.max(0, Number(newQty) || 0);
     const delta = newQty - Number(p.qty);
-    await Store.update(T, p.id, { qty: newQty });
-    const nm = window.Staff && window.Staff.name; if (delta !== 0) await Store.insert("stock_moves", { product_id: p.id, product_name: p.name, delta, qty_after: newQty, reason: nm ? reason + " · " + nm : reason });
-    p.qty = newQty;
+    let actor = (window.Staff && window.Staff.name) || "";
+    const audit = reason === "재고조사";
+    if (audit) {   // 재고조사는 출근한 사람 이름으로만 저장
+      actor = window.AuditWho ? await window.AuditWho.who() : actor;
+      if (!actor) throw new Error("출근 확인이 안 돼서 저장하지 않았어요");
+    }
+    const patch = { qty: newQty };
+    if (audit) { patch.audited_at = new Date().toISOString(); patch.audited_by = actor; }
+    await Store.update(T, p.id, patch);
+    if (delta !== 0) await Store.insert("stock_moves", { product_id: p.id, product_name: p.name, delta, qty_after: newQty, reason, actor });
+    p.qty = newQty; if (audit) { p.audited_at = patch.audited_at; p.audited_by = actor; }
     return delta;
   }
   window.StockChange = { changeQty, products: () => cache, reload: () => render() };

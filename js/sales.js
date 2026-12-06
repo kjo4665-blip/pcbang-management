@@ -71,7 +71,7 @@
   async function renderMoves() {
     try {
       const rows = await Store.list("stock_moves", { order: "at", ascending: false, limit: 80 });
-      $("#mv-list").innerHTML = rows.length ? rows.map((m) => `<li><b>${esc(m.product_name)}</b> <span class="${m.delta < 0 ? "neg" : "pos"}">${m.delta > 0 ? "+" : ""}${m.delta}</span> <span class="muted">→ ${m.qty_after} · ${esc(m.reason)} · ${new Date(m.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}</span></li>`).join("") : '<li class="muted">변동 이력이 없습니다.</li>';
+      $("#mv-list").innerHTML = rows.length ? rows.map((m) => `<li><b>${esc(m.product_name)}</b> <span class="${m.delta < 0 ? "neg" : "pos"}">${m.delta > 0 ? "+" : ""}${m.delta}</span> <span class="muted">→ ${m.qty_after} · ${esc(m.reason)}${m.actor ? " · " + esc(m.actor) : ""} · ${new Date(m.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}</span></li>`).join("") : '<li class="muted">변동 이력이 없습니다.</li>';
     } catch (e) { $("#mv-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
   window.MovesModule = { render: renderMoves };

@@ -269,7 +269,8 @@
       if (!last && type === "out") return warnBeep(`${worker}님은 출근 기록이 없습니다. 먼저 출근해 주세요`), msg(`⚠️ ${worker}님의 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.`);
     } catch (e) { /* 확인 실패 시 그대로 진행 */ }
     try {
-      await window.Store.insert("attendance", { worker, type, at: new Date().toISOString() });
+      const r = await window.Punch.send(worker, type);
+      if (!r.ok) return warnBeep(r.error), msg("⚠️ " + (r.error || "저장 실패"));
       msg(`${worker}님 ${type === "in" ? "출근" : "퇴근"} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`);
       warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
       await render();

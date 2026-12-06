@@ -121,7 +121,8 @@
     if (!confirm(`${worker}님 ${label}를 기록할까요?\n현재 시각 ${now.toLocaleTimeString("ko-KR")}`)) return;
     b.disabled = true;
     try {
-      await Store.insert("attendance", { worker, type, at: now.toISOString() });
+      const pr = await window.Punch.send(worker, type);
+      if (!pr.ok) { out.textContent = "⚠️ " + (pr.error || "저장 실패"); out.className = "cs-punch-msg bad"; warnBeep(pr.error); b.disabled = false; return; }
       out.textContent = `✅ ${worker}님 ${label} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`; out.className = "cs-punch-msg ok"; warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
       if (window.AttendanceModule) window.AttendanceModule.render();
     } catch (err) { out.textContent = "⚠️ 저장 실패: " + err.message; out.className = "cs-punch-msg bad"; }

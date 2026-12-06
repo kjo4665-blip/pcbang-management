@@ -1000,3 +1000,15 @@ body.ml-lock .scard [data-mmset], body.ml-lock .scard [data-ord], body.ml-lock .
 .ck-grp { list-style: none; margin-top: 14px; } .ck-grp h3 { margin: 0; font-size: 16px; }
 .ck-hid { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,.2); }
 .ck-edbar { list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* 출근 확인 · 조사 기록 */
+.pn-ip { margin: 12px 0; padding: 10px; border: 1px dashed rgba(128,128,128,.4); border-radius: 12px; }
+.aw-banner { background: #fff3cd; color: #664d03; border: 1px solid #ffda6a; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 15px; }
+.aw-pick { display: grid; gap: 8px; margin: 10px 0; } .aw-pick .btn { width: 100%; font-size: 18px; padding: 14px; }
+.sc-aud { font-size: 11px; color: #8a8f98; margin: 2px 0 0; }
+.al-dlg { width: min(720px, 96vw); max-height: 90vh; overflow: auto; }
+.al-f { flex-wrap: wrap; gap: 6px; } .al-day { margin: 14px 0 4px; font-size: 15px; }
+.al-row { display: grid; grid-template-columns: 48px 70px 1fr auto; gap: 6px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid rgba(128,128,128,.18); font-size: 14px; }
+.al-t { color: #8a8f98; } .al-q { white-space: nowrap; }
+@media (max-width: 600px) { .al-row { grid-template-columns: 44px 56px 1fr; } .al-q { grid-column: 2 / 4; } }
+body.ml-lock #btn-auditlog { display: none !important; }
