@@ -991,3 +991,12 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 /* 폰 잠금 중: 재고는 재고조사 화면만 (하위 메뉴·관리 버튼 숨김) */
 body.ml-lock #stock-sub, body.ml-lock #audit-x, body.ml-lock [data-photo-vendor],
 body.ml-lock .scard [data-mmset], body.ml-lock .scard [data-ord], body.ml-lock .scard [data-del], body.ml-lock .scard .sc-foot { display: none !important; }
+
+/* 업무리스트 편집 */
+.ck-item > .ck-ph { margin: 6px 0 2px 30px; }
+.ck-th { position: relative; display: inline-block; } .ck-rm { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #d9442b; color: #fff; font-size: 13px; padding: 0; line-height: 1; }
+.ck-ed { list-style: none; border: 1px solid rgba(128,128,128,.3); border-radius: 12px; padding: 10px; margin: 8px 0; display: grid; gap: 8px; }
+.ck-ed input, .ck-ed textarea, .ck-ed select { width: 100%; } .ck-ed .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .ck-ed .row select { width: auto; }
+.ck-grp { list-style: none; margin-top: 14px; } .ck-grp h3 { margin: 0; font-size: 16px; }
+.ck-hid { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,.2); }
+.ck-edbar { list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

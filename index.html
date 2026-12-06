@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=118" />
+  <link rel="stylesheet" href="css/style.css?v=119" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -473,7 +473,7 @@
 
       <section id="view-checklist" class="view">
         <div class="card">
-          <h2>업무리스트</h2>
+          <div class="card-head"><h2>업무리스트</h2><button id="ck-edit" class="btn small" type="button">✏️ 편집</button></div>
           <div class="row"><input id="ck-date" type="date" style="max-width:170px" /><input id="ck-actor" placeholder="체크하는 사람 이름" /></div>
           <div class="chips" id="ck-shift"></div>
           <p><b id="ck-progress"></b></p>
@@ -545,7 +545,7 @@
   <script src="js/mcount.js?v=4"></script>
   <script src="js/repair.js?v=91"></script>
   <script src="js/checklist_data.js?v=63"></script>
-  <script src="js/checklist.js?v=64"></script>
+  <script src="js/checklist.js?v=65"></script>
   <script src="js/cost.js?v=63"></script>
   <script src="js/ingcost.js?v=91"></script>
   <script src="js/import.js?v=63"></script>
