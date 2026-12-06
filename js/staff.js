@@ -221,6 +221,19 @@
     } catch (err) { msg("내려받기 실패: " + (err.message || err)); }
   }
 
+  // ---------- 서류 보기: 팝업창 ----------
+  function viewDoc(url, f, who, k) {
+    let dlg = $("#sf-viewer");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "sf-viewer"; document.body.appendChild(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.dataset.vclose) dlg.close(); if (e.target.id === "sfv-img") e.target.classList.toggle("zoom"); });
+      dlg.addEventListener("close", () => { dlg.innerHTML = ""; }); }
+    const pdf = /\.pdf$/i.test(f.path);
+    dlg.innerHTML = `<div class="sfv-bar"><b>${esc(who)} · ${esc(KLABEL[k] || k)}</b><span class="sfv-name">${esc(f.name)}</span><span class="stf-banner-btns"><a class="btn small" href="${url}" target="_blank" rel="noopener">새 탭으로 열기</a><button class="btn small primary" data-vclose="1">닫기 ✕</button></span></div>
+      <div class="sfv-body">${pdf ? `<iframe src="${url}" title="${esc(f.name)}"></iframe>` : `<img id="sfv-img" src="${url}" alt="${esc(f.name)}" />`}</div>
+      ${pdf ? "" : '<div class="sfv-hint muted">사진을 누르면 확대/축소됩니다 · 바깥을 누르거나 Esc로 닫기</div>'}`;
+    dlg.showModal();
+  }
+
   document.addEventListener("click", async (ev) => {
     const t = ev.target;
     try {
@@ -245,7 +258,7 @@
       }
       if (t.dataset && t.dataset.sfView) {
         const [k, i] = t.dataset.sfView.split(":"); const e = (await list()).find((x) => x.id === cur);
-        const { data, error } = await sb().storage.from("staff").createSignedUrl(e.files[k][i].path, 600); if (error) throw error; window.open(data.signedUrl, "_blank", "noopener"); return;
+        const f = e.files[k][i]; const { data, error } = await sb().storage.from("staff").createSignedUrl(f.path, 600); if (error) throw error; return viewDoc(data.signedUrl, f, e.name, k);
       }
       if (t.dataset && t.dataset.sfDel) {
         const [k, i] = t.dataset.sfDel.split(":"); if (!confirm("이 파일을 삭제할까요? (복구할 수 없습니다)")) return;
