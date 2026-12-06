@@ -2,7 +2,7 @@
 (function () {
   const { $, esc } = window.UI;
   const LIMIT = 15 * 60 * 1000, KEY = "pcbang.staffUnlock";
-  const KINDS = [["health", "🩺 보건증"], ["idcard", "🪪 신분증"], ["bank", "🏦 통장사본"]];
+  const KINDS = [["health", "🩺 보건증"], ["idcard", "🪪 신분증"], ["bank", "🏦 통장사본"], ["contract", "📝 근로계약서"]];
   const BANKS = ["국민", "신한", "우리", "하나", "농협", "기업", "SC제일", "카카오뱅크", "토스뱅크", "케이뱅크", "우체국", "새마을금고", "신협", "수협", "부산", "대구", "광주", "전북", "경남", "제주", "기타"];
   const sb = () => window.Store.client();
   const enc = (t) => new TextEncoder().encode(t);
@@ -191,7 +191,7 @@
 
   // ---------- 서류 내려받기: 까치산 / 직원서류 / 직원이름 ----------
   const safe = (x) => String(x).replace(/[\\/:*?"<>|]/g, "_").trim() || "이름없음";
-  const KLABEL = { health: "보건증", idcard: "신분증", bank: "통장사본" };
+  const KLABEL = { health: "보건증", idcard: "신분증", bank: "통장사본", contract: "근로계약서" };
   let zipP = null;
   const loadZip = () => zipP ||= new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"; sc.onload = () => res(window.JSZip); sc.onerror = () => { zipP = null; rej(new Error("ZIP 도구를 불러오지 못했습니다.")); }; document.head.appendChild(sc); });
   async function exportDocs(scope, mode) {
@@ -277,9 +277,9 @@
 
   $("#btn-staff-xlsx").addEventListener("click", async () => {
     if (!window.XLSX) return ($("#emp-msg").textContent = "엑셀 도구를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");
-    const rows = [["이름", "상태", "생년월일", "나이(만)", "연락처", "이메일", "비상연락처", "입사일", "주소", "주민등록번호", "은행", "계좌번호", "보건증 발급일", "보건증 유효기간", "서류(보건증/신분증/통장)", "메모"]];
+    const rows = [["이름", "상태", "생년월일", "나이(만)", "연락처", "이메일", "비상연락처", "입사일", "주소", "주민등록번호", "은행", "계좌번호", "보건증 발급일", "보건증 유효기간", "서류(보건증/신분증/통장/계약서)", "메모"]];
     for (const e of await list()) { const f = e.files || {}, n = (k) => (f[k] || []).length;
-      rows.push([e.name, e.active ? "재직" : "퇴사", e.birth_date, ageOf(e.birth_date), e.phone, e.email, e.emergency, e.hire_date, e.address, e.id_number, e.bank, e.account_no, e.health_issued, e.health_expiry, `${n("health")}/${n("idcard")}/${n("bank")}개`, e.notes]); }
+      rows.push([e.name, e.active ? "재직" : "퇴사", e.birth_date, ageOf(e.birth_date), e.phone, e.email, e.emergency, e.hire_date, e.address, e.id_number, e.bank, e.account_no, e.health_issued, e.health_expiry, `${n("health")}/${n("idcard")}/${n("bank")}/${n("contract")}개`, e.notes]); }
     const ws = window.XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [10, 6, 12, 8, 14, 22, 18, 12, 34, 18, 10, 20, 13, 14, 20, 24].map((w) => ({ wch: w }));
     const wb = window.XLSX.utils.book_new(); window.XLSX.utils.book_append_sheet(wb, ws, "직원");
     const name = `직원명단_${new Date().toLocaleDateString("sv-SE")}`; window.XLSX.writeFile(wb, name + ".xlsx");
