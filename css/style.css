@@ -797,6 +797,18 @@ html.chatwin .chat-box { height: 100vh; border-radius: 0; border: 0; }
   body.navfold #tabs .tab .ti { margin-right: 0; }
   body.navfold #tabs .tab .tb { position: absolute; top: 2px; right: 2px; margin: 0; font-size: 10px; padding: 0 5px; }
   body.navfold .tab-fold { align-self: center; transform: rotate(180deg); }
+  #tabs .nav-sort, #tabs .nav-sort-bar { order: var(--o, 0); }
+  #tabs .nav-sort { display: flex; align-items: center; width: 100%; margin-top: 14px; padding: 7px 12px; border: 1px dashed var(--line); background: transparent; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--text); opacity: .6; }
+  #tabs .nav-sort:hover { opacity: 1; }
+  #tabs .nav-sort .ti { width: 28px; margin-right: 6px; text-align: center; font-size: 18px; flex: none; }
+  body.navfold #tabs .nav-sort .tl { display: none; }
+  #tabs .nav-sort-bar { padding: 8px 10px; margin: 4px 0 6px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 14px; font-weight: 700; }
+  #tabs .nav-sort-bar .r { display: flex; gap: 6px; margin-top: 6px; }
+  #tabs .nav-sort-bar .btn { padding: 4px 10px; font-size: 13px; }
+  #tabs.ns-edit .tab { cursor: grab; }
+  #tabs.ns-edit .tab.ns-drag { opacity: .35; }
+  #tabs .ns-before { box-shadow: 0 -3px 0 0 var(--accent); }
+  #tabs .ns-after { box-shadow: 0 3px 0 0 var(--accent); }
 }
 html.chatwin #app:not([hidden]) { display: block; }
 
@@ -1038,3 +1050,6 @@ button[hidden] { display: none !important; }
 .sg-tbl { width: 100%; border-collapse: collapse; margin: 10px 0; } .sg-tbl th, .sg-tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(128,128,128,.25); } .sg-tbl tfoot td { font-weight: 800; border-top: 2px solid rgba(128,128,128,.5); }
 .sg-set { flex-wrap: wrap; gap: 8px; } .sg-set label { display: grid; gap: 4px; font-size: 14px; } .sg-set input { width: 110px; }
 .st-adopted, .st-done { color: #1a8f3c; } .st-rejected { color: #c0392b; } .st-hold { color: #8a8f98; }
+
+.nav-sort, .nav-sort-bar { display: none; }
+@media (min-width: 1100px) { .nav-sort-bar[hidden], .nav-sort[hidden] { display: none !important; } #tabs .nav-sort { display: flex; } #tabs .nav-sort-bar { display: block; } }
