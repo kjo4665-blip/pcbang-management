@@ -962,3 +962,11 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
   body.audit-full #sv-list > .card-head { position: sticky; top: 0; z-index: 20; background: var(--card, #fff); padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }
   body.audit-full .stock-wrap { padding-top: 0; }
 }
+
+/* 컴퓨터 유지보수: 고장 화면 사진 */
+.rp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-cam { background: color-mix(in srgb, #f5a600 18%, transparent); }
+.rp-ph { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.rp-ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(128,128,128,.3); cursor: zoom-in; }
+.rp-pick { display: flex; gap: 8px; margin: 6px 0 10px; } .rp-big { flex: 1; height: 52px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; text-align: center; }
+.rp-big-img { max-width: 100%; max-height: 78vh; display: block; margin: 0 auto 10px; border-radius: 10px; }

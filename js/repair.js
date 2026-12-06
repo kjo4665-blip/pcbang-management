@@ -18,8 +18,18 @@
     try { emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active).map((e) => e.name); } catch (e) { emps = []; }
   }
 
+  const sb = () => Store.client();
+  let urls = {};
+  async function signPhotos() {
+    const paths = [...new Set([...open, ...history].flatMap((r) => (Array.isArray(r.photos) ? r.photos : [])))];
+    urls = {};
+    if (!paths.length) return;
+    try { const { data } = await sb().storage.from("chat").createSignedUrls(paths, 3600); (data || []).forEach((x) => { if (x.signedUrl) urls[x.path] = x.signedUrl; }); } catch (e) {}
+  }
+  const thumbs = (r) => (Array.isArray(r.photos) && r.photos.length ? `<div class="rp-ph">${r.photos.map((p) => urls[p] ? `<img src="${esc(urls[p])}" data-view="${esc(p)}" alt="고장 화면" loading="lazy" />` : "").join("")}</div>` : "");
+
   async function render() {
-    try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
+    try { await load(); await signPhotos(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
     const byPc = {};
     open.forEach((r) => (byPc[r.pc] ||= []).push(r));
     const total = Math.max(TOTAL, ...open.map((r) => r.pc), ...history.map((h) => h.pc));
@@ -32,10 +42,10 @@
       const done = history.filter((h) => h.pc === n).length;
       cards.push(`<div class="rp-card${its.length ? " bad" : ""}">
         <div class="rp-h"><span class="rp-t">🖥️ ${n}번 PC</span>${done ? `<span class="rp-n" title="과거 수리 횟수">수리 ${done}회</span>` : ""}</div>
-        ${its.length ? its.map((r) => `<div class="rp-issue"><div class="rp-d">${esc(r.description)}</div>
+        ${its.length ? its.map((r) => `<div class="rp-issue"><div class="rp-d">${esc(r.description)}</div>${thumbs(r)}
             <div class="rp-m">접수 ${esc(kst(r.created_at))}${r.reporter ? " · 작성자 " + esc(r.reporter) : ""}</div>
             <label class="rp-ck"><input type="checkbox" data-fix="${r.id}" /> 해결 완료</label></div>`).join("") : '<div class="rp-ok">등록된 문제 없음</div>'}
-        <button class="btn small rp-add" data-add="${n}">＋ 고장 내용 입력</button>
+        <div class="rp-btns"><button class="btn small rp-add" data-add="${n}">＋ 고장 내용 입력</button><button class="btn small rp-add rp-cam" data-cam="${n}">📷 ＋ 고장화면 업로드</button></div>
       </div>`);
     }
     $("#repair-grid").innerHTML = cards.length ? cards.join("") : '<p class="muted">고장 난 PC가 없습니다. 👍</p>';
@@ -55,6 +65,7 @@
     $("#repair-history").innerHTML = rows.length
       ? rows.slice(0, 200).map((h) => `<li class="rp-hi"><div class="rp-hh"><b>${h.pc}번 PC</b> · <span class="ok">해결 완료</span></div>
           <div><span class="muted">고장 내용</span> ${esc(h.description)}</div>
+          ${thumbs(h)}
           ${h.fixer ? `<div><span class="muted">조치자</span> ${esc(h.fixer)}</div>` : ""}
           ${h.fix_note ? `<div><span class="muted">조치 내용</span> ${esc(h.fix_note)}</div>` : ""}
           <div class="rp-m">${h.reported_at ? "접수 " + esc(kst(h.reported_at)) : ""}${h.reporter ? " · 작성자 " + esc(h.reporter) : ""} · 해결 ${esc(kst(h.fixed_at))}</div></li>`).join("")
@@ -88,6 +99,53 @@
     $("#rd-desc").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
   }
 
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function askCam(pc) {
+    const d = dlg(); let files = [];
+    d.innerHTML = `<form method="dialog"><h3>${pc}번 PC 고장 화면 업로드</h3>
+      <div class="rp-pick"><label class="btn primary rp-big">📷 카메라로 찍기<input id="rc-cam" type="file" accept="image/*" capture="environment" hidden /></label>
+      <label class="btn rp-big">🖼️ 사진 고르기<input id="rc-gal" type="file" accept="image/*" multiple hidden /></label></div>
+      <div id="rc-prev" class="rp-ph"></div>
+      <label>고장 내용 (선택)<input id="rd-desc" placeholder="비워두면 '고장 화면'으로 저장" autocomplete="off" /></label>
+      <label>작성자<select id="rd-who">${nameOpts(who())}</select></label>
+      <p id="rc-msg" class="muted"></p>
+      <div class="row"><button type="button" class="btn" id="rd-cancel">취소</button><button type="button" class="btn primary" id="rd-ok">저장</button></div></form>`;
+    d.showModal();
+    const prev = () => { $("#rc-prev").innerHTML = files.map((f) => `<img src="${URL.createObjectURL(f)}" alt="" />`).join(""); };
+    const add = (e) => { files = files.concat([...e.target.files]).slice(0, 6); e.target.value = ""; prev(); };
+    $("#rc-cam").onchange = add; $("#rc-gal").onchange = add;
+    $("#rd-cancel").onclick = () => d.close();
+    $("#rd-ok").onclick = async () => {
+      const msg = $("#rc-msg");
+      if (!files.length) { msg.textContent = "사진을 먼저 찍거나 골라 주세요."; return; }
+      $("#rd-ok").disabled = true; msg.textContent = "올리는 중…";
+      try {
+        const s = await Store.session(), uid = s.user.id, paths = [];
+        for (const f of files) {
+          const blob = await shrink(f), path = `${uid}/repair/${pc}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+          const { error } = await sb().storage.from("chat").upload(path, blob, { contentType: "image/jpeg" });
+          if (error) throw error; paths.push(path);
+        }
+        await Store.insert(T, { pc, description: $("#rd-desc").value.trim() || "고장 화면", reporter: $("#rd-who").value, photos: paths });
+        d.close(); setMsg(`${pc}번 PC 고장 화면 ${paths.length}장 저장`); render();
+      } catch (e) { msg.textContent = "저장 실패: " + (e.message || e); $("#rd-ok").disabled = false; }
+    };
+  }
+  function viewPhoto(path) {
+    const d = dlg();
+    d.innerHTML = `<form method="dialog"><img class="rp-big-img" src="${esc(urls[path] || "")}" alt="고장 화면" /><div class="row"><button type="button" class="btn" id="rd-cancel">닫기</button></div></form>`;
+    d.showModal(); $("#rd-cancel").onclick = () => d.close();
+  }
+
   function askFix(r, box) {
     const d = dlg();
     d.innerHTML = `<form method="dialog"><h3>${r.pc}번 PC 해결 완료</h3>
@@ -100,7 +158,7 @@
     $("#rd-cancel").onclick = cancel; d.oncancel = () => { box.checked = false; };
     $("#rd-ok").onclick = async () => {
       try {
-        await Store.insert(H, { pc: r.pc, description: r.description, reported_at: r.created_at, reporter: r.reporter || "", fixer: $("#rd-who").value, fix_note: $("#rd-note").value.trim() });
+        await Store.insert(H, { pc: r.pc, description: r.description, reported_at: r.created_at, reporter: r.reporter || "", fixer: $("#rd-who").value, fix_note: $("#rd-note").value.trim(), photos: r.photos || [] });
         await Store.remove(T, r.id);
         d.close(); setMsg(`${r.pc}번 PC 해결 완료 (이력에 저장됨)`); render();
       } catch (e) { setMsg("처리 실패: " + e.message); }
@@ -109,11 +167,14 @@
 
   $("#repair-grid").addEventListener("click", (e) => {
     const a = e.target.closest("[data-add]"); if (a) return askAdd(Number(a.dataset.add));
+    const c = e.target.closest("[data-cam]"); if (c) return askCam(Number(c.dataset.cam));
+    const v = e.target.closest("[data-view]"); if (v) return viewPhoto(v.dataset.view);
   });
   $("#repair-grid").addEventListener("change", (e) => {
     const id = e.target.dataset && e.target.dataset.fix; if (!id || !e.target.checked) return;
     const r = open.find((x) => x.id === id); if (r) askFix(r, e.target);
   });
+  $("#repair-history").addEventListener("click", (e) => { const v = e.target.closest("[data-view]"); if (v) viewPhoto(v.dataset.view); });
   $("#rep-only").addEventListener("change", (e) => { onlyBad = e.target.checked; render(); });
   $("#rep-hist-pc").addEventListener("change", (e) => { histPc = e.target.value; renderHistory(); });
   $("#rep-hist-range").addEventListener("change", (e) => { histRange = e.target.value; renderHistory(); });
