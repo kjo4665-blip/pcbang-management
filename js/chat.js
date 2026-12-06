@@ -21,11 +21,25 @@
     const u = data ? data.signedUrl : ""; urlCache.set(path, u); return u;
   }
   // 표시용 이름·아이콘 (저장된 값은 그대로 두고 화면에서만 바꿔 보여줍니다)
-  const who = (d) => (String(d || "").startsWith("💻") ? { name: "까치산 레벨업PC", ic: '<i class="lv-ic">LV</i>' } : { name: "폰", ic: '<i class="ph-ic">📱</i>' });
+  const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
+  const who = (d) => (String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' });
+  async function loadNames() {
+    const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
+    if (data) { names.pc = data.pc_name || names.pc; names.phone = data.phone_name || names.phone; }
+    document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
+  }
+  async function renameDevices() {
+    const a = prompt("💻 PC 이름 (채팅에 표시됩니다)", names.pc); if (a === null) return;
+    const b = prompt("📱 폰 이름 (채팅에 표시됩니다)", names.phone); if (b === null) return;
+    names.pc = a.trim() || names.pc; names.phone = b.trim() || names.phone;
+    const { error } = await sb().from("chat_settings").upsert({ user_id: uid, pc_name: names.pc, phone_name: names.phone, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) alert("이름을 저장하지 못했습니다: " + error.message);
+    loadNames();
+  }
   function bubble(m) {
     const mine = m.device === DEVICE;
     const el = document.createElement("div");
-    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.day = dayKey(m.created_at);
+    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);
     el.innerHTML = `<div class="cm-from">${who(m.device).ic}<span>${esc(who(m.device).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
     if (m.image_path) imgUrl(m.image_path).then((u) => { const im = $(".cm-img", el); if (im && u) { im.src = u; im.addEventListener("click", () => window.open(u, "_blank")); im.addEventListener("load", scrollEnd, { once: true }); } });
     return el;
@@ -66,6 +80,7 @@
     scrollEnd();
   }
   async function catchUp() {
+    loadNames();
     if (!lastAt) return load();
     const { data } = await sb().from("chat_messages").select("*").gt("created_at", lastAt).order("created_at");
     (data || []).forEach(onIncoming);
@@ -117,6 +132,7 @@
 
   function wire() {
     const inp = $("#chat-input");
+    document.querySelectorAll("[data-chat-rename]").forEach((b) => b.addEventListener("click", renameDevices));
     $("#chat-send").addEventListener("click", send);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 120) + "px"; });
@@ -146,7 +162,7 @@
 
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
-    uid = s.user.id; started = true; wire(); await load(); subscribe();
+    uid = s.user.id; started = true; wire(); await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
   }
   const prev = window.loadAllModules;
