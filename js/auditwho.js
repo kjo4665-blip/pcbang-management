@@ -45,10 +45,10 @@
       const s = window.Staff;
       if (s) {
         if (list.includes(s.name)) return remember(s.name);
-        await notice(`<b>${esc(s.name)}</b>님, 아직 출근 전이에요.<br />매장 PC에서 출근 처리를 한 뒤 다시 눌러 주세요.`); return null;
+        await notice(`<b>${esc(s.name)}</b>님, 아직 출근 기록이 없어요.<br />매장 PC에서 출근을 기록한 후 재고조사를 해 주세요.`); return null;
       }
       if (!document.body.classList.contains("ml-lock")) return remember("관리자");   // 폰에서 관리자로 열린 상태
-      await notice("먼저 이름을 고르고 로그인해 주세요."); return null;
+      await notice("매장 PC에서 출근을 기록한 후 재고조사를 해 주세요."); return null;
     }
     if (list.length === 1) return remember(list[0]);
     if (list.length > 1) {
@@ -75,7 +75,7 @@
     let on = true; try { on = (await clockedIn()).includes(s.name); } catch (e) { return; }
     if (on) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("div"); b.id = "aw-banner"; b.className = "aw-banner"; v.prepend(b); }
-    b.innerHTML = `🕒 <b>${esc(s.name)}</b>님은 아직 출근 전이에요. 매장 PC에서 출근을 찍어야 재고조사를 저장할 수 있어요.`;
+    b.innerHTML = `🕒 <b>${esc(s.name)}</b>님, 아직 출근 기록이 없어요. 매장 PC에서 출근을 기록한 후 재고조사를 해 주세요.`;
   }
   setInterval(banner, 30000); setTimeout(banner, 3000);
   document.addEventListener("click", (e) => { if (e.target.closest(".tab, #sp-me, #stock-sub")) setTimeout(banner, 400); });
