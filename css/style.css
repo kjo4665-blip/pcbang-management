@@ -943,3 +943,11 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 @media (max-width: 900px) {
   #sv-list.cat-sel #stock-stats, #sv-list.cat-sel #stock-vendors, #sv-list.cat-sel #cart-bar, #sv-list.cat-sel #stock-filter { display: none !important; }
 }
+
+/* 모바일 재고조사(사진): 왼쪽 사진, 오른쪽에 품목명 + 수량 조절 + 저장 */
+.mc-prow { grid-template-columns: 84px 1fr; align-items: center; gap: 10px; }
+.mc-ph { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(128,128,128,.3); background: #fff; }
+.mc-ph.none { display: grid; place-items: center; font-size: 34px; background: rgba(245,166,0,.12); }
+.mc-pr { min-width: 0; } .mc-pl { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.mc-pl .mc-q { flex: none; } .mc-pl .mc-sv { flex: 1; min-width: 56px; }
+.mc-photo .mc-q button { width: 38px; }

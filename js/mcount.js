@@ -2,20 +2,21 @@
 (function () {
   const { esc } = window.UI;
   const T = "products";
-  let ov = null, prods = [], cat = "", q = "";
+  let ov = null, prods = [], cat = "", q = "", photo = false;
   const pend = new Map(); // id -> 입력 중인 수량
 
   function lock(on) { document.documentElement.style.overflow = on ? "hidden" : ""; }
-  async function open() {
+  async function open(withPhoto) {
+    photo = !!withPhoto;
     try { if (window.StockChange) await window.StockChange.reload(); } catch (e) {}
     prods = window.StockChange ? window.StockChange.products().slice() : [];
     prods.sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
     pend.clear(); cat = ""; q = "";
-    ov = document.createElement("div"); ov.id = "mc-ov";
-    ov.innerHTML = `<div class="mc-top"><b>📱 모바일 재고조사</b><span class="mc-sum" id="mc-sum"></span><button class="mc-x" id="mc-x">✕ 닫기</button></div>
+    ov = document.createElement("div"); ov.id = "mc-ov"; ov.className = photo ? "mc-photo" : "";
+    ov.innerHTML = `<div class="mc-top"><b>${photo ? "📷 모바일 재고조사(사진)" : "📱 모바일 재고조사"}</b><span class="mc-sum" id="mc-sum"></span><button class="mc-x" id="mc-x">✕ 닫기</button></div>
       <div class="mc-srch"><input id="mc-q" type="search" placeholder="🔍 품목명 검색" autocomplete="off" /></div>
       <div class="mc-cats" id="mc-cats"></div>
-      <div class="mc-cols"><span>품목명</span><span>수량</span><span>저장</span></div>
+      ${photo ? "" : `<div class="mc-cols"><span>품목명</span><span>수량</span><span>저장</span></div>`}
       <div class="mc-list" id="mc-list"></div>
       <div class="mc-bulk"><button id="mc-all" class="mc-all">일괄 저장</button></div>`;
     document.body.appendChild(ov); lock(true);
@@ -48,9 +49,12 @@
   function row(p) {
     const cur = pend.has(p.id) ? pend.get(p.id) : Number(p.qty);
     const dirty = pend.has(p.id) && pend.get(p.id) !== Number(p.qty);
-    return `<div class="mc-row" data-id="${p.id}"><div class="mc-nm"><b>${esc(p.name)}</b><small>현재 ${p.qty}${esc(p.unit || "개")} · ${esc(p.cat || "분류 없음")}</small></div>
-      <div class="mc-q"><button data-d="-1" aria-label="빼기">−</button><input type="number" inputmode="numeric" min="0" value="${cur}" /><button data-d="1" aria-label="더하기">+</button></div>
-      <button class="mc-sv${dirty ? " on" : ""}" data-save>저장</button></div>`;
+    const info = `<div class="mc-nm"><b>${esc(p.name)}</b><small>현재 ${p.qty}${esc(p.unit || "개")} · ${esc(p.cat || "분류 없음")}</small></div>`;
+    const ctl = `<div class="mc-q"><button data-d="-1" aria-label="빼기">−</button><input type="number" inputmode="numeric" min="0" value="${cur}" /><button data-d="1" aria-label="더하기">+</button></div>`;
+    const sv = `<button class="mc-sv${dirty ? " on" : ""}" data-save>저장</button>`;
+    if (!photo) return `<div class="mc-row" data-id="${p.id}">${info}${ctl}${sv}</div>`;
+    const img = p.photo_url ? `<img class="mc-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="mc-ph none">${esc(window.UI.icon(p.cat))}</div>`;
+    return `<div class="mc-row mc-prow" data-id="${p.id}">${img}<div class="mc-pr">${info}<div class="mc-pl">${ctl}${sv}</div></div></div>`;
   }
   function paintList() {
     const rows = shown();
@@ -113,8 +117,9 @@
     const head = document.querySelector("#sv-list .card-head"), a = document.getElementById("btn-stock-audit");
     if (!head || !a || document.getElementById("btn-mcount")) return;
     const b = document.createElement("button"); b.id = "btn-mcount"; b.className = "btn"; b.textContent = "📱 모바일재고조사"; b.hidden = a.hidden;
-    a.after(b); b.addEventListener("click", open);
-    new MutationObserver(() => { b.hidden = a.hidden; }).observe(a, { attributes: true, attributeFilter: ["hidden"] });
+    const b2 = document.createElement("button"); b2.id = "btn-mcount-photo"; b2.className = "btn"; b2.textContent = "📷 모바일재고조사(사진)"; b2.hidden = a.hidden;
+    a.after(b); b.after(b2); b.addEventListener("click", () => open(false)); b2.addEventListener("click", () => open(true));
+    new MutationObserver(() => { b.hidden = b2.hidden = a.hidden; }).observe(a, { attributes: true, attributeFilter: ["hidden"] });
   }
   mount();
 })();
