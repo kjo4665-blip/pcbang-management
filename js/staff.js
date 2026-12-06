@@ -95,10 +95,11 @@
     const e = (await list()).find((x) => x.id === id); if (!e) return;
     cur = id; render(e); const box = $("#staff-detail"); box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  const dispName = (e, k, i, arr) => `${e.name} ${(KINDS.find((x) => x[0] === k) || [0, k])[1].replace(/^\S+\s/, "")}${arr.length > 1 ? " " + (i + 1) : ""}`;
   function filesHtml(e) {
     const f = e.files || {};
     return KINDS.map(([k, label]) => `<div class="stf-kind"><b>${label}</b>
-      <ul class="list">${(f[k] || []).map((x, i) => `<li><span>${esc(x.name)}</span><span class="prod-actions">${k === "contract" ? "" : `<button class="btn small" data-sf-ocr="${k}:${i}">🔍 읽기</button>`}<button class="btn small" data-sf-view="${k}:${i}">보기</button><button class="btn small" data-sf-del="${k}:${i}">삭제</button></span></li>`).join("") || '<li class="muted">업로드된 파일이 없습니다.</li>'}</ul>
+      <ul class="list">${(f[k] || []).map((x, i) => `<li><span>${esc(dispName(e, k, i, f[k]))}</span><span class="prod-actions">${k === "contract" ? "" : `<button class="btn small" data-sf-ocr="${k}:${i}">🔍 읽기</button>`}<button class="btn small" data-sf-view="${k}:${i}">보기</button><button class="btn small" data-sf-del="${k}:${i}">삭제</button></span></li>`).join("") || '<li class="muted">업로드된 파일이 없습니다.</li>'}</ul>
       <label class="stf-up">⬆️ 사진 · PDF 올리기<input type="file" accept="image/*,application/pdf" multiple data-sf-up="${k}" /></label></div>`).join("");
   }
   const inp = (id, label, val, extra = "") => `<label class="fld"><span>${label}</span><input id="${id}" value="${esc(val)}" ${extra} /></label>`;
@@ -201,7 +202,7 @@
       const jobs = []; // {dir, name, path}
       emps.forEach((e) => { for (const [k, arr] of Object.entries(e.files || {})) (arr || []).forEach((f, i) => {
         const ext = (f.path.split(".").pop() || "jpg").toLowerCase();
-        jobs.push({ dir: safe(e.name), name: `${KLABEL[k] || k}${arr.length > 1 ? "_" + (i + 1) : ""}.${ext}`, path: f.path }); }); });
+        jobs.push({ dir: safe(e.name), name: `${safe(e.name)} ${KLABEL[k] || k}${arr.length > 1 ? " " + (i + 1) : ""}.${ext}`, path: f.path }); }); });
       if (!jobs.length) return msg("내려받을 서류가 없습니다.");
       let root = null;
       if (mode === "dir") {
@@ -258,7 +259,7 @@
       }
       if (t.dataset && t.dataset.sfView) {
         const [k, i] = t.dataset.sfView.split(":"); const e = (await list()).find((x) => x.id === cur);
-        const f = e.files[k][i]; const { data, error } = await sb().storage.from("staff").createSignedUrl(f.path, 600); if (error) throw error; return viewDoc(data.signedUrl, f, e.name, k);
+        const f = { ...e.files[k][i], name: dispName(e, k, i, e.files[k]) }; const { data, error } = await sb().storage.from("staff").createSignedUrl(f.path, 600); if (error) throw error; return viewDoc(data.signedUrl, f, e.name, k);
       }
       if (t.dataset && t.dataset.sfDel) {
         const [k, i] = t.dataset.sfDel.split(":"); if (!confirm("이 파일을 삭제할까요? (복구할 수 없습니다)")) return;
