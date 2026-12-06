@@ -23,11 +23,11 @@
   }
   // 표시용 이름·아이콘 (저장된 값은 그대로 두고 화면에서만 바꿔 보여줍니다)
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
-  const who = (d) => (String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' });
+  const who = (d, sender) => { const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
   async function loadNames() {
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
     if (data) { names.pc = data.pc_name || names.pc; names.phone = data.phone_name || names.phone; }
-    document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
+    document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev, el.dataset.sender); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
   }
   async function renameDevices() {
     const a = prompt("💻 PC 이름 (채팅에 표시됩니다)", names.pc); if (a === null) return;
@@ -40,8 +40,8 @@
   function bubble(m) {
     const mine = m.device === DEVICE;
     const el = document.createElement("div");
-    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);
-    el.innerHTML = `<div class="cm-from">${who(m.device).ic}<span>${esc(who(m.device).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
+    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.day = dayKey(m.created_at);
+    el.innerHTML = `<div class="cm-from">${who(m.device, m.sender).ic}<span>${esc(who(m.device, m.sender).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
     if (m.image_path) imgUrl(m.image_path).then((u) => { const im = $(".cm-img", el); if (im && u) { im.src = u; im.addEventListener("click", () => window.open(u, "_blank")); im.addEventListener("load", scrollEnd, { once: true }); } });
     return el;
   }
@@ -118,7 +118,7 @@
         const { error: ue } = await sb().storage.from("chat").upload(image_path, blob, { contentType: "image/jpeg" });
         if (ue) throw ue;
       }
-      const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body: text, image_path }).select().single();
+      const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body: text, image_path, sender: (window.Staff && window.Staff.name) || "" }).select().single();
       if (error) throw error;
       sentIds.add(data.id); inp.value = ""; inp.style.height = ""; setPending(null);
       add(data, { initial: true }); scrollEnd();
@@ -129,7 +129,7 @@
   async function pushOther(m) {
     try {
       if (!myEndpoint) { const reg = await navigator.serviceWorker.ready; const s = await reg.pushManager.getSubscription(); myEndpoint = s ? s.endpoint : ""; }
-      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + who(m.device).name + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint } });
+      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + who(m.device, m.sender).name + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint } });
     } catch (e) {}
   }
 

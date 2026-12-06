@@ -279,7 +279,7 @@
     newQty = Math.max(0, Number(newQty) || 0);
     const delta = newQty - Number(p.qty);
     await Store.update(T, p.id, { qty: newQty });
-    if (delta !== 0) await Store.insert("stock_moves", { product_id: p.id, product_name: p.name, delta, qty_after: newQty, reason });
+    const nm = window.Staff && window.Staff.name; if (delta !== 0) await Store.insert("stock_moves", { product_id: p.id, product_name: p.name, delta, qty_after: newQty, reason: nm ? reason + " · " + nm : reason });
     p.qty = newQty;
     return delta;
   }

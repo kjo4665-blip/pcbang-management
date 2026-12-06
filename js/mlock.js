@@ -61,6 +61,7 @@
       if (locked && !ad) { ad = document.createElement("button"); ad.id = "ml-admin"; ad.className = "tab"; ad.style.setProperty("--o", "999"); ad.innerHTML = '<span class="ti">🔓</span><span class="tl">관리자</span>'; ad.onclick = () => ask("home"); nav.appendChild(ad); }
     }
   }
+  window.MLock = { unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); } };
   function guard() {
     if (unlocked() || OPEN.includes(cur())) return;
     if (busy) return; busy = true; const want0 = cur();

@@ -40,7 +40,7 @@
   $("#ck-list").addEventListener("change", async (e) => {
     const id = e.target.dataset.ck;
     if (!id) return;
-    const actor = $("#ck-actor").value.trim();
+    const actor = (window.Staff && window.Staff.name) || $("#ck-actor").value.trim();
     try {
       const { error } = await Store.client().from("checklist_checks").upsert(
         { user_id: await Store.uid(), biz_date: date, shift, task_id: id, done: e.target.checked, actor, at: new Date().toISOString() },

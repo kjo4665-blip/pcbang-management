@@ -94,7 +94,7 @@
   }
   async function open(id) {
     const e = (await list()).find((x) => x.id === id); if (!e) return;
-    cur = id; render(e); const box = $("#staff-detail"); box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
+    cur = id; render(e); const box = $("#staff-detail"); box.dataset.emp = id; box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   const dispName = (e, k, i, arr) => `${e.name} ${(KINDS.find((x) => x[0] === k) || [0, k])[1].replace(/^\S+\s/, "")}${arr.length > 1 ? " " + (i + 1) : ""}`;
   function filesHtml(e) {

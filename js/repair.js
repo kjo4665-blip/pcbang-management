@@ -8,7 +8,7 @@
 
   const setMsg = (t) => { $("#repair-msg").textContent = t; };
   const kst = (d) => new Date(d).toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const who = () => { const s = $("#worker-select"); return s && s.value ? s.value : ""; };
+  const who = () => { if (window.Staff && window.Staff.name && window.Staff.name !== "관리자") return window.Staff.name; const s = $("#worker-select"); return s && s.value ? s.value : ""; };
 
   async function load() {
     [open, history] = await Promise.all([
