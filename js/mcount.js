@@ -23,7 +23,7 @@
     ov.querySelector("#mc-x").onclick = close;
     ov.querySelector("#mc-all").onclick = saveAll;
     ov.querySelector("#mc-q").oninput = (e) => { q = e.target.value.trim().toLowerCase(); paintList(); };
-    ov.querySelector("#mc-cats").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; cat = b.dataset.c; paintCats(); paintList(); };
+    ov.querySelector("#mc-cats").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; cat = b.dataset.c; paintCats(); paintList(); ov.querySelector("#mc-list").scrollTop = 0; };
     ov.querySelector("#mc-list").addEventListener("click", onClick);
     ov.querySelector("#mc-list").addEventListener("input", onInput);
     paintCats(); paintList();

@@ -312,7 +312,10 @@
   });
 
   $("#stock-search").addEventListener("input", render);
-  $("#stock-cats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; catFilter = b.dataset.cat; render(); });
+  $("#stock-cats").addEventListener("click", async (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; catFilter = b.dataset.cat; await render();
+    // 폰: 카테고리를 누르면 바로 아래 품목 목록(재고조사 카드)이 보이도록 내려갑니다
+    if (window.matchMedia("(max-width: 900px)").matches) { const l = $("#stock-list"); if (l) { const y = l.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } }
+  });
   $("#stock-filter").addEventListener("click", (e) => {
     const f = e.target.dataset.filter;
     if (!f) return;
