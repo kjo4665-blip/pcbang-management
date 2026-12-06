@@ -105,7 +105,7 @@
   function render(e) {
     const age = ageOf(e.birth_date);
     $("#staff-detail").innerHTML = `
-      <div class="card-head"><h2>📂 ${esc(e.name)} 상세</h2><button class="btn small" id="sf-close">닫기 ✕</button></div>
+      <div class="card-head"><h2>📂 ${esc(e.name)} 상세</h2><span class="stf-banner-btns"><button class="btn small" data-docs="${e.id}:dir">📥 서류 폴더로 저장</button><button class="btn small" data-docs="${e.id}:zip">🗜️ ZIP</button><button class="btn small" id="sf-close">닫기 ✕</button></span></div>
       <div class="stf-sec"><h3>👤 기본 정보</h3><div class="stf-grid">
         ${inp("sf-phone", "연락처", e.phone, 'placeholder="010-0000-0000"')}
         <label class="fld"><span>생년월일</span><input id="sf-birth" type="date" value="${esc(e.birth_date)}" /><small id="sf-age">${age !== "" ? "만 " + age + "세" : ""}</small></label>
@@ -189,9 +189,42 @@
     } catch (err) { box.innerHTML = `<p class="muted">읽기 실패: ${esc(err.message || err)}</p>`; }
   }
 
+  // ---------- 서류 내려받기: 까치산 / 직원서류 / 직원이름 ----------
+  const safe = (x) => String(x).replace(/[\\/:*?"<>|]/g, "_").trim() || "이름없음";
+  const KLABEL = { health: "보건증", idcard: "신분증", bank: "통장사본" };
+  let zipP = null;
+  const loadZip = () => zipP ||= new Promise((res, rej) => { if (window.JSZip) return res(window.JSZip); const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"; sc.onload = () => res(window.JSZip); sc.onerror = () => { zipP = null; rej(new Error("ZIP 도구를 불러오지 못했습니다.")); }; document.head.appendChild(sc); });
+  async function exportDocs(scope, mode) {
+    const msg = (t) => { const el = scope === "all" ? $("#emp-msg") : ($("#sf-msg") || $("#emp-msg")); el.textContent = t; };
+    try {
+      let emps = await list(); if (scope !== "all") emps = emps.filter((e) => e.id === scope);
+      const jobs = []; // {dir, name, path}
+      emps.forEach((e) => { for (const [k, arr] of Object.entries(e.files || {})) (arr || []).forEach((f, i) => {
+        const ext = (f.path.split(".").pop() || "jpg").toLowerCase();
+        jobs.push({ dir: safe(e.name), name: `${KLABEL[k] || k}${arr.length > 1 ? "_" + (i + 1) : ""}.${ext}`, path: f.path }); }); });
+      if (!jobs.length) return msg("내려받을 서류가 없습니다.");
+      let root = null;
+      if (mode === "dir") {
+        if (!window.showDirectoryPicker) { mode = "zip"; msg("이 브라우저는 폴더 저장을 지원하지 않아 ZIP으로 받습니다. (크롬·엣지 사용 시 폴더 저장 가능)"); }
+        else { try { root = await window.showDirectoryPicker({ mode: "readwrite" }); } catch (err) { return msg("폴더 선택을 취소했습니다."); }
+          root = await (await (await root.getDirectoryHandle("까치산", { create: true })).getDirectoryHandle("직원서류", { create: true })); }
+      }
+      const zip = mode === "zip" ? new (await loadZip())() : null; let n = 0;
+      for (const j of jobs) {
+        msg(`받는 중… ${++n}/${jobs.length} ${j.dir}/${j.name}`);
+        const { data, error } = await sb().storage.from("staff").download(j.path); if (error) throw error;
+        if (zip) zip.file(`까치산/직원서류/${j.dir}/${j.name}`, data);
+        else { const d = await root.getDirectoryHandle(j.dir, { create: true }); const fh = await d.getFileHandle(j.name, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+      }
+      if (zip) { const blob = await zip.generateAsync({ type: "blob" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `직원서류_${new Date().toLocaleDateString("sv-SE")}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      msg(`✅ 서류 ${jobs.length}개 저장 완료 — ${zip ? "ZIP 파일(까치산/직원서류/직원이름 구조)" : "선택한 폴더 안의 까치산/직원서류/직원이름"}`);
+    } catch (err) { msg("내려받기 실패: " + (err.message || err)); }
+  }
+
   document.addEventListener("click", async (ev) => {
     const t = ev.target;
     try {
+      if (t.dataset && t.dataset.docs) { const [sc, md] = t.dataset.docs.split(":"); return exportDocs(sc, md); }
       if (t.dataset && t.dataset.sfOcr) { const [k, i] = t.dataset.sfOcr.split(":"); return runOcr(k, Number(i)); }
       if (t.id === "ocr-apply") {
         (($("#sf-ocr")._found) || []).forEach((o) => { const el = $("#" + o.id); if (el) { el.value = o.val; el.classList.add("stf-filled"); } });

@@ -225,7 +225,7 @@
             <span class="stf-banner-btns"><button class="btn small" id="stf-pw-change">🔑 비밀번호 변경</button><button class="btn small" id="stf-lock-now">🔒 지금 잠그기</button></span></div>
           <div class="card">
             <div class="card-head"><div><h2>직원 관리</h2><p class="muted" style="margin:0">직원을 등록하면 출퇴근 화면에서 이름을 골라 기록합니다. <b>상세</b>에서 인적사항과 서류를 관리하세요.</p></div>
-              <button id="btn-staff-xlsx" class="btn primary">📗 엑셀로 저장</button></div>
+              <span class="stf-banner-btns"><button id="btn-staff-docs" class="btn" data-docs="all:dir">📥 서류 폴더로 저장</button><button id="btn-staff-zip" class="btn" data-docs="all:zip">🗜️ ZIP</button><button id="btn-staff-xlsx" class="btn primary">📗 엑셀로 저장</button></span></div>
             <div class="row">
               <input id="emp-name" placeholder="새 직원 이름" />
               <button id="btn-emp-add" class="btn primary">＋ 직원 등록</button>
@@ -550,7 +550,7 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=3"></script>
-  <script src="js/staff.js?v=3"></script>
+  <script src="js/staff.js?v=4"></script>
   <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=64"></script>
   <script src="js/order.js?v=63"></script>
