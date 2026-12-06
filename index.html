@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=121" />
+  <link rel="stylesheet" href="css/style.css?v=122" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -135,6 +135,8 @@
       <button data-tab="cost" class="tab" style="--o:52"><span class="ti">🧮</span><span class="tl">원가율</span></button>
       <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
       <button data-tab="chat" class="tab" style="--o:12"><span class="ti">💬</span><span class="tl">채팅</span> <span class="tb" hidden></span></button>
+      <button data-tab="suggest" class="tab" style="--o:14"><span class="ti">💡</span><span class="tl">건의/오류 게시판</span></button>
+      <button data-tab="complaints" class="tab" style="--o:15"><span class="ti">📮</span><span class="tl">불편접수함</span> <span class="tb" hidden></span></button>
     </nav>
 
     <main>
@@ -457,6 +459,16 @@
       </section>
 
 
+      <section id="view-suggest" class="view">
+        <div class="card"><h2>💡 건의 / 기능 오류 게시판</h2>
+          <p class="muted">좋은 건의나 오류를 알려 주면 사장님이 평가하고 <b>상금</b>을 드려요. 사진도 올릴 수 있어요.</p>
+          <div id="sg-root"><p class="muted">불러오는 중…</p></div></div>
+      </section>
+      <section id="view-complaints" class="view">
+        <div class="card"><h2>📮 불편접수함 (손님 QR)</h2>
+          <p class="muted">흡연실·기계 옆·출입문·좌석 칸막이의 QR로 들어온 내용이에요. 사장님만 볼 수 있어요. · <a href="qr-print.html" target="_blank" rel="noopener">QR 인쇄 페이지 열기</a></p>
+          <div id="cp-chips" class="chips"></div><ul id="cp-list" class="list"></ul></div>
+      </section>
       <section id="view-notice" class="view">
         <div class="card">
           <h2>공지</h2>
@@ -547,6 +559,8 @@
   <script src="js/mcount.js?v=4"></script>
   <script src="js/auditlog.js?v=1"></script>
   <script src="js/auditlinks.js?v=1"></script>
+  <script src="js/complaints.js?v=1"></script>
+  <script src="js/suggest.js?v=1"></script>
   <script src="js/repair.js?v=91"></script>
   <script src="js/checklist_data.js?v=63"></script>
   <script src="js/checklist.js?v=65"></script>
@@ -557,7 +571,7 @@
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=6"></script>
   <script src="js/staff.js?v=12"></script>
-  <script src="js/mlock.js?v=5"></script>
+  <script src="js/mlock.js?v=6"></script>
   <script src="js/staffpin.js?v=4"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/extra.js?v=66"></script>

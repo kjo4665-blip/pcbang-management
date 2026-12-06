@@ -1027,3 +1027,14 @@ button[hidden] { display: none !important; }
 .sstat .t { margin: 0 -20px; padding: 14px 20px; color: #fff; border-radius: 15px 15px 0 0; }
 .sstat .v { margin-top: 12px; }
 .sstat.a .t { background: #2f78c4; } .sstat.b .t { background: #d9573a; } .sstat.c .t { background: #d98a0b; }
+
+/* 불편접수함 · 건의/오류 게시판 */
+.cp-item, .sg-item { list-style: none; border: 1px solid rgba(128,128,128,.3); border-radius: 14px; padding: 12px; margin: 10px 0; display: grid; gap: 6px; }
+.cp-top, .sg-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .cp-st, .sg-st { margin-left: auto; font-weight: 700; }
+.cp-body, .sg-text { margin: 4px 0; word-break: break-word; } .cp-ph { max-width: 220px; max-height: 160px; border-radius: 10px; cursor: zoom-in; }
+.cp-memo, .sg-box input, .sg-box textarea, .sg-box select { width: 100%; } .cp-act, .sg-adm { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .sg-adm input[data-f="comment"] { flex: 1 1 100%; } .sg-adm input[data-f="reward"] { width: 110px; }
+.sg-box { border: 2px dashed rgba(128,128,128,.4); border-radius: 14px; padding: 12px; display: grid; gap: 8px; margin-bottom: 14px; } .sg-kinds, .sg-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.sg-me { background: #fff3dc; border-radius: 12px; padding: 10px 12px; margin: 8px 0; } .sg-cm { background: #e8f2fc; border-radius: 10px; padding: 8px 10px; }
+.sg-tbl { width: 100%; border-collapse: collapse; margin: 10px 0; } .sg-tbl th, .sg-tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(128,128,128,.25); } .sg-tbl tfoot td { font-weight: 800; border-top: 2px solid rgba(128,128,128,.5); }
+.sg-set { flex-wrap: wrap; gap: 8px; } .sg-set label { display: grid; gap: 4px; font-size: 14px; } .sg-set input { width: 110px; }
+.st-adopted, .st-done { color: #1a8f3c; } .st-rejected { color: #c0392b; } .st-hold { color: #8a8f98; }

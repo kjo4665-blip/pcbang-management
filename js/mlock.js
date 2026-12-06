@@ -1,7 +1,7 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN = ["stock", "chat", "repair", "checklist"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
+  const OPEN = ["stock", "chat", "repair", "checklist", "suggest"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const unlocked = () => noPw || Date.now() < until();
@@ -9,7 +9,7 @@
   const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
 
   const dlg = document.createElement("dialog"); dlg.id = "ml-dlg";
-  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·업무리스트는 바로 쓸 수 있어요.</p>
+  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·업무리스트·건의/오류 게시판은 바로 쓸 수 있어요.</p>
     <input id="ml-pw" type="password" inputmode="text" autocomplete="off" placeholder="관리자 비밀번호" /><div id="ml-msg" class="muted"></div>
     <div class="row"><button id="ml-no" class="btn">취소</button><button id="ml-ok" class="btn primary">확인</button></div>`;
   document.body.appendChild(dlg);
