@@ -938,3 +938,8 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 .sc-step [data-ainc] { background: #e5483b; } .sc-step [data-adec] { background: #2f7de1; }
 .sc-step [data-ainc]:active, .sc-step [data-adec]:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
 .mc-q button[data-d="1"] { color: #e5483b; border-color: #e5483b; } .mc-q button[data-d="-1"] { color: #2f7de1; border-color: #2f7de1; }
+
+/* 폰: 카테고리를 고르면 사이의 메뉴(통계·구매처·자동 담기 등)는 숨기고 품목이 바로 아래에 나옵니다 ('전체'를 누르면 다시 보임) */
+@media (max-width: 900px) {
+  #sv-list.cat-sel #stock-stats, #sv-list.cat-sel #stock-vendors, #sv-list.cat-sel #cart-bar, #sv-list.cat-sel #stock-filter { display: none !important; }
+}
