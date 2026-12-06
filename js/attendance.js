@@ -273,6 +273,7 @@
       if (!r.ok) return warnBeep(r.error), msg("⚠️ " + (r.error || "저장 실패"));
       msg(`${worker}님 ${type === "in" ? "출근" : "퇴근"} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`);
       warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
+      if (type === "in" && window.NoticeGate) setTimeout(() => window.NoticeGate.run(worker), 2500);   // 출근 인사 음성 뒤에 공지 확인
       await render();
     } catch (e) { msg("저장 실패: " + e.message); }
   }

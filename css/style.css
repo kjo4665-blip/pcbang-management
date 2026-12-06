@@ -1053,3 +1053,18 @@ button[hidden] { display: none !important; }
 
 .nav-sort, .nav-sort-bar { display: none; }
 @media (min-width: 1100px) { .nav-sort-bar[hidden], .nav-sort[hidden] { display: none !important; } #tabs .nav-sort { display: flex; } #tabs .nav-sort-bar { display: block; } }
+
+/* 출근 시 공지 확인 (전체 화면, 다 체크해야 닫힘) */
+#ng-ov { position: fixed; inset: 0; z-index: 99999; background: rgba(15,18,30,.82); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#ng-ov .ng-box { background: var(--card, #fff); color: var(--text); width: min(720px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 16px; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+#ng-ov h2 { margin: 0 0 6px; }
+#ng-ov .ng-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+#ng-ov .ng-list li { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+#ng-ov .ng-list label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+#ng-ov .ng-list input { width: 26px; height: 26px; flex: none; margin-top: 2px; }
+#ng-ov .ng-body { display: inline-block; margin-top: 4px; font-size: 16px; line-height: 1.5; }
+#ng-ov .big { width: 100%; padding: 14px; font-size: 18px; }
+#ng-ov .big:disabled { opacity: .45; }
+.nt-status { margin-top: 18px; }
+.nt-status h3 { margin: 0 0 6px; }
+.ng-ok { color: #1f9d55; font-size: 14px; } .ng-no { color: #d9573a; font-size: 14px; font-weight: 700; }
