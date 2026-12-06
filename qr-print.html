@@ -16,7 +16,8 @@
   .tag { border: 2px dashed #999; border-radius: 6mm; padding: 6mm 4mm; text-align: center; height: 128mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #fff; }
   .tag .store { font-size: 11pt; color: #555; }
   .tag h2 { margin: 0; font-size: 20pt; line-height: 1.25; }
-  .tag .place { font-size: 24pt; font-weight: 900; background: #f4a300; color: #fff; padding: 2mm 8mm; border-radius: 99px; }
+  .tag .place { font-size: 24pt; font-weight: 900; background: #f4a300; color: #fff; padding: 2mm 6mm; border-radius: 99px; white-space: nowrap; letter-spacing: -0.06em; }
+  .tag .place.long { font-size: 21pt; letter-spacing: -0.08em; }
   .tag img { width: 62mm; height: 62mm; image-rendering: pixelated; background: #fff; }
   .tag p { margin: 0; font-size: 12pt; color: #333; }
   @media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; width: auto; padding: 0; } }
@@ -30,7 +31,7 @@
   document.getElementById("sheet").innerHTML = items.map(([k, t, sub]) => `<div class="tag">
     <div class="store">레벨업 PC CAFE · 까치산점</div>
     <h2>${sub}<br />QR로 알려 주세요</h2>
-    <div class="place">${t}</div>
+    <div class="place${t.length > 9 ? " long" : ""}">${t}</div>
     <img src="qr/${k}.svg" alt="QR ${t}" />
     <p>휴대폰 카메라로 QR을 비추면 열려요<br /><small>이름·연락처 없이 보낼 수 있어요</small></p></div>`).join("");
 </script>
