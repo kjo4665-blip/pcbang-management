@@ -783,12 +783,12 @@ html.chatwin .chat-box { height: 100vh; border-radius: 0; border: 0; }
   main { grid-area: main; margin: 0; width: 100%; max-width: 1500px; }
   #tabs { grid-area: nav; flex-direction: column; flex-wrap: nowrap; gap: 2px; padding: 8px 10px 28px 16px; overflow-x: hidden; overflow-y: auto; border-bottom: 0; border-right: 1px solid var(--line); position: sticky; top: 0; align-self: start; height: 100vh; }
   #tabs .tab, #tabs .tab-grp, #tabs .tab-fold { order: var(--o, 0); }
-  #tabs .tab { width: 100%; display: flex; align-items: center; gap: 4px; text-align: left; padding: 11px 12px; font-size: 16px; opacity: .78; border: 0 !important; border-left: 4px solid transparent !important; border-radius: 10px; }
+  #tabs .tab { width: 100%; display: flex; align-items: center; gap: 4px; text-align: left; padding: 7px 12px; font-size: 16px; opacity: .78; border: 0 !important; border-left: 4px solid transparent !important; border-radius: 10px; }
   #tabs .tab:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 9%, transparent); }
   #tabs .tab.is-active { opacity: 1; font-weight: 800; background: color-mix(in srgb, var(--accent) 18%, transparent); border-left-color: var(--accent) !important; }
   #tabs .tab .ti { width: 28px; margin-right: 6px; text-align: center; font-size: 20px; flex: none; }
   #tabs .tab .tb { margin-left: auto; }
-  .tab-grp { display: block; font-size: 12px; font-weight: 800; letter-spacing: .04em; opacity: .5; margin: 16px 8px 4px; }
+  .tab-grp { display: block; font-size: 12px; font-weight: 800; letter-spacing: .04em; opacity: .5; margin: 12px 8px 2px; }
   .tab-fold { display: block; align-self: flex-end; border: 0; background: transparent; cursor: pointer; font-size: 13px; opacity: .55; padding: 4px 8px; color: var(--text); }
   .tab-fold:hover { opacity: 1; }
   body.navfold #tabs { padding-left: 8px; padding-right: 8px; }
