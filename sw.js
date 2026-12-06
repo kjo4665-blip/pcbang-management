@@ -5,9 +5,13 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", (e) => {
   let d = { title: "까치산 관리", body: "" };
   try { d = Object.assign(d, e.data.json()); } catch (err) {}
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: "assets/push-banner.png", tag: d.title + d.body }));
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: "assets/push-banner.png", tag: d.title + d.body, data: { url: d.url || "" } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then((cs) => (cs.length ? cs[0].focus() : self.clients.openWindow("./"))));
+  const hash = (e.notification.data && e.notification.data.url) || "";
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((cs) => {
+    if (cs.length) { cs[0].focus(); if (hash) cs[0].postMessage({ type: "go", hash }); return; }
+    return self.clients.openWindow("./" + hash);
+  }));
 });
