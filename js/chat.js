@@ -222,7 +222,7 @@
   // 메인 화면: 채팅창이 꺼졌을 때 다시 열기 안내
   function lockWatcher() {
     const ov = document.createElement("div"); ov.id = "chat-lock-ov"; ov.hidden = true;
-    ov.innerHTML = '<div class="clo-card"><div class="clo-ic">💬</div><h2>채팅창이 꺼져 있습니다</h2><p>채팅창은 항상 켜 두어야 합니다.<br>아래 버튼으로 다시 열어 주세요.</p><button class="btn primary" id="clo-open">💬 채팅창 다시 열기</button><details><summary class="muted">채팅을 끄려면 (관리자)</summary><div class="row"><input id="clo-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off" /><button class="btn" id="clo-off">확인</button></div><div class="cc-msg" id="clo-msg"></div></details></div>';
+    ov.innerHTML = '<div class="clo-card"><div class="clo-ic">💬</div><h2>채팅창이 꺼져 있습니다</h2><p>채팅창은 항상 켜 두어야 합니다.<br>자동으로 다시 열어 보는 중이에요. 안 열리면 아래 버튼을 눌러 주세요.<br><small class="muted">(주소창 오른쪽의 팝업 차단 표시에서 “항상 허용”을 선택하면 앞으로 완전히 자동으로 열려요)</small></p><button class="btn primary" id="clo-open">💬 채팅창 다시 열기</button><details><summary class="muted">채팅을 끄려면 (관리자)</summary><div class="row"><input id="clo-pw" type="password" placeholder="관리자 비밀번호" autocomplete="off" /><button class="btn" id="clo-off">확인</button></div><div class="cc-msg" id="clo-msg"></div></details></div>';
     document.body.appendChild(ov);
     $("#clo-open").addEventListener("click", () => { if (!openChatWin()) $("#clo-msg").textContent = "팝업이 차단되었습니다. 주소창 오른쪽에서 팝업을 허용해 주세요."; });
     $("#clo-off").addEventListener("click", async () => {
@@ -230,7 +230,17 @@
       if (r === "bad") { $("#clo-pw").value = ""; return ($("#clo-msg").textContent = "비밀번호가 맞지 않습니다."); }
       try { localStorage.removeItem(LOCK); } catch (e) {} ov.hidden = true;
     });
-    setInterval(() => { let lk = false; try { lk = localStorage.getItem(LOCK) === "1"; } catch (e) {} ov.hidden = !(lk && started && !winAlive()); }, 2000);
+    // 채팅창이 꺼진 걸 알면 자동으로 다시 열어 봅니다. (브라우저가 팝업을 막으면 안내 창에서 버튼으로 / 주소창에서 이 사이트의 팝업을 '항상 허용'하면 완전 자동)
+    let lastTry = 0;
+    setInterval(() => {
+      let lk = false; try { lk = localStorage.getItem(LOCK) === "1"; } catch (e) {}
+      const dead = lk && started && !winAlive();
+      if (dead && Date.now() - lastTry > 8000) {
+        lastTry = Date.now();
+        try { const w = openChatWin(); if (w) { ov.hidden = true; return; } } catch (e) {}
+      }
+      ov.hidden = !dead;
+    }, 2000);
   }
 
   async function start() {
