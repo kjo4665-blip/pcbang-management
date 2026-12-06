@@ -40,6 +40,7 @@
 
   // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
   function showTab(name) {
+    if (name === "handover") name = "settle"; // 인수인계는 「정산 및 인수인계」로 합쳐졌습니다 (옛 주소·북마크 호환)
     if (!document.querySelector(`.tab[data-tab="${name}"]`)) name = "home";
     $$(".tab").forEach((x) => x.classList.toggle("is-active", x.dataset.tab === name));
     $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + name));

@@ -14,6 +14,7 @@
     const now = Date.now();
     const openCount = hoAll.filter((h) => !h.done).length;
     $("#ho-count").textContent = `미완료 ${openCount}건`;
+    { const tb = document.querySelector('.tab[data-tab="settle"] .tb'); if (tb) { tb.textContent = openCount > 99 ? "99+" : String(openCount); tb.hidden = !openCount; } }
     let rows = hoAll.filter((h) => hoFilter === "all" || (hoFilter === "open" ? !h.done : h.urgent && !h.done));
     rows = rows.slice().sort((a, b) => Number(b.urgent && !b.done) - Number(a.urgent && !a.done) || Number(a.done) - Number(b.done));
     $("#ho-list").innerHTML = rows.length ? rows.map((h) => {

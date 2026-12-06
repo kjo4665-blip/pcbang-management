@@ -799,3 +799,13 @@ html.chatwin .chat-box { height: 100vh; border-radius: 0; border: 0; }
   body.navfold .tab-fold { align-self: center; transform: rotate(180deg); }
 }
 html.chatwin #app:not([hidden]) { display: block; }
+
+/* ---- 정산 및 인수인계: PC는 좌우 2단, 폰은 위아래 ---- */
+.sh-cols { display: block; }
+.sh-side { margin-top: 16px; }
+@media (min-width: 1000px) {
+  .sh-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+  .sh-side { margin-top: 0; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+}
+.sh-side .card { margin-top: 0; }
+#view-settle { --cat: #2e9e5b; }

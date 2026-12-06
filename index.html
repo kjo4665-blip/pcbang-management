@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=96" />
+  <link rel="stylesheet" href="css/style.css?v=97" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -121,14 +121,13 @@
       <span class="tab-grp" style="--o:40">정산</span>
       <span class="tab-grp" style="--o:50">원가 · 레시피</span>
       <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
-      <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">시재 정산</span></button>
+      <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">정산 및 인수인계</span> <span class="tb" hidden></span></button>
       <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
       <button data-tab="staff" class="tab" style="--o:22"><span class="ti">👥</span><span class="tl">직원</span></button>
       <button data-tab="stock" class="tab" style="--o:31"><span class="ti">📦</span><span class="tl">재고</span></button>
       <button data-tab="order" class="tab" style="--o:32"><span class="ti">🛒</span><span class="tl">발주</span></button>
       <button data-tab="repair" class="tab" style="--o:24"><span class="ti">🖥️</span><span class="tl">컴퓨터 유지보수</span></button>
       <button data-tab="monthly" class="tab" style="--o:42"><span class="ti">📅</span><span class="tl">월 정산</span></button>
-      <button data-tab="handover" class="tab" style="--o:14"><span class="ti">📝</span><span class="tl">인수인계</span></button>
       <button data-tab="notice" class="tab" style="--o:13"><span class="ti">📢</span><span class="tl">공지</span></button>
       <button data-tab="checklist" class="tab" style="--o:23"><span class="ti">✅</span><span class="tl">체크리스트</span></button>
       <button data-tab="recipe" class="tab" style="--o:51"><span class="ti">🍳</span><span class="tl">레시피</span></button>
@@ -347,6 +346,8 @@
       </section>
 
       <section id="view-settle" class="view">
+        <div class="sh-cols">
+        <div class="sh-main">
         <div class="cs-hero">
           <div class="cs-hero-icon">💰</div>
           <div><h2>현재 시재를 입력하면, 정산 차액까지 한 번에.</h2><p class="muted">기존 까치산 정산표의 계산방식입니다. 현재 시재를 직접 입력하거나 권종별 수량으로 계산할 수 있습니다.</p></div>
@@ -403,24 +404,9 @@
           <p class="muted">원본을 보관합니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
           <ul id="settle-list" class="list"></ul>
         </div>
-      </section>
-
-      <section id="view-monthly" class="view">
-        <div class="card">
-          <div class="card-head"><h2>월 정산</h2><span><input id="mo-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-mo-csv" class="btn small">CSV 저장</button></span></div>
-          <div class="stats">
-            <div class="stat"><span class="muted">정산 건수</span><b id="mo-n">-</b></div>
-            <div class="stat"><span class="muted">오차 합계</span><b id="mo-diff">-</b></div>
-            <div class="stat"><span class="muted">오차 난 정산</span><b id="mo-bad">-</b></div>
-            <div class="stat"><span class="muted">금고 지출 합계</span><b id="mo-vault">-</b></div>
-          </div>
-          <p id="mo-msg" class="muted"></p>
-          <div class="table-wrap"><table id="mo-table" class="wt"></table></div>
         </div>
-      </section>
-
-      <section id="view-handover" class="view">
-        <div class="card">
+        <aside class="sh-side" id="sh-side">
+          <div class="card">
           <div class="card-head">
             <h2>인수인계</h2>
             <span class="badge" id="ho-count"></span>
@@ -441,7 +427,24 @@
           </div>
           <ul id="ho-list" class="list"></ul>
         </div>
+        </aside>
+        </div>
       </section>
+
+      <section id="view-monthly" class="view">
+        <div class="card">
+          <div class="card-head"><h2>월 정산</h2><span><input id="mo-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-mo-csv" class="btn small">CSV 저장</button></span></div>
+          <div class="stats">
+            <div class="stat"><span class="muted">정산 건수</span><b id="mo-n">-</b></div>
+            <div class="stat"><span class="muted">오차 합계</span><b id="mo-diff">-</b></div>
+            <div class="stat"><span class="muted">오차 난 정산</span><b id="mo-bad">-</b></div>
+            <div class="stat"><span class="muted">금고 지출 합계</span><b id="mo-vault">-</b></div>
+          </div>
+          <p id="mo-msg" class="muted"></p>
+          <div class="table-wrap"><table id="mo-table" class="wt"></table></div>
+        </div>
+      </section>
+
 
       <section id="view-notice" class="view">
         <div class="card">
@@ -524,7 +527,7 @@
 
   <script src="js/config.js?v=63"></script>
   <script src="js/store.js?v=63"></script>
-  <script src="js/app.js?v=64"></script>
+  <script src="js/app.js?v=65"></script>
   <script src="js/attendance.js?v=88"></script>
   <script src="js/catalog.js?v=63"></script>
   <script src="js/stock.js?v=93"></script>
@@ -537,14 +540,14 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=3"></script>
-  <script src="js/extra.js?v=63"></script>
+  <script src="js/extra.js?v=64"></script>
   <script src="js/alerts.js?v=63"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=63"></script>
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=87"></script>
-  <script src="js/home.js?v=63"></script>
+  <script src="js/home.js?v=64"></script>
   <script src="js/updatecheck.js?v=82"></script>
   <script src="js/ordercheck.js?v=94"></script>
   <script src="js/extsync.js?v=92"></script>

@@ -45,16 +45,16 @@
         tile("🚚", "입고 대기", waiting.length, "건", "blue", "stock", "paid") +
         tile("🟢", "오늘 출근", inCount, "건", "green", "attendance") +
         tile("🖥️", "고장 중 PC", reps.length, "대", reps.length ? "bad" : "ok", "repair") +
-        tile("🔴", "긴급 인수인계", urgent.length, "건", urgent.length ? "bad" : "ok", "handover");
+        tile("🔴", "긴급 인수인계", urgent.length, "건", urgent.length ? "bad" : "ok", "settle");
 
       // 오늘 할일 (우선순위 순)
       const todos = [];
-      if (urgent.length) todos.push(["bad", "🔴", `긴급 인수인계 ${urgent.length}건을 확인하세요`, urgent.slice(0, 2).map((x) => x.title).join(", "), "handover"]);
+      if (urgent.length) todos.push(["bad", "🔴", `긴급 인수인계 ${urgent.length}건을 확인하세요`, urgent.slice(0, 2).map((x) => x.title).join(", "), "settle"]);
       if (low.length) todos.push(["warn", "🛒", `부족한 재고 ${low.length}개를 주문하세요`, low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외" : ""), "stock", "low"]);
       if (unpaid.length) todos.push(["warn", "💳", `결제 전 발주 ${unpaid.length}건이 있어요`, unpaid.slice(0, 3).map((o) => (pmap.get(o.product_id) || {}).name || "상품").join(", "), "stock", "unpaid"]);
       if (waiting.length) todos.push(["blue", "🚚", `입고 대기 ${waiting.length}건 — 도착하면 입고 확인`, waiting.slice(0, 3).map((o) => (pmap.get(o.product_id) || {}).name || "상품").join(", "), "stock", "paid"]);
       if (reps.length) todos.push(["bad", "🖥️", `고장 PC ${reps.length}대 수리 상태 확인`, reps.slice(0, 3).map((r) => r.pc + "번").join(", "), "repair"]);
-      if (openHand.length - urgent.length > 0) todos.push(["blue", "📝", `인수인계 ${openHand.length - urgent.length}건이 남아 있어요`, "", "handover"]);
+      if (openHand.length - urgent.length > 0) todos.push(["blue", "📝", `인수인계 ${openHand.length - urgent.length}건이 남아 있어요`, "", "settle"]);
       if (!inCount) todos.push(["blue", "🕒", "아직 오늘 출근 기록이 없어요", "", "attendance"]);
       if (noLink) todos.push(["gray", "🔗", `링크가 없는 상품 ${noLink}개 (자동 담기 불가)`, "", "stock", "manage"]);
       $("#hm-todo-n").textContent = todos.length ? `${todos.length}가지` : "";
