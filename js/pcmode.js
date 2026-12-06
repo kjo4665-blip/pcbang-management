@@ -2,7 +2,7 @@
 //  일반 모드: 홈 · 정산 및 인수인계 · 재고조사 · 발주 · 결제완료/입고확인 · 공지  (재고조사/결제완료는 재고 메뉴의 복사본 바로가기)
 //  폰은 기존 방식(mlock.js)을 그대로 씁니다.
 (function () {
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {} }; return; }
   const nav = document.getElementById("tabs"); if (!nav) return;
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
   const ALLOW = ["home", "settle", "order", "notice"], STOCK_OK = ["audit", "paid", "unpaid"];
@@ -60,5 +60,6 @@
     else if (e.target.closest("#stock-sub")) setTimeout(guard, 60);
   }, true);
 
+  window.PcMode = { unlock() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} apply(); } };
   apply();
 })();

@@ -101,6 +101,14 @@
     authMsg("가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.");
   });
   $("#btn-email-reset").addEventListener("click", () => { $("#auth-email").value = ""; $("#auth-pw").value = ""; authMsg("이메일을 다시 써 주세요."); $("#auth-email").focus(); });
+  // 🔑 관리자 비밀번호 정하기/바꾸기 → 직원관리 화면의 비밀번호 칸으로 이동
+  $("#btn-adminpw").addEventListener("click", async () => {
+    const r = window.AdminPw ? await window.AdminPw.check("") : "none";
+    if (r !== "none" && !(await window.Common.askAdmin({ key: "adminpw", minutes: 0, text: "관리자 비밀번호를 바꾸려면 지금 비밀번호가 필요해요." }))) return;
+    window.PcMode && window.PcMode.unlock();
+    const t = document.querySelector('.tab[data-tab="staff"]'); if (t) { t.classList.remove("ml-locked"); t.click(); }
+    setTimeout(() => { const c = document.querySelector("#lk-go"); if (c) c.scrollIntoView({ block: "center" }); }, 400);
+  });
   $("#btn-goto-import").addEventListener("click", () => {
     document.querySelector('.tab[data-tab="stock"]').click();
     document.querySelector('[data-sub="manage"]').click();
