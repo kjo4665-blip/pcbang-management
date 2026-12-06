@@ -257,13 +257,7 @@
               <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
               <div class="cat-tiles" id="stock-cats"></div>
               <div class="vtabs" id="stock-vendors"></div>
-              <div class="cartbar" id="cart-bar" hidden>
-                <button class="cbtn cp" data-cart="쿠팡"><i class="ci">📦</i><span>쿠팡 자동 담기</span></button>
-                <button class="cbtn nv" data-cart="네이버"><i class="ci">🛍️</i><span>네이버 자동 담기</span></button>
-                <button class="cbtn bf" data-cart="빅푸드"><i class="ci">🚚</i><span>빅푸드 자동 담기</span></button>
-                <label class="voice-opt"><input type="checkbox" id="cart-voice" checked /> 🔊 음성 안내</label>
-                <label class="voice-opt"><input type="checkbox" id="cart-force" /> 🔁 이미 담은 상품도 다시 담기 <small class="muted">(장바구니를 비웠을 때)</small></label>
-              </div>
+              
               <div class="card-head"><div class="chips" id="stock-filter" hidden><button class="chip is-active" data-filter="all">📋 전체</button><button class="chip" data-filter="low">⚠️ 부족만</button></div><span id="stock-count" class="muted"></span></div>
               <p id="stock-msg" class="muted"></p>
               <div id="stock-list"></div>
@@ -323,6 +317,13 @@
 
       <section id="view-order" class="view">
         <div class="card">
+          <div class="cartbar" id="cart-bar">
+          <button class="cbtn cp" data-cart="쿠팡"><i class="ci">📦</i><span>쿠팡 자동 담기</span></button>
+          <button class="cbtn nv" data-cart="네이버"><i class="ci">🛍️</i><span>네이버 자동 담기</span></button>
+          <button class="cbtn bf" data-cart="빅푸드"><i class="ci">🚚</i><span>빅푸드 자동 담기</span></button>
+          <label class="voice-opt"><input type="checkbox" id="cart-voice" checked /> 🔊 음성 안내</label>
+          <label class="voice-opt"><input type="checkbox" id="cart-force" /> 🔁 이미 담은 상품도 다시 담기 <small class="muted">(장바구니를 비웠을 때)</small></label>
+              </div>
           <div class="card-head"><h2>발주</h2><span><span class="badge low" id="od-count"></span> <button id="btn-od-all" class="btn small">부족 품목 링크 모두 열기</button></span></div>
           <p class="muted">부족한 품목을 구매처별로 모았습니다. 주문 수량은 (목표 − 현재)로 제안하며 바꿀 수 있습니다. 링크를 열어 장바구니에 담고, 주문하면 "주문함"을 눌러 두세요.</p>
           <p id="od-msg" class="muted"></p>
@@ -540,7 +541,7 @@
   <script src="js/app.js?v=65"></script>
   <script src="js/attendance.js?v=90"></script>
   <script src="js/catalog.js?v=63"></script>
-  <script src="js/stock.js?v=98"></script>
+  <script src="js/stock.js?v=99"></script>
   <script src="js/mcount.js?v=4"></script>
   <script src="js/repair.js?v=90"></script>
   <script src="js/checklist_data.js?v=63"></script>

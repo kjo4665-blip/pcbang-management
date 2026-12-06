@@ -162,7 +162,6 @@
     $("#sv-miss").hidden = name !== "missing";
     $("#sv-moves").hidden = name !== "moves";
     $("#sv-manage").hidden = name !== "manage";
-    $("#cart-bar").hidden = name !== "low";
     if (listish) {
       auditMode = name === "audit";
       $("#sv-title").textContent = TITLES[name];
