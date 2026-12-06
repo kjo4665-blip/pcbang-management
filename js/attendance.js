@@ -278,12 +278,18 @@
 
   // ---- 직원 관리 (직원 탭) ----
   function renderStaff() {
+    const now = Date.now();
     $("#emp-list").innerHTML = employees.length
-      ? employees.map((e) => `<li class="prod"><span><span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'}</span>
-          <span class="muted">${e.phone ? esc(e.phone) : ""}${e.hire_date ? " · 입사 " + esc(e.hire_date) : ""}${e.notes ? " · " + esc(e.notes) : ""}</span>
-          <span class="prod-actions"><button class="btn small" data-emp-edit="${e.id}">정보 수정</button><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
-          <button class="btn small" data-emp-del="${e.id}">삭제</button></span></li>`).join("")
+      ? employees.map((e) => {
+          const exp = e.health_expiry ? new Date(e.health_expiry + "T23:59:59").getTime() : 0;
+          const hb = !e.health_expiry ? '<span class="badge">보건증 미입력</span>' : exp < now ? '<span class="badge low">보건증 만료</span>' : exp - now < 30 * 864e5 ? '<span class="badge low">보건증 30일 이내 만료</span>' : '<span class="badge ok">보건증 유효</span>';
+          return `<li class="prod"><span><span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'} ${hb}</span>
+          <span class="muted">${e.phone ? esc(e.phone) : ""}${e.hire_date ? " · 입사 " + esc(e.hire_date) : ""}</span>
+          <span class="prod-actions"><button class="btn small primary" data-emp-open="${e.id}">📂 상세</button><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
+          <button class="btn small" data-emp-del="${e.id}">삭제</button></span></li>`;
+        }).join("")
       : '<li class="muted">등록된 직원이 없습니다.</li>';
+    document.dispatchEvent(new CustomEvent("staff:rendered"));
   }
   const setEmpMsg = (t) => { $("#emp-msg").textContent = t; };
 

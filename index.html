@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=98" />
+  <link rel="stylesheet" href="css/style.css?v=99" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -120,10 +120,11 @@
       <span class="tab-grp" style="--o:30">재고 · 구매</span>
       <span class="tab-grp" style="--o:40">정산</span>
       <span class="tab-grp" style="--o:50">원가 · 레시피</span>
+      <span class="tab-grp" style="--o:60">매장 관리</span>
       <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
       <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">정산 및 인수인계</span> <span class="tb" hidden></span></button>
       <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
-      <button data-tab="staff" class="tab" style="--o:22"><span class="ti">👥</span><span class="tl">직원</span></button>
+      <button data-tab="staff" class="tab" style="--o:61"><span class="ti">👥</span><span class="tl">직원관리</span></button>
       <button data-tab="stock" class="tab" style="--o:31"><span class="ti">📦</span><span class="tl">재고</span></button>
       <button data-tab="order" class="tab" style="--o:32"><span class="ti">🛒</span><span class="tl">발주</span></button>
       <button data-tab="repair" class="tab" style="--o:24"><span class="ti">🖥️</span><span class="tl">컴퓨터 유지보수</span></button>
@@ -219,8 +220,8 @@
 
       <section id="view-staff" class="view">
         <div class="card">
-          <h2>직원 관리</h2>
-          <p class="muted">직원을 등록하면 출퇴근 화면에서 이름을 골라 기록합니다.</p>
+          <div class="card-head"><h2>직원 관리</h2><button id="btn-staff-xlsx" class="btn primary small">📗 엑셀로 저장</button></div>
+          <p class="muted">직원을 등록하면 출퇴근 화면에서 이름을 골라 기록합니다. 직원 이름의 <b>상세</b>를 누르면 인적사항과 서류(보건증·신분증·통장사본)를 관리할 수 있습니다.</p>
           <div class="row">
             <input id="emp-name" placeholder="직원 이름" />
             <button id="btn-emp-add" class="btn primary">➕ 등록</button>
@@ -228,6 +229,7 @@
           <p id="emp-msg" class="muted"></p>
           <ul id="emp-list" class="list"></ul>
         </div>
+        <div class="card" id="staff-detail" hidden></div>
       </section>
 
       <section id="view-stock" class="view">
@@ -531,7 +533,7 @@
   <script src="js/config.js?v=63"></script>
   <script src="js/store.js?v=63"></script>
   <script src="js/app.js?v=65"></script>
-  <script src="js/attendance.js?v=88"></script>
+  <script src="js/attendance.js?v=89"></script>
   <script src="js/catalog.js?v=63"></script>
   <script src="js/stock.js?v=93"></script>
   <script src="js/repair.js?v=89"></script>
@@ -543,6 +545,7 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=3"></script>
+  <script src="js/staff.js?v=1"></script>
   <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=64"></script>
   <script src="js/order.js?v=63"></script>

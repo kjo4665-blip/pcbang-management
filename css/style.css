@@ -813,3 +813,11 @@ html.chatwin #app:not([hidden]) { display: block; }
 .cs-sysbox { margin: 0 0 16px; padding: 16px 18px; border-radius: 14px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); border: 2px solid #c7d2fe; }
 .cs-sysbox .fld > span { font-size: 20px; font-weight: 800; }
 .cs-sysbox .fld input { font-size: 30px; font-weight: 800; padding: 12px 14px; height: auto; }
+
+/* 직원관리 상세 */
+.sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.sf-wide { grid-column: 1 / -1; }
+.sf-idrow { display: flex; gap: 6px; font-weight: 400; }
+.sf-idrow input { flex: 1; }
+.sf-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.sf-kind { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
