@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>불편사항 QR 인쇄 (A4)</title>
+<style>
+  @page { size: A4; margin: 8mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: #111; background: #eee; }
+  .bar { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; z-index: 2; }
+  .bar button { font: inherit; font-weight: 700; padding: 10px 16px; border: 0; border-radius: 10px; background: #f4a300; color: #fff; }
+  .bar span { color: #555; font-size: 14px; }
+  .sheet { width: 194mm; margin: 10px auto; background: #fff; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; padding: 4mm; }
+  .tag { border: 2px dashed #999; border-radius: 6mm; padding: 6mm 4mm; text-align: center; height: 128mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #fff; }
+  .tag .store { font-size: 11pt; color: #555; }
+  .tag h2 { margin: 0; font-size: 20pt; line-height: 1.25; }
+  .tag .place { font-size: 24pt; font-weight: 900; background: #f4a300; color: #fff; padding: 2mm 8mm; border-radius: 99px; }
+  .tag img { width: 62mm; height: 62mm; image-rendering: pixelated; background: #fff; }
+  .tag p { margin: 0; font-size: 12pt; color: #333; }
+  @media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; width: auto; padding: 0; } }
+</style>
+</head>
+<body>
+  <div class="bar"><button onclick="window.print()">🖨️ 인쇄하기</button><span>A4 한 장에 4개 · 점선을 따라 오려서 붙이세요 · 유리창에는 <b>흰 바탕 스티커 용지</b>를 쓰면 잘 찍혀요</span></div>
+  <div class="sheet" id="sheet"></div>
+<script src="js/config.js"></script>
+<script>
+  const items = [["smoking", "🚬 흡연실"], ["machine", "🕹️ 기계 옆"], ["door", "🚪 출입문"], ["seat", "💺 좌석 칸막이"]];
+  document.getElementById("sheet").innerHTML = items.map(([k, t]) => `<div class="tag">
+    <div class="store">${(window.APP_CONFIG || {}).storeName || ""}</div>
+    <h2>불편한 점이 있으세요?<br />QR로 알려 주세요</h2>
+    <div class="place">${t}</div>
+    <img src="qr/${k}.svg" alt="QR ${t}" />
+    <p>휴대폰 카메라로 QR을 비추면 열려요<br /><small>이름·연락처 없이 보낼 수 있어요</small></p></div>`).join("");
+</script>
+</body>
+</html>
