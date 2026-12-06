@@ -892,3 +892,26 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 #store-dlg::backdrop { background: rgba(10,14,20,.6); }
 #store-dlg input { width: 100%; margin: 8px 0 4px; font-size: 17px; }
 #store-dlg .row { justify-content: flex-end; margin: 12px 0 0; }
+
+/* 모바일 재고조사 (전체화면) */
+#mc-ov { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #fff); color: var(--text); display: flex; flex-direction: column; font-size: 16px; }
+.mc-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line, rgba(128,128,128,.25)); }
+.mc-top b { font-size: 17px; } .mc-sum { color: #e8541c; font-size: 13px; flex: 1; }
+.mc-x { margin-left: auto; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font-size: 14px; }
+.mc-srch { padding: 8px 14px 4px; } .mc-srch input { width: 100%; height: 42px; font-size: 16px; }
+.mc-cats { display: flex; gap: 6px; overflow-x: auto; padding: 6px 14px 8px; white-space: nowrap; }
+.mc-cat { flex: none; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font-size: 14px; }
+.mc-cat i { font-style: normal; opacity: .6; font-size: 12px; margin-left: 2px; }
+.mc-cat.on { background: #f5a600; border-color: #f5a600; color: #3a2400; font-weight: 600; }
+.mc-cols, .mc-row { display: grid; grid-template-columns: 1fr 156px 64px; gap: 8px; align-items: center; padding: 8px 14px; }
+.mc-cols { font-size: 12px; opacity: .65; background: rgba(128,128,128,.12); } .mc-cols span:nth-child(2) { text-align: center; } .mc-cols span:nth-child(3) { text-align: center; }
+.mc-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.mc-row { border-bottom: 1px solid rgba(128,128,128,.2); padding-top: 10px; padding-bottom: 10px; }
+.mc-nm b { display: block; font-size: 15px; line-height: 1.3; word-break: keep-all; } .mc-nm small { font-size: 11px; opacity: .6; }
+.mc-q { display: flex; align-items: center; gap: 4px; }
+.mc-q button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; font-size: 22px; line-height: 1; padding: 0; }
+.mc-q input { width: 60px; height: 40px; text-align: center; font-size: 17px; font-weight: 600; padding: 0; }
+.mc-sv { height: 40px; border-radius: 10px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; font-size: 14px; padding: 0; }
+.mc-sv.on { background: #1f2937; color: #fff; border-color: transparent; font-weight: 600; }
+.mc-sv.done { background: rgba(46,158,91,.18); color: #2e9e5b; border-color: transparent; }
+.mc-empty { padding: 40px 14px; text-align: center; opacity: .6; }
