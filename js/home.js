@@ -26,7 +26,7 @@
       const unpaid = open.filter((o) => !o.paid), waiting = open.filter((o) => o.paid);
       const today = att.filter((a) => new Date(a.at) >= startOfToday());
       const inCount = today.filter((a) => a.type === "in").length;
-      const openHand = hand.filter((h2) => !h2.done), urgent = openHand.filter((h2) => h2.urgent);
+      const openHand = hand.filter((h2) => !h2.done && !h2.deleted_at), urgent = openHand.filter((h2) => h2.urgent);
       const noLink = prods.filter((p) => !p.link).length;
 
       // 상단 요약 칩

@@ -422,9 +422,12 @@
           <div class="chips" id="ho-filter">
             <button class="chip is-active" data-v="open">⏳ 미완료</button>
             <button class="chip" data-v="urgent">🔴 긴급만</button>
-            <button class="chip" data-v="all">📋 전체</button>
           </div>
+          <div id="ho-box">
           <ul id="ho-list" class="list"></ul>
+          <details id="ho-logbox" style="margin-top:12px"><summary id="ho-log-sum" class="muted" style="cursor:pointer">📜 로그 보기</summary>
+            <ul id="ho-log" class="list"></ul></details>
+          </div>
         </div>
         </aside>
         </div>
@@ -539,14 +542,14 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=3"></script>
-  <script src="js/extra.js?v=65"></script>
+  <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=63"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=63"></script>
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=87"></script>
-  <script src="js/home.js?v=64"></script>
+  <script src="js/home.js?v=65"></script>
   <script src="js/updatecheck.js?v=82"></script>
   <script src="js/ordercheck.js?v=94"></script>
   <script src="js/extsync.js?v=92"></script>

@@ -67,7 +67,7 @@
     try {
       if (cfg.types.handover) {
         const hs = await Store.list("handovers", { order: "created_at", ascending: false, limit: 100 });
-        hs.filter((h) => !h.done && h.due && new Date(h.due).getTime() < Date.now()).forEach((h) => once("ho:" + h.id, "⏰ 인수인계 기한 지남", h.title + (h.assignee ? ` (담당 ${h.assignee})` : ""), "handover", "인수인계 기한이 지났습니다. " + h.title));
+        hs.filter((h) => !h.done && !h.deleted_at && h.due && new Date(h.due).getTime() < Date.now()).forEach((h) => once("ho:" + h.id, "⏰ 인수인계 기한 지남", h.title + (h.assignee ? ` (담당 ${h.assignee})` : ""), "handover", "인수인계 기한이 지났습니다. " + h.title));
       }
       if (cfg.types.notice) {
         const ns = await Store.list("notices", { order: "created_at", ascending: false, limit: 20 });

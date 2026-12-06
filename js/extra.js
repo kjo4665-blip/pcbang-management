@@ -21,23 +21,33 @@
     try { hoAll = await Store.list("handovers", { order: "created_at", ascending: false, limit: 200 }); }
     catch (e) { return ($("#ho-msg").textContent = "불러오기 실패: " + e.message); }
     const now = Date.now();
-    const openCount = hoAll.filter((h) => !h.done).length;
+    const live = hoAll.filter((h) => !h.deleted_at);
+    const openCount = live.filter((h) => !h.done).length;
     $("#ho-count").textContent = `미완료 ${openCount}건`;
     { const tb = document.querySelector('.tab[data-tab="settle"] .tb'); if (tb) { tb.textContent = openCount > 99 ? "99+" : String(openCount); tb.hidden = !openCount; } }
-    let rows = hoAll.filter((h) => hoFilter === "all" || (hoFilter === "open" ? !h.done : h.urgent && !h.done));
-    rows = rows.slice().sort((a, b) => Number(b.urgent && !b.done) - Number(a.urgent && !a.done) || Number(a.done) - Number(b.done));
+    const dt = (v) => esc(new Date(v).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }));
+    const dHead = (h) => `<b style="font-size:calc(1em + 2pt)">${dt(h.created_at)}</b> `;
+    let rows = live.filter((h) => !h.done && (hoFilter !== "urgent" || h.urgent));
+    rows = rows.slice().sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
     $("#ho-list").innerHTML = rows.length ? rows.map((h) => {
-      const overdue = h.due && !h.done && new Date(h.due).getTime() < now;
-      return `<li class="prod ${h.done ? "is-done" : ""}">
-        <span>${h.urgent && !h.done ? '<span class="badge low">긴급</span> ' : ""}${overdue ? '<span class="badge low">기한 지남</span> ' : ""}
-          <b>${esc(h.title)}</b>${h.assignee ? ' <span class="muted">· 담당 ' + esc(h.assignee) + "</span>" : ""}
-          <span class="muted">· ${esc(new Date(h.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }))} 등록</span>${h.due ? '<span class="muted"> · 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
+      const overdue = h.due && new Date(h.due).getTime() < now;
+      return `<li class="prod">
+        <span>${dHead(h)}${h.urgent ? '<span class="badge low">긴급</span> ' : ""}${overdue ? '<span class="badge low">기한 지남</span> ' : ""}
+          <b>${esc(h.title)}</b>${h.assignee ? ' <span class="muted">· 담당 ' + esc(h.assignee) + "</span>" : ""}${h.due ? '<span class="muted"> · 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
           ${h.body ? '<br /><span class="muted">' + esc(h.body) + "</span>" : ""}</span>
         <span class="prod-actions">
-          <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "↩️ 다시 열기" : "✅ 완료"}</button>
+          <button class="btn small" data-ho-done="${h.id}" data-val="1">✅ 완료</button>
           <button class="btn small" data-ho-del="${h.id}">삭제</button>
         </span></li>`;
     }).join("") : '<li class="muted">해당하는 인수인계가 없습니다.</li>';
+    // 로그: 완료·삭제된 건 (기본 접힘)
+    const logs = hoAll.filter((h) => h.done || h.deleted_at).sort((a, b) => new Date(b.deleted_at || b.updated_at || b.created_at) - new Date(a.deleted_at || a.updated_at || a.created_at));
+    $("#ho-log-sum").textContent = `📜 로그 보기 (${logs.length}건)`;
+    $("#ho-log").innerHTML = logs.length ? logs.map((h) => `<li class="prod is-done">
+        <span>${dHead(h)}${h.deleted_at ? '<span class="badge">삭제됨</span> ' : '<span class="badge ok">완료</span> '}<b>${esc(h.title)}</b>${h.assignee ? ' <span class="muted">· 담당 ' + esc(h.assignee) + "</span>" : ""}
+          ${h.deleted_at ? '<span class="muted"> · ' + dt(h.deleted_at) + " 삭제</span>" : ""}
+          ${h.body ? '<br /><span class="muted">' + esc(h.body) + "</span>" : ""}</span>
+        <span class="prod-actions"><button class="btn small" data-ho-restore="${h.id}">↩️ 다시 열기</button></span></li>`).join("") : '<li class="muted">기록이 없습니다.</li>';
   }
   $("#ho-filter").addEventListener("click", (e) => {
     const v = e.target.dataset.v; if (!v) return;
@@ -57,13 +67,14 @@
       renderHandover();
     } catch (e) { $("#ho-msg").textContent = "등록 실패: " + e.message; }
   });
-  $("#ho-list").addEventListener("click", async (e) => {
+  $("#ho-box").addEventListener("click", async (e) => {
     const t = e.target;
     try {
       if (t.dataset.hoDone) await Store.update("handovers", t.dataset.hoDone, { done: t.dataset.val === "1" });
-      if (t.dataset.hoDel && confirm("삭제할까요?")) await Store.remove("handovers", t.dataset.hoDel);
+      if (t.dataset.hoDel && confirm("삭제할까요? (로그에는 남습니다)")) await Store.update("handovers", t.dataset.hoDel, { deleted_at: new Date().toISOString() });
+      if (t.dataset.hoRestore) await Store.update("handovers", t.dataset.hoRestore, { done: false, deleted_at: null });
     } catch (err) { $("#ho-msg").textContent = "처리 실패: " + err.message; }
-    if (t.dataset.hoDone || t.dataset.hoDel) renderHandover();
+    if (t.dataset.hoDone || t.dataset.hoDel || t.dataset.hoRestore) renderHandover();
   });
 
   // ---- 공지: 고정 공지 먼저 ----
