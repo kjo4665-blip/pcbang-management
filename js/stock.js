@@ -171,8 +171,14 @@
       setMsg(auditMode ? "실제 센 수량을 입력한 뒤 '조사 저장'을 누르세요." : "");
     }
     if (name === "moves" && window.MovesModule) window.MovesModule.render();
+    // 폰: 재고조사는 전체화면으로 (위 메뉴·상단 막대를 숨기고 '닫기'로 돌아옴)
+    const full = name === "audit" && window.matchMedia("(max-width: 900px)").matches;
+    document.body.classList.toggle("audit-full", full);
+    if (full) { try { const r = document.documentElement; if (!document.fullscreenElement && r.requestFullscreen) r.requestFullscreen().catch(() => {}); } catch (e) {} window.scrollTo(0, 0); }
+    else { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
     render();
   }
+  document.addEventListener("click", (e) => { if (e.target.closest("#audit-x")) setSub("all"); });
   $("#stock-sub").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) setSub(b.dataset.sub); });
 
   function renderPending() {

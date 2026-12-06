@@ -953,3 +953,12 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 .mc-photo .mc-q button { width: 38px; }
 .mc-photo .mc-nm b { font-size: 19px; line-height: 1.3; }
 .mc-photo .mc-nm small { font-size: 13px; }
+
+/* 폰: 재고조사 전체화면 */
+#audit-x { display: none; }
+@media (max-width: 900px) {
+  body.audit-full header, body.audit-full #tabs, body.audit-full #stock-sub, body.audit-full #stock-stats, body.audit-full #chat-fab { display: none !important; }
+  body.audit-full #audit-x { display: inline-flex; margin-left: auto; height: 40px; align-items: center; }
+  body.audit-full #sv-list > .card-head { position: sticky; top: 0; z-index: 20; background: var(--card, #fff); padding: 8px 4px; border-bottom: 1px solid rgba(128,128,128,.25); }
+  body.audit-full .stock-wrap { padding-top: 0; }
+}
