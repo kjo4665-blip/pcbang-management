@@ -413,8 +413,7 @@
           </div>
           <div class="row">
             <input id="ho-title" placeholder="제목" />
-            <input id="ho-assignee" placeholder="담당자" />
-            <input id="ho-due" type="datetime-local" />
+            <select id="ho-assignee"><option value="">담당자 선택</option></select>
             <label class="muted"><input type="checkbox" id="ho-urgent" style="flex:0" /> 긴급</label>
             <button id="btn-ho-add" class="btn primary">➕ 등록</button>
           </div>
@@ -540,7 +539,7 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=3"></script>
-  <script src="js/extra.js?v=64"></script>
+  <script src="js/extra.js?v=65"></script>
   <script src="js/alerts.js?v=63"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>

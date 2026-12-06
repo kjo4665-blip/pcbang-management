@@ -8,7 +8,16 @@
   // ---- 인수인계: 미완료 우선, 긴급·기한 지남 표시 ----
   let hoAll = [];
   let hoFilter = "open";
+  async function loadHoEmps() {
+    const sel = $("#ho-assignee"); if (!sel) return;
+    let emps = [];
+    try { emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active).map((e) => e.name); } catch (e) {}
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">담당자 선택</option>' + emps.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+    if (cur && emps.includes(cur)) sel.value = cur;
+  }
   async function renderHandover() {
+    loadHoEmps();
     try { hoAll = await Store.list("handovers", { order: "created_at", ascending: false, limit: 200 }); }
     catch (e) { return ($("#ho-msg").textContent = "불러오기 실패: " + e.message); }
     const now = Date.now();
@@ -22,7 +31,7 @@
       return `<li class="prod ${h.done ? "is-done" : ""}">
         <span>${h.urgent && !h.done ? '<span class="badge low">긴급</span> ' : ""}${overdue ? '<span class="badge low">기한 지남</span> ' : ""}
           <b>${esc(h.title)}</b>${h.assignee ? ' <span class="muted">· 담당 ' + esc(h.assignee) + "</span>" : ""}
-          ${h.due ? '<span class="muted">· 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
+          <span class="muted">· ${esc(new Date(h.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }))} 등록</span>${h.due ? '<span class="muted"> · 기한 ' + esc(h.due.replace("T", " ")) + "</span>" : ""}
           ${h.body ? '<br /><span class="muted">' + esc(h.body) + "</span>" : ""}</span>
         <span class="prod-actions">
           <button class="btn small" data-ho-done="${h.id}" data-val="${h.done ? 0 : 1}">${h.done ? "↩️ 다시 열기" : "✅ 완료"}</button>
@@ -39,10 +48,10 @@
     if (!title) return ($("#ho-msg").textContent = "제목을 입력해 주세요.");
     try {
       await Store.insert("handovers", {
-        title, body: $("#ho-body").value.trim(), assignee: $("#ho-assignee").value.trim(),
-        due: $("#ho-due").value || null, urgent: $("#ho-urgent").checked, done: false,
+        title, body: $("#ho-body").value.trim(), assignee: $("#ho-assignee").value,
+        urgent: $("#ho-urgent").checked, done: false,
       });
-      ["#ho-title", "#ho-body", "#ho-assignee", "#ho-due"].forEach((s) => ($(s).value = ""));
+      ["#ho-title", "#ho-body", "#ho-assignee"].forEach((s) => ($(s).value = ""));
       $("#ho-urgent").checked = false;
       $("#ho-msg").textContent = "등록됨";
       renderHandover();
