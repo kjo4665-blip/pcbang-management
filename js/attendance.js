@@ -278,17 +278,21 @@
 
   // ---- 직원 관리 (직원 탭) ----
   function renderStaff() {
-    const now = Date.now();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dd = (d) => Math.round((new Date(d + "T00:00:00") - today) / 864e5);
     $("#emp-list").innerHTML = employees.length
       ? employees.map((e) => {
-          const exp = e.health_expiry ? new Date(e.health_expiry + "T23:59:59").getTime() : 0;
-          const hb = !e.health_expiry ? '<span class="badge">보건증 미입력</span>' : exp < now ? '<span class="badge low">보건증 만료</span>' : exp - now < 30 * 864e5 ? '<span class="badge low">보건증 30일 이내 만료</span>' : '<span class="badge ok">보건증 유효</span>';
-          return `<li class="prod"><span><span class="emp-chip" style="--c:${colorOf(e.name)}">${esc(e.name)}</span> ${e.active ? '<span class="badge ok">재직</span>' : '<span class="badge">퇴사</span>'} ${hb}</span>
-          <span class="muted">${e.phone ? esc(e.phone) : ""}${e.hire_date ? " · 입사 " + esc(e.hire_date) : ""}</span>
+          let hb = '<span class="stf-tag mute">보건증 미등록</span>';
+          if (e.health_expiry) { const n = dd(e.health_expiry); hb = n < 0 ? `<span class="stf-tag bad">보건증 만료 D+${-n}</span>` : n <= 30 ? `<span class="stf-tag warn">보건증 D-${n}</span>` : `<span class="stf-tag good">보건증 D-${n}</span>`; }
+          const hd = e.hire_date ? `<span class="stf-tag">입사 D+${-dd(e.hire_date)}</span>` : '<span class="stf-tag mute">입사일 미등록</span>';
+          const nf = Object.values(e.files || {}).reduce((a, v) => a + (v || []).length, 0);
+          return `<li class="stf-row ${e.active ? "" : "off"}"><span class="stf-av" style="--c:${colorOf(e.name)}">${esc(e.name.slice(0, 1))}</span>
+          <span class="stf-who"><b>${esc(e.name)}</b> ${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}
+            <span class="stf-meta">${hd} ${hb} <span class="stf-tag ${nf ? "" : "mute"}">📎 서류 ${nf}</span> ${e.phone ? '<span class="muted">' + esc(e.phone) + "</span>" : ""}</span></span>
           <span class="prod-actions"><button class="btn small primary" data-emp-open="${e.id}">📂 상세</button><button class="btn small" data-emp-toggle="${e.id}">${e.active ? "퇴사 처리" : "재직 복구"}</button>
           <button class="btn small" data-emp-del="${e.id}">삭제</button></span></li>`;
         }).join("")
-      : '<li class="muted">등록된 직원이 없습니다.</li>';
+      : '<li class="muted" style="padding:14px">등록된 직원이 없습니다.</li>';
     document.dispatchEvent(new CustomEvent("staff:rendered"));
   }
   const setEmpMsg = (t) => { $("#emp-msg").textContent = t; };

@@ -814,10 +814,39 @@ html.chatwin #app:not([hidden]) { display: block; }
 .cs-sysbox .fld > span { font-size: 20px; font-weight: 800; }
 .cs-sysbox .fld input { font-size: 30px; font-weight: 800; padding: 12px 14px; height: auto; }
 
-/* 직원관리 상세 */
-.sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.sf-wide { grid-column: 1 / -1; }
-.sf-idrow { display: flex; gap: 6px; font-weight: 400; }
-.sf-idrow input { flex: 1; }
-.sf-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.sf-kind { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+/* ===== 직원관리 ===== */
+.stf-lock { max-width: 420px; margin: 40px auto; text-align: center; padding: 32px 26px; }
+.stf-lock .lk-ic { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; font-size: 34px; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.stf-lock h2 { margin-bottom: 6px; }
+.stf-lock input { width: 100%; margin-top: 10px; text-align: center; font-size: 18px; letter-spacing: 3px; padding: 12px; }
+.stf-lock .btn.primary { width: 100%; margin-top: 14px; padding: 13px; font-weight: 700; }
+.stf-lock .lk-msg { min-height: 20px; margin-top: 10px; color: #e0302c; font-size: 14px; }
+.stf-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px; margin-bottom: 14px; border-radius: 12px; background: color-mix(in srgb, #2e9e5b 14%, var(--card)); border: 1px solid color-mix(in srgb, #2e9e5b 45%, var(--line)); font-size: 14px; font-weight: 600; }
+.stf-banner.warn { background: color-mix(in srgb, #e8a317 16%, var(--card)); border-color: #e8a317; }
+.stf-banner-btns { display: flex; gap: 6px; }
+.stf-list li { border: 0; padding: 0; }
+.stf-row { display: flex; align-items: center; gap: 14px; padding: 14px 4px !important; border-bottom: 1px solid var(--line) !important; flex-wrap: wrap; }
+.stf-row.off { opacity: .6; }
+.stf-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 800; font-size: 18px; flex: none; }
+.stf-who { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.stf-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.stf-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--line); color: var(--text); white-space: nowrap; }
+.stf-tag.good { background: color-mix(in srgb, #2e9e5b 20%, transparent); color: #1f7a45; }
+.stf-tag.warn { background: color-mix(in srgb, #e8a317 25%, transparent); color: #8a5a00; }
+.stf-tag.bad { background: #e0302c; color: #fff; }
+.stf-tag.mute { opacity: .55; font-weight: 500; }
+.stf-detail { border-top: 4px solid var(--accent); }
+.stf-sec { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 6px; margin-bottom: 14px; }
+.stf-sec > h3 { margin: 0 0 12px; font-size: 15px; }
+.stf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 14px; margin-bottom: 10px; }
+.stf-wide { grid-column: 1 / -1; }
+.stf-grid .fld input, .stf-grid .fld select, .stf-grid .fld textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; }
+.stf-grid .fld small { font-weight: 400; opacity: .7; }
+.stf-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.stf-kind { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.stf-kind > b { display: block; margin-bottom: 6px; }
+.stf-kind .list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; font-size: 13px; word-break: break-all; }
+.stf-up { display: block; margin-top: 8px; text-align: center; padding: 10px; border-radius: 10px; border: 1px dashed var(--accent); color: var(--accent); font-weight: 700; cursor: pointer; font-size: 14px; }
+.stf-up input { display: none; }
+.stf-save { position: sticky; bottom: 8px; display: flex; gap: 10px; align-items: center; padding: 10px 0; }
+@media (max-width: 700px) { .stf-lock { margin: 16px auto; } }
