@@ -927,3 +927,6 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 #ml-dlg h3 { margin: 0 0 6px; } #ml-dlg p { margin: 0 0 10px; font-size: 14px; }
 #ml-dlg input { width: 100%; font-size: 17px; } #ml-msg { min-height: 20px; color: #d9442b; font-size: 13px; margin-top: 6px; }
 #ml-dlg .row { justify-content: flex-end; margin: 10px 0 0; }
+#ml-ex { border: 0; border-radius: 16px; padding: 22px; width: min(340px, 92vw); background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+#ml-ex::backdrop { background: rgba(10,14,20,.6); } #ml-ex h3 { margin: 0 0 8px; } #ml-ex p { margin: 0 0 10px; line-height: 1.6; }
+#ml-ex .row { justify-content: flex-end; gap: 8px; margin: 10px 0 0; }

@@ -1,7 +1,7 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN = ["stock", "chat"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
+  const OPEN = ["stock", "chat", "repair", "checklist"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const unlocked = () => noPw || Date.now() < until();
@@ -9,7 +9,7 @@
   const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
 
   const dlg = document.createElement("dialog"); dlg.id = "ml-dlg";
-  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고와 채팅은 바로 쓸 수 있어요.</p>
+  dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·체크리스트는 바로 쓸 수 있어요.</p>
     <input id="ml-pw" type="password" inputmode="text" autocomplete="off" placeholder="관리자 비밀번호" /><div id="ml-msg" class="muted"></div>
     <div class="row"><button id="ml-no" class="btn">취소</button><button id="ml-ok" class="btn primary">확인</button></div>`;
   document.body.appendChild(dlg);
@@ -22,12 +22,31 @@
     if (r === "none") { noPw = true; paint(); dlg.close(); return; }
     if (r !== "ok") { msg.textContent = "비밀번호가 맞지 않아요."; dlg.querySelector("#ml-pw").select(); return; }
     try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {}
-    dlg.close(); paint();
+    a2 = a1 = false; dlg.close(); paint();
     const t = want && document.querySelector(`.tab[data-tab="${want}"]`); if (t) t.click();
   }
   dlg.querySelector("#ml-ok").onclick = submit;
   dlg.querySelector("#ml-pw").addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
   dlg.querySelector("#ml-no").onclick = () => dlg.close();
+
+  // 만료 2분·1분 전에 연장 여부를 묻습니다 (예 → 다시 15분)
+  const ex = document.createElement("dialog"); ex.id = "ml-ex";
+  ex.innerHTML = `<h3>⏱️ 잠금 해제 연장</h3><p>잠금이 <b id="ml-left"></b> 뒤에 다시 걸려요.<br>연장하시겠습니까?</p><div class="row"><button id="ml-exno" class="btn">아니오</button><button id="ml-exyes" class="btn primary">예 (15분 연장)</button></div>`;
+  document.body.appendChild(ex);
+  let a2 = false, a1 = false;
+  const fmt = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + "분 " + String(t % 60).padStart(2, "0") + "초"; };
+  ex.querySelector("#ml-exyes").onclick = () => { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; ex.close(); paint(); };
+  ex.querySelector("#ml-exno").onclick = () => ex.close();
+  ex.addEventListener("cancel", () => ex.close());
+  setInterval(() => {
+    if (noPw) return;
+    const rem = until() - Date.now();
+    if (rem <= 0) { if (ex.open) ex.close(); return; }
+    if (ex.open) ex.querySelector("#ml-left").textContent = fmt(rem);
+    if (dlg.open) return;
+    if (rem <= 60000 && !a1) { a1 = a2 = true; ex.querySelector("#ml-left").textContent = fmt(rem); if (!ex.open) ex.showModal(); }
+    else if (rem <= 120000 && rem > 60000 && !a2) { a2 = true; ex.querySelector("#ml-left").textContent = fmt(rem); if (!ex.open) ex.showModal(); }
+  }, 1000);
 
   function paint() {
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("ml-locked", !unlocked() && !OPEN.includes(t.dataset.tab)));
