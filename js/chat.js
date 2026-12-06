@@ -20,11 +20,13 @@
     const { data } = await sb().storage.from("chat").createSignedUrl(path, 3600);
     const u = data ? data.signedUrl : ""; urlCache.set(path, u); return u;
   }
+  // 표시용 이름·아이콘 (저장된 값은 그대로 두고 화면에서만 바꿔 보여줍니다)
+  const who = (d) => (String(d || "").startsWith("💻") ? { name: "까치산 레벨업PC", ic: '<i class="lv-ic">LV</i>' } : { name: "폰", ic: '<i class="ph-ic">📱</i>' });
   function bubble(m) {
     const mine = m.device === DEVICE;
     const el = document.createElement("div");
     el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.day = dayKey(m.created_at);
-    el.innerHTML = `${mine ? "" : `<div class="cm-from">${esc(m.device || "")}</div>`}<div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
+    el.innerHTML = `<div class="cm-from">${who(m.device).ic}<span>${esc(who(m.device).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
     if (m.image_path) imgUrl(m.image_path).then((u) => { const im = $(".cm-img", el); if (im && u) { im.src = u; im.addEventListener("click", () => window.open(u, "_blank")); im.addEventListener("load", scrollEnd, { once: true }); } });
     return el;
   }
@@ -109,7 +111,7 @@
   async function pushOther(m) {
     try {
       if (!myEndpoint) { const reg = await navigator.serviceWorker.ready; const s = await reg.pushManager.getSubscription(); myEndpoint = s ? s.endpoint : ""; }
-      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + m.device + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint } });
+      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + who(m.device).name + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint } });
     } catch (e) {}
   }
 

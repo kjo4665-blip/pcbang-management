@@ -745,7 +745,9 @@ details > *:not(summary) { margin-top: 10px; }
 .cm-day { align-self: center; font-size: 12px; color: #8a7a60; background: #f3e8d2; border-radius: 999px; padding: 2px 12px; margin: 8px 0 2px; }
 .cm { max-width: 82%; display: flex; flex-direction: column; }
 .cm.me { align-self: flex-end; align-items: flex-end; } .cm.other { align-self: flex-start; align-items: flex-start; }
-.cm-from { font-size: 12px; color: #8a7a60; margin: 0 4px 2px; }
+.cm-from { font-size: 12px; color: #8a7a60; margin: 0 4px 3px; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.lv-ic { font-style: normal; font-weight: 900; font-size: 11px; letter-spacing: -.5px; color: #fff; background: linear-gradient(135deg, #7c3aed, #4338ca); border-radius: 8px; width: 28px; height: 22px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(67,56,202,.45); }
+.ph-ic { font-style: normal; font-size: 16px; line-height: 1; }
 .cm-b { padding: 8px 12px; border-radius: 16px; font-size: 15px; line-height: 1.45; word-break: break-word; }
 .cm.me .cm-b { background: #f4a300; color: #2b1d00; border-bottom-right-radius: 4px; }
 .cm.other .cm-b { background: #fff; border: 1px solid #ecd9b8; border-bottom-left-radius: 4px; }
