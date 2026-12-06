@@ -3,7 +3,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ST = { new: "🆕 신규", seen: "👀 확인함", done: "✅ 처리완료" };
-  let rows = [], urls = {}, filter = "new";
+  let rows = [], urls = {}, filter = "new", catf = "all";
   const sb = () => Store.client();
   const when = (d) => new Date(d).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -16,10 +16,11 @@
   }
   function paint() {
     const list = $("#cp-list"); if (!list) return;
-    const shown = rows.filter((r) => filter === "all" || r.status === filter);
+    const shown = rows.filter((r) => (filter === "all" || r.status === filter) && (catf === "all" || r.place === catf));
     $("#cp-chips").innerHTML = [["new", "신규"], ["seen", "확인함"], ["done", "처리완료"], ["all", "전체"]].map(([k, t]) => `<button class="chip${filter === k ? " is-active" : ""}" data-f="${k}" type="button">${t} ${k === "all" ? rows.length : rows.filter((r) => r.status === k).length}</button>`).join("");
+    $("#cp-cats").innerHTML = [["all", "분류 전체"], ["고장신고", "🔧 고장신고"], ["PC신고", "🖥️ PC신고"], ["불편신고", "😣 불편신고"], ["건의·요청사항", "💬 건의·요청"]].map(([k, t]) => `<button class="chip${catf === k ? " is-active" : ""}" data-c="${k}" type="button">${t} ${k === "all" ? "" : rows.filter((r) => r.place === k).length}</button>`).join("");
     list.innerHTML = shown.length ? shown.map((r) => `<li class="cp-item" data-id="${r.id}">
-      <div class="cp-top"><span class="badge">${esc(r.place)}${r.seat ? " · " + esc(r.seat) + "번" : ""}</span><span class="muted">${when(r.created_at)}</span><span class="cp-st">${ST[r.status] || r.status}</span></div>
+      <div class="cp-top"><span class="badge">${esc(r.place)}${r.seat ? " · " + esc(r.seat) : ""}</span><span class="muted">${when(r.created_at)}</span><span class="cp-st">${ST[r.status] || r.status}</span></div>
       <p class="cp-body">${esc(r.body).replace(/\n/g, "<br />")}</p>
       ${r.photo_path && urls[r.photo_path] ? `<img class="cp-ph" src="${esc(urls[r.photo_path])}" data-view="${esc(r.photo_path)}" alt="사진" loading="lazy" />` : ""}
       <input class="cp-memo" data-memo="${r.id}" value="${esc(r.memo)}" placeholder="메모 (조치한 내용 등)" />
@@ -30,6 +31,7 @@
   document.addEventListener("click", async (e) => {
     const root = $("#view-complaints"); if (!root || !root.contains(e.target)) return;
     const chip = e.target.closest("[data-f]"); if (chip) { filter = chip.dataset.f; return paint(); }
+    const cc = e.target.closest("[data-c]"); if (cc) { catf = cc.dataset.c; return paint(); }
     const img = e.target.closest("[data-view]");
     if (img) { const d = document.createElement("dialog"); d.className = "rep-dlg"; d.innerHTML = `<form method="dialog"><img class="rp-big-img" src="${esc(img.src)}" alt="" /><div class="row"><button type="button" class="btn" id="cp-x">닫기</button></div></form>`; document.body.appendChild(d); d.showModal(); d.querySelector("#cp-x").onclick = () => { d.close(); d.remove(); }; return; }
     const li = e.target.closest(".cp-item"); if (!li) return; const id = li.dataset.id, r = rows.find((x) => x.id === id);

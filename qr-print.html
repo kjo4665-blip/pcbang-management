@@ -25,12 +25,11 @@
 <body>
   <div class="bar"><button onclick="window.print()">🖨️ 인쇄하기</button><span>A4 한 장에 4개 · 점선을 따라 오려서 붙이세요 · 유리창에는 <b>흰 바탕 스티커 용지</b>를 쓰면 잘 찍혀요</span></div>
   <div class="sheet" id="sheet"></div>
-<script src="js/config.js"></script>
 <script>
-  const items = [["smoking", "🚬 흡연실"], ["machine", "🕹️ 기계 옆"], ["door", "🚪 출입문"], ["seat", "💺 좌석 칸막이"]];
-  document.getElementById("sheet").innerHTML = items.map(([k, t]) => `<div class="tag">
-    <div class="store">${(window.APP_CONFIG || {}).storeName || ""}</div>
-    <h2>불편한 점이 있으세요?<br />QR로 알려 주세요</h2>
+  const items = [["breakdown", "🔧 고장신고", "기계·설비가 고장 났어요"], ["pc", "🖥️ PC신고", "PC가 이상해요"], ["inconv", "😣 불편신고", "불편한 점이 있어요"], ["idea", "💬 건의·요청사항", "이런 게 있으면 좋겠어요"]];
+  document.getElementById("sheet").innerHTML = items.map(([k, t, sub]) => `<div class="tag">
+    <div class="store">레벨업 PC CAFE · 까치산점</div>
+    <h2>${sub}<br />QR로 알려 주세요</h2>
     <div class="place">${t}</div>
     <img src="qr/${k}.svg" alt="QR ${t}" />
     <p>휴대폰 카메라로 QR을 비추면 열려요<br /><small>이름·연락처 없이 보낼 수 있어요</small></p></div>`).join("");

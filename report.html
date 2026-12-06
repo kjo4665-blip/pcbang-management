@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<title>불편사항 알려주기 · 팝콘 PC CAFE 까치산점</title>
+<title>신고·건의 · 레벨업 PC CAFE 까치산점</title>
 <style>
   :root { --o: #f4a300; --bg: #fff7ea; --ink: #1d1d1f; --mut: #6b7280; }
   * { box-sizing: border-box; }
@@ -31,13 +31,15 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="brand" id="brand">팝콘 PC CAFE · 까치산점</p>
-  <h1>불편한 점을 알려주세요</h1>
+  <p class="brand" id="brand">레벨업 PC CAFE · 까치산점</p>
+  <h1 id="h1">알려 주세요</h1>
   <div class="place" id="place">📍 매장</div>
   <div class="card" id="form">
-    <label for="body">어떤 점이 불편하셨나요?</label>
-    <textarea id="body" maxlength="1000" placeholder="예) 흡연실 환풍기에서 소리가 나요 / 칸막이 유리창이 깨졌어요"></textarea>
-    <div id="seat-box" hidden><label for="seat">좌석 번호 (알면 적어 주세요)</label><input id="seat" type="text" maxlength="12" inputmode="numeric" placeholder="예) 23" /></div>
+    <label for="body" id="lb-body">내용</label>
+    <textarea id="body" maxlength="1000" placeholder=""></textarea>
+    <div id="loc-box" hidden><label for="loc" id="lb-loc">위치</label>
+      <select id="loc"><option value="">선택 (모르면 비워 두세요)</option><option>흡연실</option><option>기계 옆</option><option>출입문</option><option>좌석·칸막이</option><option>화장실</option><option>카운터 주변</option><option>기타</option></select></div>
+    <div id="pc-box" hidden><label for="pcno">PC 번호 (모르면 비워 두세요)</label><input id="pcno" type="text" maxlength="6" inputmode="numeric" placeholder="예) 23" /></div>
     <label>사진 (선택)</label>
     <div class="photo"><label class="btn ghost" style="margin:0">📷 사진 찍기/고르기<input id="photo" type="file" accept="image/*" hidden /></label><img id="prev" class="prev" alt="" hidden /></div>
     <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -50,10 +52,17 @@
 <script src="js/config.js"></script>
 <script>
   const cfg = window.APP_CONFIG || {}, q = new URLSearchParams(location.search), key = q.get("p") || "";
-  const P = { smoking: "🚬 흡연실", machine: "🕹️ 기계 옆", door: "🚪 출입문", seat: "💺 좌석 칸막이" };
-  document.getElementById("brand").textContent = cfg.storeName || "";
-  document.getElementById("place").textContent = "📍 " + (P[key] || "매장");
-  if (key === "seat") document.getElementById("seat-box").hidden = false;
+  const brand = "레벨업 PC CAFE · 까치산점";
+  const C = {
+    breakdown: { t: "🔧 고장신고", h: "고장난 곳을 알려 주세요", ph: "예) 음료 기계에서 물이 새요 / 화장실 문이 안 잠겨요", loc: true },
+    pc: { t: "🖥️ PC신고", h: "PC 문제를 알려 주세요", ph: "예) 화면이 자꾸 꺼져요 / 마우스가 안 움직여요 / 게임이 튕겨요", pc: true },
+    inconv: { t: "😣 불편신고", h: "불편했던 점을 알려 주세요", ph: "예) 흡연실 냄새가 심해요 / 옆자리 소음이 커요", loc: true },
+    idea: { t: "💬 건의·요청사항", h: "건의·요청을 남겨 주세요", ph: "예) 이런 메뉴가 있으면 좋겠어요 / 이런 게임을 깔아 주세요" },
+  }, c = C[key] || { t: "📮 접수", h: "알려 주세요", ph: "" };
+  document.getElementById("brand").textContent = brand;
+  document.getElementById("place").textContent = c.t; document.getElementById("h1").textContent = c.h;
+  document.getElementById("body").placeholder = c.ph;
+  if (c.loc) document.getElementById("loc-box").hidden = false; if (c.pc) document.getElementById("pc-box").hidden = false;
   let photo = "";
   // 사진: 가로세로 1280px 이하 JPEG로 줄여서 보냅니다
   document.getElementById("photo").addEventListener("change", async (e) => {
@@ -76,7 +85,7 @@
     try {
       const r = await fetch(cfg.supabaseUrl + "/functions/v1/report", {
         method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey },
-        body: JSON.stringify({ place: key, seat: document.getElementById("seat").value, body, photo, hp: document.getElementById("hp").value }),
+        body: JSON.stringify({ place: key, seat: c.pc ? (document.getElementById("pcno").value ? document.getElementById("pcno").value.trim() + "번 PC" : "") : c.loc ? document.getElementById("loc").value : "", body, photo, hp: document.getElementById("hp").value }),
       });
       const j = await r.json().catch(() => ({}));
       if (!j.ok) throw new Error(j.error || "보내지 못했어요");
