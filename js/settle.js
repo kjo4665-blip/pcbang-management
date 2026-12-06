@@ -124,6 +124,7 @@
       const pr = await window.Punch.send(worker, type);
       if (!pr.ok) { out.textContent = "⚠️ " + (pr.error || "저장 실패"); out.className = "cs-punch-msg bad"; warnBeep(pr.error); b.disabled = false; return; }
       out.textContent = `✅ ${worker}님 ${label} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`; out.className = "cs-punch-msg ok"; warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
+      if (type === "in" && window.NoticeGate) setTimeout(() => window.NoticeGate.run(worker), 2500);   // 출근하면 안 읽은 공지 확인
       if (window.AttendanceModule) window.AttendanceModule.render();
     } catch (err) { out.textContent = "⚠️ 저장 실패: " + err.message; out.className = "cs-punch-msg bad"; }
     b.disabled = false;
