@@ -26,6 +26,7 @@
         <button id="btn-signup" class="btn">처음 가입</button>
       </div>
       <p id="auth-msg" class="muted"></p>
+      <button id="btn-email-reset" class="btn small" type="button">✏️ 이메일 잘못 썼어요 (다시 쓰기)</button>
     </div>
   </section>
 
@@ -110,7 +111,7 @@
         <button id="btn-chatauto" class="btn small chatauto" hidden>💬 채팅 자동켜기</button>
         <button id="btn-alerts" class="btn small">🔔 알림</button>
         <button id="btn-goto-import" class="btn small">백업 가져오기</button>
-        <button id="btn-logout" class="btn small">로그아웃</button>
+        <span id="who-email" class="muted" style="font-size:12px;margin-right:6px"></span><button id="btn-logout" class="btn small">로그아웃 · 다른 이메일로</button>
       </div>
     </header>
 
@@ -555,7 +556,7 @@
   <script src="js/config.js?v=63"></script>
   <script src="js/common.js?v=1"></script>
   <script src="js/store.js?v=63"></script>
-  <script src="js/app.js?v=66"></script>
+  <script src="js/app.js?v=67"></script>
   <script src="js/attendance.js?v=93"></script>
   <script src="js/punch.js?v=2"></script>
   <script src="js/auditwho.js?v=3"></script>

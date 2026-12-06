@@ -74,6 +74,7 @@
   // ---- 로그인 ----
   const authMsg = (t) => { $("#auth-msg").textContent = t; };
   async function enter() {
+    try { const ss = await Store.session(); $("#who-email").textContent = ss && ss.user ? ss.user.email : ""; } catch (e) {}
     $("#auth").hidden = true;
     $("#app").hidden = false;
     window.loadAllModules && window.loadAllModules();
@@ -99,6 +100,7 @@
     if (data.session) return enter();
     authMsg("가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.");
   });
+  $("#btn-email-reset").addEventListener("click", () => { $("#auth-email").value = ""; $("#auth-pw").value = ""; authMsg("이메일을 다시 써 주세요."); $("#auth-email").focus(); });
   $("#btn-goto-import").addEventListener("click", () => {
     document.querySelector('.tab[data-tab="stock"]').click();
     document.querySelector('[data-sub="manage"]').click();
