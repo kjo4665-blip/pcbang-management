@@ -109,7 +109,6 @@
     if (read() || ov) return;
     let r;
     try { r = await call({ action: "list" }); } catch (e) { return; }
-    if (!r.any_pin) return;          // 아직 아무도 비밀번호가 없으면 막지 않습니다
     emps = r.employees || [];
     ov = document.createElement("div"); ov.id = "sp-ov"; document.body.appendChild(ov); document.documentElement.style.overflow = "hidden";
     pickScreen();
