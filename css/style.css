@@ -1078,3 +1078,24 @@ button[hidden] { display: none !important; }
 
 .bk-dlg { width: min(560px, 94vw); }
 .bk-dlg .list { max-height: 260px; overflow-y: auto; }
+
+/* PC 일반 모드(관리자 모드 아님): 꼭 필요한 6개 메뉴만, 정해진 순서로 */
+.tab-copy, .pc-admin { display: none; }
+body.pc-normal #tabs .tab-copy { display: flex; }
+.pc-admin { align-items: center; width: 100%; margin-top: 14px; padding: 7px 12px; border: 1px dashed var(--line); background: transparent; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--text); opacity: .65; }
+.pc-admin:hover { opacity: 1; }
+.pc-admin .ti { width: 28px; margin-right: 6px; text-align: center; font-size: 18px; flex: none; }
+body.pc-normal #tabs .tab-grp, body.pc-normal #tabs .nav-sort, body.pc-normal #tabs .nav-sort-bar { display: none !important; }
+body.pc-normal #tabs .tab:not(.tab-copy):not([data-tab="home"]):not([data-tab="settle"]):not([data-tab="order"]):not([data-tab="notice"]) { display: none !important; }
+body.pc-normal #tabs .tab[data-tab="home"] { order: 1; }
+body.pc-normal #tabs .tab[data-tab="settle"] { order: 2; }
+body.pc-normal #tabs .tab-copy[data-copy="audit"] { order: 3; }
+body.pc-normal #tabs .tab[data-tab="order"] { order: 4; }
+body.pc-normal #tabs .tab-copy[data-copy="paid"] { order: 5; }
+body.pc-normal #tabs .tab[data-tab="notice"] { order: 6; }
+body.pc-normal .pc-admin { order: 9998; }
+body.pc-normal #stock-sub { display: none; }
+body:not(.pc-normal) #tabs .tab-copy { display: none !important; }
+@media (min-width: 1100px) { .pc-admin { display: flex; order: 9998; } body:not(.pc-normal) .pc-admin { order: 9998; } }
+@media (max-width: 1099px) { .pc-admin { display: inline-block; width: auto; margin: 0 8px; } }
+body.navfold #tabs .pc-admin .tl { display: none; }
