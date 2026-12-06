@@ -1075,3 +1075,6 @@ button[hidden] { display: none !important; }
 
 .pend-gate { padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; margin: 10px 0; }
 .pend-gate[hidden] { display: none; }
+
+.bk-dlg { width: min(560px, 94vw); }
+.bk-dlg .list { max-height: 260px; overflow-y: auto; }
