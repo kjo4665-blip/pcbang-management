@@ -1012,3 +1012,18 @@ body.ml-lock .scard [data-mmset], body.ml-lock .scard [data-ord], body.ml-lock .
 .al-t { color: #8a8f98; } .al-q { white-space: nowrap; }
 @media (max-width: 600px) { .al-row { grid-template-columns: 44px 56px 1fr; } .al-q { grid-column: 2 / 4; } }
 body.ml-lock #btn-auditlog { display: none !important; }
+
+/* 재고조사 화면 버튼 색 */
+button[hidden] { display: none !important; }
+#btn-install, #btn-myphone, #btn-auditlog, #btn-mcount, #btn-mcount-photo { color: #fff !important; border-color: transparent !important; font-weight: 700; }
+#btn-install { background: #1f9d55 !important; }
+#btn-myphone { background: #2f78c4 !important; }
+#btn-stock-audit { background: #f4a300 !important; color: #fff !important; border-color: transparent !important; }
+#btn-auditlog { background: #7b4fd1 !important; }
+#btn-mcount { background: #0f9aa8 !important; }
+#btn-mcount-photo { background: #d6407a !important; }
+/* 전체/보충/미확인 카드: 위쪽 진한 색 + 아래 연한 색 (2톤) */
+.sstat { padding: 0 20px 16px; }
+.sstat .t { margin: 0 -20px; padding: 14px 20px; color: #fff; border-radius: 15px 15px 0 0; }
+.sstat .v { margin-top: 12px; }
+.sstat.a .t { background: #2f78c4; } .sstat.b .t { background: #d9573a; } .sstat.c .t { background: #d98a0b; }
