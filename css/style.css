@@ -987,3 +987,7 @@ html.chatwin .chat-box { height: calc(100vh - 46px) !important; }
 .sp-k:active { background: #f5a600; }
 #sp-ov input[type=password] { width: 100%; height: 50px; font-size: 18px; text-align: center; margin: 10px 0 0; }
 .sp-ok { width: 100%; height: 50px; font-size: 17px; }
+
+/* 폰 잠금 중: 재고는 재고조사 화면만 (하위 메뉴·관리 버튼 숨김) */
+body.ml-lock #stock-sub, body.ml-lock #audit-x, body.ml-lock [data-photo-vendor],
+body.ml-lock .scard [data-mmset], body.ml-lock .scard [data-ord], body.ml-lock .scard [data-del], body.ml-lock .scard .sc-foot { display: none !important; }

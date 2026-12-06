@@ -48,8 +48,15 @@
     else if (rem <= 120000 && rem > 60000 && !a2) { a2 = true; ex.querySelector("#ml-left").textContent = fmt(rem); if (!ex.open) ex.showModal(); }
   }, 1000);
 
+  // 잠금 중에는 재고 메뉴에서 '재고조사' 화면만 쓰게 합니다
+  function ensureAudit() {
+    if (unlocked() || !window.StockModule) return;
+    if (!document.querySelector('#stock-sub .sub.is-active[data-sub="audit"]')) window.StockModule.setSub("audit");
+  }
   function paint() {
     const locked = !unlocked();
+    document.body.classList.toggle("ml-lock", locked);
+    ensureAudit();
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("ml-locked", locked && !OPEN.includes(t.dataset.tab) && t.id !== "ml-admin"));
     const nav = document.getElementById("tabs"); if (nav) nav.classList.toggle("ml-on", locked);
     let r = document.getElementById("ml-relock"), ad = document.getElementById("ml-admin");
@@ -63,6 +70,7 @@
   }
   window.MLock = { unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); } };
   function guard() {
+    if (!unlocked() && cur() === "stock") ensureAudit();
     if (unlocked() || OPEN.includes(cur())) return;
     if (busy) return; busy = true; const want0 = cur();
     goStock(); setTimeout(() => { busy = false; }, 100); if (want0 !== "home") ask(want0);
