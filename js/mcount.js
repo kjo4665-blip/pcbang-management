@@ -16,10 +16,12 @@
       <div class="mc-srch"><input id="mc-q" type="search" placeholder="🔍 품목명 검색" autocomplete="off" /></div>
       <div class="mc-cats" id="mc-cats"></div>
       <div class="mc-cols"><span>품목명</span><span>수량</span><span>저장</span></div>
-      <div class="mc-list" id="mc-list"></div>`;
+      <div class="mc-list" id="mc-list"></div>
+      <div class="mc-bulk"><button id="mc-all" class="mc-all">일괄 저장</button></div>`;
     document.body.appendChild(ov); lock(true);
     try { if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); } catch (e) {}
     ov.querySelector("#mc-x").onclick = close;
+    ov.querySelector("#mc-all").onclick = saveAll;
     ov.querySelector("#mc-q").oninput = (e) => { q = e.target.value.trim().toLowerCase(); paintList(); };
     ov.querySelector("#mc-cats").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; cat = b.dataset.c; paintCats(); paintList(); };
     ov.querySelector("#mc-list").addEventListener("click", onClick);
@@ -55,7 +57,30 @@
     ov.querySelector("#mc-list").innerHTML = rows.length ? rows.map(row).join("") : `<div class="mc-empty">해당하는 품목이 없어요.</div>`;
     sum();
   }
-  function sum() { const el = ov && ov.querySelector("#mc-sum"); if (el) el.textContent = pend.size ? `미저장 ${pend.size}` : ""; }
+  function sum() {
+    const el = ov && ov.querySelector("#mc-sum"); if (el) el.textContent = pend.size ? `미저장 ${pend.size}` : "";
+    const b = ov && ov.querySelector("#mc-all"); if (b && !b.dataset.busy) { b.textContent = pend.size ? `일괄 저장 (${pend.size}개)` : "일괄 저장"; b.classList.toggle("on", pend.size > 0); }
+  }
+  async function saveOne(p, v) {
+    await window.StockChange.changeQty(p, v, "재고조사");
+    await Store.update(T, p.id, { audited_at: new Date().toISOString() });
+    pend.delete(p.id);
+  }
+  async function saveAll() {
+    const b = ov.querySelector("#mc-all");
+    if (!pend.size) { b.textContent = "저장할 변경이 없어요"; setTimeout(sum, 1500); return; }
+    b.dataset.busy = "1"; b.disabled = true;
+    const ids = [...pend.keys()]; let ok = 0, fail = 0;
+    for (const id of ids) {
+      const p = prods.find((x) => x.id === id); if (!p) continue;
+      b.textContent = `저장 중… ${ok + fail}/${ids.length}`;
+      try { await saveOne(p, pend.get(id)); ok++; } catch (e) { fail++; }
+    }
+    delete b.dataset.busy; b.disabled = false;
+    paintList();
+    b.textContent = fail ? `${ok}개 저장, ${fail}개 실패 · 다시 누르세요` : `${ok}개 저장 완료`;
+    setTimeout(sum, 2500);
+  }
   function setQ(r, v) {
     const p = prods.find((x) => x.id === r.dataset.id); if (!p) return;
     v = Math.max(0, Math.floor(Number(v) || 0));
@@ -74,9 +99,7 @@
       const v = pend.has(p.id) ? pend.get(p.id) : Number(p.qty);
       const btn = r.querySelector(".mc-sv"); btn.disabled = true; btn.textContent = "저장 중…";
       try {
-        await window.StockChange.changeQty(p, v, "재고조사");
-        await Store.update(T, p.id, { audited_at: new Date().toISOString() });
-        pend.delete(p.id);
+        await saveOne(p, v);
         btn.className = "mc-sv done"; btn.textContent = "저장됨";
         r.querySelector(".mc-nm small").textContent = `현재 ${p.qty}${p.unit || "개"} · ${p.cat || "분류 없음"}`;
         sum();
