@@ -1,6 +1,6 @@
 // 재고조사 화면(PC): '설치하기'(직원 설치 안내 링크) · '내 폰에서 조사'(앱 주소) 버튼
 (function () {
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const appUrl = () => new URL("./", location.href).href;
   const installUrl = () => new URL("install.html", location.href).href;
   function show(title, note, url, openLabel) {

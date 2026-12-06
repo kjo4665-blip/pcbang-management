@@ -207,14 +207,14 @@
     return { rows, file: `근무기록_${y}-${pad(m + 1)}` };
   }
 
-  function saveExcel() {
-    if (!window.XLSX) return ($("#work-msg").textContent = "엑셀 도구를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");
+  async function saveExcel() {
+    let XLSX; try { XLSX = await window.Common.loadXLSX(); } catch (e) { return ($("#work-msg").textContent = e.message); }
     const { rows, file } = exportRows();
-    const ws = window.XLSX.utils.aoa_to_sheet(rows);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"] = rows[0].map((_, i) => ({ wch: i < 2 ? 12 : 14 }));
-    const wb = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(wb, ws, "근무시간");
-    window.XLSX.writeFile(wb, file + ".xlsx");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "근무시간");
+    XLSX.writeFile(wb, file + ".xlsx");
     $("#work-msg").textContent = `${file}.xlsx 저장 완료`;
   }
 

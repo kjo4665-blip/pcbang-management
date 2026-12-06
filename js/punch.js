@@ -2,7 +2,7 @@
 // + 출퇴근 화면에 '매장 인터넷 주소' 등록 칸 (관리자 비밀번호 필요)
 (function () {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const call = async (body) => {
     const { data, error } = await Store.client().functions.invoke("punch", { body });
     if (error && !data) throw error;
@@ -16,20 +16,7 @@
   window.Punch = { send, isMobile };
   if (isMobile) return;
 
-  let adminUntil = 0;
-  function askAdmin() {
-    if (Date.now() < adminUntil) return Promise.resolve(true);
-    return new Promise((res) => {
-      const d = document.createElement("dialog"); d.className = "rep-dlg";
-      d.innerHTML = `<form method="dialog"><h3>🔒 관리자 확인</h3><input id="pn-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" /><p id="pn-pwm" class="muted"></p><div class="row"><button type="button" class="btn" id="pn-n">취소</button><button type="button" class="btn primary" id="pn-y">확인</button></div></form>`;
-      document.body.appendChild(d); d.showModal(); d.querySelector("#pn-pw").focus();
-      const end = (v) => { d.close(); d.remove(); res(v); };
-      const go = async () => { const r = await window.AdminPw.check(d.querySelector("#pn-pw").value); if (r === "ok" || r === "none") { adminUntil = Date.now() + 15 * 60 * 1000; end(true); } else d.querySelector("#pn-pwm").textContent = "비밀번호가 맞지 않아요."; };
-      d.querySelector("#pn-y").onclick = go; d.querySelector("#pn-n").onclick = () => end(false);
-      d.querySelector("#pn-pw").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      d.addEventListener("cancel", () => { d.remove(); res(false); });
-    });
-  }
+  function askAdmin() { return window.Common.askAdmin({ key: "punch" }); }
   async function paint() {
     const box = document.getElementById("pn-ip"); if (!box) return;
     try {

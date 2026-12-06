@@ -1,7 +1,24 @@
 // 설치 가능한 앱(PWA) + 푸시 알림 수신. 화면은 항상 네트워크 우선이라 최신 버전을 그대로 보여줍니다.
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener("fetch", () => {});
+self.addEventListener("activate", (e) => e.waitUntil(Promise.all([self.clients.claim(), caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("pcb-static-") && k !== CACHE).map((k) => caches.delete(k))))])));
+// 재방문을 빠르게: 버전 번호(?v=)가 붙은 화면 파일과 CDN 도구는 한 번 받으면 저장해 두고 씁니다(버전이 바뀌면 새 주소라 자동으로 새로 받음).
+// 화면(HTML)과 서버 통신은 항상 네트워크 우선이라 최신 내용이 그대로 보입니다.
+const CACHE = "pcb-static-v1";
+self.addEventListener("fetch", (e) => {
+  const r = e.request;
+  if (r.method !== "GET") return;
+  const u = new URL(r.url);
+  const sameVersioned = u.origin === self.location.origin && /\.(js|css)$/.test(u.pathname) && u.searchParams.has("v");
+  const pinnedCdn = u.hostname === "cdn.jsdelivr.net" && /@\d+\.\d+\.\d+/.test(u.pathname);
+  if (!sameVersioned && !pinnedCdn) return;   // 나머지는 브라우저 기본 동작(네트워크)
+  e.respondWith(caches.open(CACHE).then(async (c) => {
+    const hit = await c.match(r);
+    if (hit) return hit;
+    const res = await fetch(r);
+    if (res && res.ok) c.put(r, res.clone()).catch(() => {});
+    return res;
+  }));
+});
 // 매장 이름이 있으면 큰 배너 그림을 그 이름으로 직접 그립니다 (실패하면 기본 배너 사용).
 async function makeBanner(name) {
   try {

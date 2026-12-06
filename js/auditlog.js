@@ -1,25 +1,15 @@
 // 재고조사 기록 화면 (관리자 전용): 날짜별·사람별로 "누가 어떤 품목을 몇 개→몇 개로 바꿨는지"
 (function () {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const ymd = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
   const hm = (d) => { const x = new Date(d); return String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0"); };
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-  let adminUntil = 0, rows = [], ov = null;
+  let rows = [], ov = null;
 
   function askAdmin() {
-    if (Date.now() < adminUntil) return Promise.resolve(true);
     if (isMobile) return Promise.resolve(!document.body.classList.contains("ml-lock"));   // 폰: 관리자로 열린 상태만
-    return new Promise((res) => {
-      const d = document.createElement("dialog"); d.className = "rep-dlg";
-      d.innerHTML = `<form method="dialog"><h3>🔒 관리자 확인</h3><input id="al-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" /><p id="al-pwm" class="muted"></p><div class="row"><button type="button" class="btn" id="al-n">취소</button><button type="button" class="btn primary" id="al-y">확인</button></div></form>`;
-      document.body.appendChild(d); d.showModal(); d.querySelector("#al-pw").focus();
-      const end = (v) => { d.close(); d.remove(); res(v); };
-      const go = async () => { const r = await window.AdminPw.check(d.querySelector("#al-pw").value); if (r === "ok" || r === "none") { adminUntil = Date.now() + 15 * 60 * 1000; end(true); } else d.querySelector("#al-pwm").textContent = "비밀번호가 맞지 않아요."; };
-      d.querySelector("#al-y").onclick = go; d.querySelector("#al-n").onclick = () => end(false);
-      d.querySelector("#al-pw").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      d.addEventListener("cancel", () => { d.remove(); res(false); });
-    });
+    return window.Common.askAdmin({ key: "auditlog" });
   }
   function paint() {
     const from = ov.querySelector("#al-from").value, to = ov.querySelector("#al-to").value, who = ov.querySelector("#al-who").value;

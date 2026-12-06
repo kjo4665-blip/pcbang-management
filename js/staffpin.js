@@ -3,7 +3,7 @@
 (function () {
   const KEY = "pcbang.staff", HOURS = 8;
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const call = async (body) => {
     const { data, error } = await Store.client().functions.invoke("staff-auth", { body });
     if (error && !data) throw error;

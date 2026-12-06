@@ -1,7 +1,7 @@
 // 💡 건의/오류 게시판 + 상금 제도: 직원이 글을 쓰면 사장님이 평가(등급·상금)하고, 월말에 직원별 합계를 정산합니다.
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const sb = () => Store.client();
   const KIND = { idea: "💡 건의", bug: "🐞 기능 오류", inconv: "🛠️ 매장 불편" };

@@ -2,19 +2,13 @@
 // 다 읽으면 사장님께 "OOO 근무자가 공지사항을 확인하였습니다" 푸시가 갑니다. 새 공지만 대상(고쳐 쓴 공지는 다시 묻지 않음).
 (function () {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const sb = () => window.Store.client();
-  const KEY = "pcbang.noticegate", HOURS12 = 12 * 3600 * 1000, DAYS = 30 * 864e5;
+  const KEY = "pcbang.noticegate", DAYS = 30 * 864e5;
   const fmt = (d) => new Date(d).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
   let open = false, timer = null;
 
-  async function clockedIn() {
-    const rows = await Store.list("attendance", { order: "at", ascending: false, limit: 300 });
-    const last = new Map();
-    for (const a of rows) if (!last.has(a.worker)) last.set(a.worker, a);
-    const now = Date.now();
-    return [...last.values()].filter((a) => a.type === "in" && now - new Date(a.at).getTime() < HOURS12).map((a) => a.worker);
-  }
+  const clockedIn = () => window.Common.clockedIn();
   async function unread(worker) {
     const [ns, rs] = await Promise.all([
       Store.list("notices", { order: "created_at", ascending: false, limit: 100 }),
@@ -68,6 +62,7 @@
   // ---- 공지 화면: 누가 읽었는지 ----
   async function renderStatus() {
     const box = document.getElementById("nt-status"); if (!box) return;
+    if (!window.Store.client()) return;
     try {
       const [ns, emps, rs] = await Promise.all([
         Store.list("notices", { order: "created_at", ascending: false, limit: 10 }),

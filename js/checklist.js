@@ -24,7 +24,7 @@
   const SH = { common: "공통", night: "야간", afternoon: "오후" };
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const sb = () => Store.client();
-  let T = [], urls = {}, edit = false, editUntil = 0, editable = true;
+  let T = [], urls = {}, edit = false, editable = true;
   const fallback = () => D.tasks.map((t, i) => ({ id: t[0], shift: t[1], title: t[2], detail: t[3], photos: [], sort: (i + 1) * 10, active: true }));
   // 간단한 서식: **굵게**, 줄 앞의 - 는 • 목록, 줄바꿈
   const fmt = (t) => esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n").map((l) => (/^\s*[-•]\s+/.test(l) ? "• " + l.replace(/^\s*[-•]\s+/, "") : l)).join("<br />");
@@ -86,17 +86,8 @@
     }
   }
   async function askAdmin() {
-    if (Date.now() < editUntil) return true;
-    if (isMobile && !document.body.classList.contains("ml-lock")) { editUntil = Date.now() + 15 * 60 * 1000; return true; }   // 폰에서 이미 관리자로 열린 경우
-    return new Promise((res) => {
-      const d = document.createElement("dialog"); d.className = "rep-dlg";
-      d.innerHTML = `<form method="dialog"><h3>🔒 관리자 확인</h3><p class="muted">업무리스트를 고치려면 관리자 비밀번호가 필요해요.</p><input id="ck-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" /><p id="ck-pwm" class="muted"></p><div class="row"><button type="button" class="btn" id="ck-pn">취소</button><button type="button" class="btn primary" id="ck-py">확인</button></div></form>`;
-      document.body.appendChild(d); d.showModal(); d.querySelector("#ck-pw").focus();
-      const end = (v) => { d.close(); d.remove(); res(v); };
-      const go = async () => { const r = await window.AdminPw.check(d.querySelector("#ck-pw").value); if (r === "ok" || r === "none") { editUntil = Date.now() + 15 * 60 * 1000; end(true); } else d.querySelector("#ck-pwm").textContent = "비밀번호가 맞지 않아요."; };
-      d.querySelector("#ck-py").onclick = go; d.querySelector("#ck-pn").onclick = () => end(false); d.querySelector("#ck-pw").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      d.addEventListener("cancel", () => { d.remove(); res(false); });
-    });
+    if (isMobile && !document.body.classList.contains("ml-lock")) return true;   // 폰에서 이미 관리자로 열린 경우
+    return window.Common.askAdmin({ key: "checklist", text: "업무리스트를 고치려면 관리자 비밀번호가 필요해요." });
   }
   async function shrink(file) {
     const url = URL.createObjectURL(file);

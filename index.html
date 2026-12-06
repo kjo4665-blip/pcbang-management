@@ -6,9 +6,9 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=125" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=126" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
 <body data-theme="a">
   <div class="bg-popcorn" aria-hidden="true"></div>
@@ -250,6 +250,7 @@
             <button class="sub" data-sub="unpaid">💳 결제 전 입고 대기 <span class="sb" id="sb-unpaid"></span></button>
             <button class="sub" data-sub="paid">✅ 결제완료/입고확인 <span class="sb" id="sb-paid"></span></button>
             <button class="sub" data-sub="missing">❓ 미입력 품목 <span class="sb" id="sb-missing"></span></button>
+            <button class="sub" id="btn-orders-load" type="button">📥 주문 내역 불러오기</button>
             <button class="sub" data-sub="moves">🕘 변경 기록</button>
             <button class="sub" data-sub="manage">🛠️ 품목관리</button>
           </nav>
@@ -268,6 +269,7 @@
             <div class="card" id="sv-pend" hidden>
               <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
               <p class="muted" id="pend-hint"></p>
+              <div id="pend-gate" class="pend-gate" hidden><p class="muted">주문 내역은 속도를 위해 자동으로 불러오지 않아요.</p><button type="button" class="btn primary" data-orders-load>📥 주문 내역 불러오기</button></div>
               <div class="oc-bar"><b>🔎 주문내역 확인</b><button class="btn primary" data-ocgo="all">전체</button><button class="btn" data-ocgo="coupang">쿠팡</button><button class="btn" data-ocgo="naver">네이버</button><button class="btn" data-ocgo="bigfood">빅푸드</button><button class="btn small" data-ocgo="view">📋 결과 보기</button><span class="muted">누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</span></div>
               <div id="pend-list"></div>
             </div>
@@ -551,43 +553,44 @@
   </div>
 
   <script src="js/config.js?v=63"></script>
+  <script src="js/common.js?v=1"></script>
   <script src="js/store.js?v=63"></script>
-  <script src="js/app.js?v=65"></script>
-  <script src="js/attendance.js?v=92"></script>
-  <script src="js/punch.js?v=1"></script>
-  <script src="js/auditwho.js?v=2"></script>
+  <script src="js/app.js?v=66"></script>
+  <script src="js/attendance.js?v=93"></script>
+  <script src="js/punch.js?v=2"></script>
+  <script src="js/auditwho.js?v=3"></script>
   <script src="js/catalog.js?v=63"></script>
-  <script src="js/stock.js?v=102"></script>
+  <script src="js/stock.js?v=103"></script>
   <script src="js/mcount.js?v=4"></script>
-  <script src="js/auditlog.js?v=1"></script>
-  <script src="js/auditlinks.js?v=1"></script>
-  <script src="js/complaints.js?v=2"></script>
-  <script src="js/suggest.js?v=1"></script>
+  <script src="js/auditlog.js?v=2"></script>
+  <script src="js/auditlinks.js?v=2"></script>
+  <script src="js/complaints.js?v=3"></script>
+  <script src="js/suggest.js?v=2"></script>
   <script src="js/repair.js?v=91"></script>
   <script src="js/checklist_data.js?v=63"></script>
-  <script src="js/checklist.js?v=65"></script>
+  <script src="js/checklist.js?v=66"></script>
   <script src="js/cost.js?v=63"></script>
-  <script src="js/ingcost.js?v=91"></script>
+  <script src="js/ingcost.js?v=92"></script>
   <script src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
-  <script src="js/chat.js?v=7"></script>
-  <script src="js/staff.js?v=12"></script>
+  <script src="js/chat.js?v=8"></script>
+  <script src="js/staff.js?v=13"></script>
   <script src="js/mlock.js?v=6"></script>
-  <script src="js/staffpin.js?v=4"></script>
+  <script src="js/staffpin.js?v=5"></script>
   <script src="js/brand.js?v=1"></script>
-  <script src="js/navsort.js?v=1"></script>
-  <script src="js/noticegate.js?v=1"></script>
+  <script src="js/navsort.js?v=2"></script>
+  <script src="js/noticegate.js?v=3"></script>
   <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>
-  <script src="js/sales.js?v=64"></script>
+  <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=90"></script>
-  <script src="js/home.js?v=66"></script>
+  <script src="js/home.js?v=67"></script>
   <script src="js/updatecheck.js?v=82"></script>
-  <script src="js/ordercheck.js?v=94"></script>
+  <script src="js/ordercheck.js?v=95"></script>
   <script src="js/extsync.js?v=92"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 </body>

@@ -297,13 +297,13 @@
   });
 
   $("#btn-staff-xlsx").addEventListener("click", async () => {
-    if (!window.XLSX) return ($("#emp-msg").textContent = "엑셀 도구를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");
+    let XLSX; try { XLSX = await window.Common.loadXLSX(); } catch (e) { return ($("#emp-msg").textContent = e.message); }
     const rows = [["이름", "상태", "생년월일", "나이(만)", "연락처", "이메일", "비상연락처", "입사일", "주소", "주민등록번호", "은행", "계좌번호", "보건증 발급일", "보건증 유효기간", "서류(보건증/신분증/통장/계약서)", "메모"]];
     for (const e of await list()) { const f = e.files || {}, n = (k) => (f[k] || []).length;
       rows.push([e.name, e.active ? "재직" : "퇴사", e.birth_date, ageOf(e.birth_date), e.phone, e.email, e.emergency, e.hire_date, e.address, e.id_number, e.bank, e.account_no, e.health_issued, e.health_expiry, `${n("health")}/${n("idcard")}/${n("bank")}/${n("contract")}개`, e.notes]); }
-    const ws = window.XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [10, 6, 12, 8, 14, 22, 18, 12, 34, 18, 10, 20, 13, 14, 20, 24].map((w) => ({ wch: w }));
-    const wb = window.XLSX.utils.book_new(); window.XLSX.utils.book_append_sheet(wb, ws, "직원");
-    const name = `직원명단_${new Date().toLocaleDateString("sv-SE")}`; window.XLSX.writeFile(wb, name + ".xlsx");
+    const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [10, 6, 12, 8, 14, 22, 18, 12, 34, 18, 10, 20, 13, 14, 20, 24].map((w) => ({ wch: w }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "직원");
+    const name = `직원명단_${new Date().toLocaleDateString("sv-SE")}`; XLSX.writeFile(wb, name + ".xlsx");
     $("#emp-msg").textContent = `${name}.xlsx 저장 완료 (주민번호·계좌번호가 포함되어 있으니 파일 보관에 주의하세요)`;
   });
 })();

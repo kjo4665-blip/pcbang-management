@@ -1,7 +1,7 @@
 // PC ↔ 폰 채팅: 같은 계정으로 로그인한 기기끼리 실시간으로 글·링크·사진을 주고받습니다 (Supabase Realtime)
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const sb = () => Store.client();
   const isChatWin = new URLSearchParams(location.search).get("chatwin") === "1";
   if (isChatWin) document.documentElement.classList.add("chatwin");

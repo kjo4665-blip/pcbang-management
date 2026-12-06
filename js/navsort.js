@@ -47,20 +47,8 @@
   bar.innerHTML = '<div>끌어서 놓으세요 ↕</div><div class="r"><button id="ns-done" class="btn primary">완료</button><button id="ns-reset" class="btn">기본 순서</button></div><div id="ns-msg" class="muted"></div>';
   nav.appendChild(bar);
 
-  let adminUntil = 0, editing = false, drag = null, before = null;
-  async function askAdmin() {
-    if (Date.now() < adminUntil) return true;
-    return new Promise((res) => {
-      const d = document.createElement("dialog"); d.className = "rep-dlg";
-      d.innerHTML = '<form method="dialog"><h3>🔒 관리자 확인</h3><p class="muted">메뉴 순서를 바꾸려면 관리자 비밀번호가 필요해요.</p><input id="ns-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" /><p id="ns-pwm" class="muted"></p><div class="row"><button type="button" class="btn" id="ns-pn">취소</button><button type="button" class="btn primary" id="ns-py">확인</button></div></form>';
-      document.body.appendChild(d); d.showModal(); d.querySelector("#ns-pw").focus();
-      const end = (v) => { d.close(); d.remove(); res(v); };
-      const go = async () => { const r = await window.AdminPw.check(d.querySelector("#ns-pw").value); if (r === "ok" || r === "none") { adminUntil = Date.now() + 15 * 60 * 1000; end(true); } else d.querySelector("#ns-pwm").textContent = "비밀번호가 맞지 않아요."; };
-      d.querySelector("#ns-py").onclick = go; d.querySelector("#ns-pn").onclick = () => end(false);
-      d.querySelector("#ns-pw").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      d.addEventListener("cancel", () => { d.remove(); res(false); });
-    });
-  }
+  let editing = false, drag = null, before = null;
+  function askAdmin() { return window.Common.askAdmin({ key: "navsort", text: "메뉴 순서를 바꾸려면 관리자 비밀번호가 필요해요." }); }
 
   function mark() { nav.querySelectorAll(".ns-before,.ns-after").forEach((e) => e.classList.remove("ns-before", "ns-after")); }
   function setEdit(on) {

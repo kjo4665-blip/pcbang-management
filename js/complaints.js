@@ -1,7 +1,7 @@
 // 📮 불편접수함 (사장님용): 손님이 QR로 보낸 불편사항을 읽고 처리 상태를 남깁니다.
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const ST = { new: "🆕 신규", seen: "👀 확인함", done: "✅ 처리완료" };
   let rows = [], urls = {}, filter = "new", catf = "all";
   const sb = () => Store.client();

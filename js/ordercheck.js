@@ -1,7 +1,7 @@
 // 주문내역 확인(팝업): 확장 프로그램이 쿠팡·네이버·빅푸드 주문내역을 읽어 오면, 우리 주문과 맞춰서 결제 완료로 넘깁니다 (읽기만 함)
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
   let extReady = false, timer = null, days = 3, tab = "all", mode = "all"; // mode: paid(결제완료/입고확인 메뉴) · unpaid(결제 전 메뉴) · all
   const scan = {}; // vendor -> { status, note, log, items, at, days, sample }

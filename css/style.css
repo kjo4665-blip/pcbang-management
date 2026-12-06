@@ -1072,3 +1072,6 @@ button[hidden] { display: none !important; }
 .chatauto.is-on { background: #1f9d55; color: #fff; border-color: #1f9d55; }
 .chatauto:not(.is-on) { background: #6b7280; color: #fff; border-color: #6b7280; }
 .chatauto[hidden] { display: none !important; }
+
+.pend-gate { padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; margin: 10px 0; }
+.pend-gate[hidden] { display: none; }

@@ -10,9 +10,9 @@
   }
 
   async function analyze(file) {
-    if (!window.XLSX) throw new Error("엑셀 도구를 불러오지 못했습니다.");
-    const wb = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
-    const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+    const XLSX = await window.Common.loadXLSX();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
     if (rows.length < 2) throw new Error("내용이 없습니다.");
     // 헤더 찾기: 상품/품명/메뉴 열, 수량 열
     let hi = rows.findIndex((r) => r.some((c) => /상품|품명|메뉴|품목/.test(String(c))) && r.some((c) => /수량|판매/.test(String(c))));

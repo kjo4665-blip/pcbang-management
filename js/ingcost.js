@@ -76,17 +76,8 @@
     await tick(); pTimer = setInterval(tick, 2000);
   }
 
-  // 다른 기기(폰 등)에서 시작된 작업을 찾아 이 화면에도 자동으로 띄움
+  // (예전에는 다른 기기에서 시작한 작업을 4초마다 찾았지만, 속도를 위해 뺐어요. 갱신/계산 버튼을 누를 때만 확인합니다.)
   let dismissed = null;
-  async function attachActive() {
-    try {
-      if (document.hidden || (pTimer && pBatch)) return;
-      const { data: s0 } = await Store.client().auth.getSession(); if (!s0.session) return;
-      const { data } = await Store.client().from("price_jobs").select("batch_id,status").in("status", ["pending", "running"]).order("created_at", { ascending: false }).limit(1);
-      if (data && data[0] && data[0].batch_id !== dismissed) { await watch(data[0].batch_id); }
-    } catch (e) {}
-  }
-  setInterval(attachActive, 4000); setTimeout(attachActive, 2500);
 
   async function load() {
     rows = await Store.list(T, { order: "name", ascending: true });

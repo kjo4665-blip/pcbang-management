@@ -3,7 +3,7 @@
   const T = "products";
   let auditMode = false;
   let cache = [];
-  let orders = [];
+  let orders = [], ordersLoaded = false;   // 주문 기록은 "📥 주문 내역 불러오기"를 눌렀을 때만 가져옵니다
   let openOrd = null;
   let filter = "all";
   let catFilter = "";
@@ -14,9 +14,18 @@
 
   async function load() {
     cache = await Store.list(T, { order: "name", ascending: true });
-    orders = await Store.list("orders", { order: "created_at", ascending: false });
+    if (ordersLoaded) orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
   }
+  async function loadOrders() {
+    orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });
+    ordersLoaded = true;
+    const b = $("#btn-orders-load"); if (b) b.hidden = true;
+  }
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest("#btn-orders-load, [data-orders-load]")) return;
+    try { setMsg("주문 내역을 불러오는 중…"); await loadOrders(); setMsg(""); render(); } catch (err) { setMsg("주문 내역 불러오기 실패: " + err.message); }
+  });
 
   let vendorTab = "";
   const VORDER = () => [...DEFAULT_VENDORS];
@@ -149,8 +158,8 @@
   function renderBadges() {
     const set = (id, n) => { const el = $(id); el.textContent = n || ""; el.hidden = !n; };
     set("#sb-low", cache.filter(isLow).length);
-    set("#sb-unpaid", pending().filter((o) => !o.paid).length);
-    set("#sb-paid", pending().filter((o) => o.paid).length);
+    set("#sb-unpaid", ordersLoaded ? pending().filter((o) => !o.paid).length : 0);
+    set("#sb-paid", ordersLoaded ? pending().filter((o) => o.paid).length : 0);
     set("#sb-missing", missing().length);
   }
   const TITLES = { audit: "재고조사", all: "전체 재고", low: "부족 재고" };
@@ -184,6 +193,9 @@
   function renderPending() {
     const paid = sub === "paid";
     if (!["unpaid", "paid"].includes(sub)) return;
+    const gate = $("#pend-gate"), ocBar = document.querySelector("#sv-pend .oc-bar");
+    if (gate) gate.hidden = ordersLoaded; if (ocBar) ocBar.hidden = !ordersLoaded;
+    if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "결제완료/입고확인" : "결제 전 입고 대기"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
     const rows = pending().filter((o) => !!o.paid === paid);
     $("#pend-title").textContent = paid ? "결제완료/입고확인" : "결제 전 입고 대기";
     $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
@@ -298,7 +310,7 @@
     const mine = orders.filter((o) => o.product_id === p.id && !o.cancelled).slice(0, 20);
     const hist = mine.length
       ? mine.map((o) => `<div class="muted">${new Date(o.created_at).toLocaleDateString("ko-KR")} · +${o.amount}${o.unit ? " " + esc(o.unit) : ""}${o.supplier ? " · " + esc(o.supplier) : ""}${o.note ? " · " + esc(o.note) : ""}</div>`).join("")
-      : '<div class="muted">입고 기록이 없습니다.</div>';
+      : `<div class="muted">${ordersLoaded ? "입고 기록이 없습니다." : '입고 기록은 <button type="button" class="btn small" data-orders-load>📥 주문 내역 불러오기</button> 를 누르면 보여요.'}</div>`;
     return `<div class="prod-ord"><div class="row">
       <input id="ord-amt" type="number" min="1" placeholder="입고 수량" style="max-width:110px" />
       <input id="ord-sup" placeholder="공급처" value="${esc(p.vendor || "")}" />
@@ -484,6 +496,7 @@
     try { if (!("speechSynthesis" in window) || localStorage.getItem("pcb_voice") === "0") return; const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {}
   }
   async function receiveOrder(id, n, quiet) {
+    if (!ordersLoaded) await loadOrders();
     const o = orders.find((x) => x.id === id); if (!o) throw new Error("주문을 찾을 수 없습니다");
     const p = findP(o.product_id), left = Number(o.amount) - Number(o.received_qty || 0);
     const k = Math.min(left, Math.max(0, Number(n) || 0)); if (!k) return 0;
@@ -493,5 +506,5 @@
     if (!quiet) say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
     return k;
   }
-  window.StockData = { receive: receiveOrder, say, get: () => ({ cache, orders }), reload: async () => { await load(); render(); }, sub: () => sub };
+  window.StockData = { receive: receiveOrder, say, get: () => ({ cache, orders, ordersLoaded }), ensureOrders: async () => { if (!ordersLoaded) await loadOrders(); }, reload: async () => { await load(); render(); }, sub: () => sub };
 })();

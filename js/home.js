@@ -11,18 +11,18 @@
     $("#hm-hi").textContent = (h < 6 ? "늦은 시간까지 수고 많으세요 🌙" : h < 12 ? "좋은 아침입니다 ☀️" : h < 18 ? "오늘도 수고 많으세요 🍿" : "저녁 영업 화이팅 🌆");
     $("#hm-date").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }) + " · " + (window.StoreName || "팝콘 PC CAFE 까치산점");
     try {
-      const [prods, reps, att, hand, notice, orders, moves] = await Promise.all([
+      const [prods, reps, att, hand, notice, moves] = await Promise.all([
         Store.list("products", { order: "name", ascending: true }),
         Store.list("repairs", { order: "pc", ascending: true }),
         Store.list("attendance", { order: "at", ascending: false, limit: 200 }),
         Store.list("handovers", { order: "created_at", ascending: false, limit: 50 }),
         Store.list("notices", { order: "created_at", ascending: false, limit: 3 }),
-        Store.list("orders", { order: "created_at", ascending: false, limit: 300 }),
         Store.list("stock_moves", { order: "at", ascending: false, limit: 8 }),
       ]);
       const pmap = new Map(prods.map((p) => [p.id, p]));
       const low = prods.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
-      const open = orders.filter((o) => !o.received && !o.cancelled);
+      const sd = window.StockData && window.StockData.get ? window.StockData.get() : null, known = !!(sd && sd.ordersLoaded);   // 주문 기록은 재고 화면에서 불러온 뒤에만 센다
+      const open = known ? sd.orders.filter((o) => !o.received && !o.cancelled) : [];
       const unpaid = open.filter((o) => !o.paid), waiting = open.filter((o) => o.paid);
       const today = att.filter((a) => new Date(a.at) >= startOfToday());
       const inCount = today.filter((a) => a.type === "in").length;
@@ -41,8 +41,8 @@
       const tile = (ico, label, n, unit, tone, tab, sub) => `<div class="hm-tile ${tone}" data-go="${tab}"${sub ? ` data-sub="${sub}"` : ""}><span class="hm-ico">${ico}</span><div><div class="hm-n">${n}<small>${unit}</small></div><div class="hm-l">${label}</div></div></div>`;
       $("#hm-tiles").innerHTML =
         tile("⚠️", "부족 재고", low.length, "개", low.length ? "warn" : "ok", "stock", "low") +
-        tile("💳", "결제 대기 발주", unpaid.length, "건", unpaid.length ? "warn" : "ok", "stock", "unpaid") +
-        tile("🚚", "입고 대기", waiting.length, "건", "blue", "stock", "paid") +
+        tile("💳", "결제 대기 발주", known ? unpaid.length : "–", known ? "건" : "눌러서 보기", known && unpaid.length ? "warn" : "ok", "stock", "unpaid") +
+        tile("🚚", "입고 대기", known ? waiting.length : "–", known ? "건" : "눌러서 보기", "blue", "stock", "paid") +
         tile("🟢", "오늘 출근", inCount, "건", "green", "attendance") +
         tile("🖥️", "고장 중 PC", reps.length, "대", reps.length ? "bad" : "ok", "repair") +
         tile("🔴", "긴급 인수인계", urgent.length, "건", urgent.length ? "bad" : "ok", "settle");

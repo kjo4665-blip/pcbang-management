@@ -3,17 +3,11 @@
 //  - PC: 지금 출근 중인 직원 중에서 (1명이면 자동, 여러 명이면 고르기). 없으면 관리자 비밀번호로만 진행.
 (function () {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = window.Common.esc;
   const HOURS12 = 12 * 3600 * 1000, KEEP = 20 * 60 * 1000;
-  let ok = null, adminUntil = 0;   // ok: {name, until} 방금 확인된 사람 (연속 저장 때 매번 묻지 않게 잠깐 기억)
+  let ok = null;   // ok: {name, until} 방금 확인된 사람 (연속 저장 때 매번 묻지 않게 잠깐 기억)
 
-  async function clockedIn() {
-    const rows = await Store.list("attendance", { order: "at", ascending: false, limit: 300 });
-    const last = new Map();
-    for (const a of rows) if (!last.has(a.worker)) last.set(a.worker, a);
-    const now = Date.now();
-    return [...last.values()].filter((a) => a.type === "in" && now - new Date(a.at).getTime() < HOURS12).map((a) => a.worker);
-  }
+  const clockedIn = () => window.Common.clockedIn();
   function dlg(html, onMount) {
     return new Promise((res) => {
       const d = document.createElement("dialog"); d.className = "rep-dlg"; d.innerHTML = `<form method="dialog">${html}</form>`;
@@ -24,16 +18,7 @@
     });
   }
   const notice = (msg) => dlg(`<h3>🕒 출근 확인</h3><p>${msg}</p><div class="row"><button type="button" class="btn primary" id="aw-x">확인</button></div>`, (d, end) => { d.querySelector("#aw-x").onclick = () => end(null); });
-  async function adminOk() {
-    if (Date.now() < adminUntil) return true;
-    const v = await dlg(`<h3>🔒 관리자 확인</h3><p class="muted">출근한 직원이 없어도 관리자는 조사할 수 있어요.</p><input id="aw-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" /><p id="aw-pwm" class="muted"></p><div class="row"><button type="button" class="btn" id="aw-n">취소</button><button type="button" class="btn primary" id="aw-y">확인</button></div>`, (d, end) => {
-      const go = async () => { const r = await window.AdminPw.check(d.querySelector("#aw-pw").value); if (r === "ok" || r === "none") end(true); else d.querySelector("#aw-pwm").textContent = "비밀번호가 맞지 않아요."; };
-      d.querySelector("#aw-y").onclick = go; d.querySelector("#aw-n").onclick = () => end(null);
-      d.querySelector("#aw-pw").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }; d.querySelector("#aw-pw").focus();
-    });
-    if (v) adminUntil = Date.now() + 15 * 60 * 1000;
-    return !!v;
-  }
+  function adminOk() { return window.Common.askAdmin({ key: "auditwho", text: "출근한 직원이 없어도 관리자는 조사할 수 있어요." }); }
   const remember = (name) => { ok = { name, until: Date.now() + KEEP }; return name; };
 
   // 이름을 돌려줍니다. 막혔으면 안내 창을 띄우고 null.
