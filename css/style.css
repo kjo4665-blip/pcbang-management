@@ -1192,3 +1192,14 @@ body:not(.ml-lock):not(.pc-normal) #tab-adminpw { display: inline-flex; }
   #btn-mcount { order: 1; } #btn-mcount-photo { order: 2; } #btn-install { order: 3; } #btn-stock-audit { order: 4 !important; } #btn-auditlog { order: 5; } #audit-x { order: 6 !important; }
 }
 @media (max-width: 700px) { .card-head:has(#sv-title) > .btn .ico { font-size: 26px; line-height: 1; } #btn-auditlog .ico, #audit-x .ico { font-size: 18px; } .card-head:has(#sv-title) > .btn .bt { display: block; } #btn-alerts .ico, #btn-logout .ico { font-size: 20px; } }
+
+/* 시트 열기 / 갱신 버튼 */
+#btn-sheetopen, #btn-sheetsync { color: #fff !important; border-color: transparent !important; font-weight: 700; }
+#btn-sheetopen { background: #2e7d32 !important; }
+#btn-sheetsync { background: #1565c0 !important; }
+#btn-sheetopen, #btn-sheetsync { order: 5; }
+body.ml-lock #btn-sheetopen, body.ml-lock #btn-sheetsync, body.pc-normal #btn-sheetsync { display: none !important; }
+@media (max-width: 700px) {
+  #btn-auditlog { order: 7 !important; } #audit-x { order: 8 !important; }
+  #btn-sheetopen { order: 5; } #btn-sheetsync { order: 6; }
+}
