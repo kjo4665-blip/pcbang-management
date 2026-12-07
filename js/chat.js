@@ -77,7 +77,7 @@
     add(m);
     if (wasSeen || isNotice(m) || isMine(m) || sentIds.has(m.id)) return;
     if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
-    if (myCounter && !m.from_counter) { counterAlert(m); } else if (!(myCounter && m.from_counter)) chime();
+    if (myCounter && !m.from_counter) { counterAlert(m); } else if (!(myCounter && m.from_counter) && !(isChatWin || chatVisible())) chime();
     if (!chatVisible()) { unread++; badge(); }
   }
   function markRead() { unread = 0; badge(); }
@@ -218,7 +218,7 @@
   function counterAlert(m) {
     const txt = m.body ? m.body : (m.image_path ? "(사진)" : "");
     // 카운터가 이 채팅창을 보고 있거나 글을 쓰는 중이면 방해하지 않는다: 짧은 소리만 내고 큰 알림·창 이동·반복은 하지 않음
-    if (!alertEl && document.hasFocus() && document.visibilityState === "visible" && (isChatWin || chatVisible())) { chime(); return; }
+    if (document.visibilityState === "visible" && (isChatWin || chatVisible())) { if (alertEl) stopAlert(); return; }   // 채팅창이 열려 있으면 소리·알림 없음
     try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {}   // 확장 프로그램이 있으면 최소화된 창을 중앙 맨 앞으로
     if (!alertEl) {
       alertEl = document.createElement("div"); alertEl.className = "ctr-alert";
@@ -227,7 +227,7 @@
       alertEl.querySelector("#ctr-alert-ok").addEventListener("click", () => { stopAlert(); const t = document.querySelector('.tab[data-tab="chat"]'); if (t) t.click(); });
       alertEl.style.pointerEvents = "none"; alertEl.querySelector(".ctr-alert-box").style.pointerEvents = "auto";   // 알림 뒤쪽 채팅 입력창도 눌러서 글을 쓸 수 있게
       const ci = document.querySelector("#chat-input"); if (ci) { const quiet = () => { ci.removeEventListener("input", quiet); stopAlert(); }; ci.addEventListener("input", quiet); }   // 글을 쓰기 시작하면 확인한 것으로 보고 알림을 끈다
-      chime("관리자 메시지가 도착했습니다"); alertTimer = setInterval(() => { if (document.hasFocus() && document.visibilityState === "visible" && (isChatWin || chatVisible())) return; chime("관리자 메시지가 도착했습니다"); try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {} }, 180000);   // 확인을 안 누르면 3분마다 반복 (카운터가 채팅창을 쓰는 중이면 건너뜀)
+      chime("관리자 메시지가 도착했습니다"); alertTimer = setInterval(() => { if (document.visibilityState === "visible" && (isChatWin || chatVisible())) return; chime("관리자 메시지가 도착했습니다"); try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {} }, 180000);   // 확인을 안 누르면 3분마다 반복 (카운터가 채팅창을 쓰는 중이면 건너뜀)
       baseTitle = document.title.replace(/^\(\d+\)\s*/, ""); let on = false;
       flashTimer = setInterval(() => { on = !on; document.title = on ? "🔔 관리자 메시지 도착!" : baseTitle; }, 900);
     }
