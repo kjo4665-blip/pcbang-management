@@ -1,0 +1,138 @@
+// 직원 관리 화면: 요약 숫자 + 카드/표 전환 + ＋ 직원 등록 팝업 (상세·자동 저장은 staff.js)
+(function () {
+  const { $, esc } = window.UI;
+  const COLORS = ["#6b44d1", "#e0447a", "#e8801c", "#1fa070", "#1ea8b8", "#3a66d6", "#b8940f", "#c43bc4", "#d9534f", "#5b8c2a"];
+  const VKEY = "pcbang.staffView";
+  let emps = [], view = "card", q = "", chip = "all", showOff = false, busy = false;
+  try { view = localStorage.getItem(VKEY) === "tbl" ? "tbl" : "card"; } catch (e) {}
+  const U = () => window.StaffUtil;
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const dd = (d) => Math.round((new Date(d + "T00:00:00") - today()) / 864e5);
+  const nKinds = (e) => ["health", "idcard", "bank", "contract"].filter((k) => ((e.files || {})[k] || []).length).length;
+  const needHealth = (e) => e.active && e.health_expiry && dd(e.health_expiry) <= 30;
+  const needDocs = (e) => e.active && nKinds(e) < 4;
+  const color = (e) => COLORS[Math.max(0, emps.findIndex((x) => x.id === e.id)) % COLORS.length];
+  const hireTag = (e) => e.hire_date ? `<span class="stf-tag good">입사 D+${Math.max(0, -dd(e.hire_date))}</span>` : '<span class="stf-tag mute">입사일 없음</span>';
+  function healthTag(e) {
+    if (!e.health_expiry) return '<span class="stf-tag mute">보건증 없음</span>';
+    const n = dd(e.health_expiry);
+    return n < 0 ? `<span class="stf-tag bad">보건증 만료 D+${-n}</span>` : n <= 30 ? `<span class="stf-tag warn">보건증 D-${n}</span>` : `<span class="stf-tag">보건증 D-${n}</span>`;
+  }
+  const docsTag = (e) => { const n = nKinds(e); return `<span class="stf-tag ${n >= 4 ? "good" : n ? "warn" : "bad"}">${n}/4</span>`; };
+
+  function visible() {
+    return emps.filter((e) => (showOff || e.active) && (!q || e.name.includes(q)) && (chip === "all" || (chip === "health" ? needHealth(e) : needDocs(e))));
+  }
+  function paint() {
+    const act = emps.filter((e) => e.active), now = new Date(), ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    const hc = act.filter(needHealth).length, dc = act.filter(needDocs).length, nc = act.filter((e) => (e.hire_date || "").startsWith(ym)).length;
+    $("#stf-stats").innerHTML = [["재직 직원", act.length, ""], ["보건증 확인 필요", hc, hc ? "warn" : ""], ["서류 부족", dc, dc ? "bad" : ""], ["이번 달 입사", nc, ""]]
+      .map(([l, n, k]) => `<div class="stf-stat ${k}"><span>${l}</span><b>${n}<small>명</small></b></div>`).join("");
+    const chipH = (k, label, on) => `<button class="stf-chip ${on ? "on" : ""}" data-stfchip="${k}">${label}</button>`;
+    $("#stf-chips").innerHTML = chipH("all", `전체 ${act.length}`, chip === "all") + chipH("health", `⚠️ 보건증 확인 ${hc}`, chip === "health") + chipH("docs", `📂 서류 부족 ${dc}`, chip === "docs") + `<button class="stf-chip ${showOff ? "on" : ""}" data-stfoff="1">퇴사자 보기</button>`;
+    const list = visible(), cur = U() && U().cur();
+    const body = $("#stf-body"); body.classList.toggle("v-tbl", view === "tbl");
+    $("#stf-seg").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.stfv === view));
+    const cards = $("#stf-cards"), tbl = $("#stf-tbl");
+    cards.hidden = view !== "card"; tbl.hidden = view !== "tbl";
+    const empty = '<p class="muted" style="padding:16px">조건에 맞는 직원이 없습니다.</p>';
+    if (view === "card") {
+      cards.innerHTML = list.length ? list.map((e) => { const n = nKinds(e); return `<div class="stf-card ${e.active ? "" : "off"} ${cur === e.id ? "sel" : ""}" data-stfopen="${e.id}">
+        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><b>${esc(e.name)}</b><small>${esc(e.phone || "연락처 없음")}</small></span>${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
+        <div class="stf-meta">${hireTag(e)} ${healthTag(e)}</div>
+        <div class="stf-bar-l">서류 ${n}/4</div><div class="stf-bar"><i class="${n >= 4 ? "g" : n ? "y" : "r"}" style="width:${n * 25}%"></i></div></div>`; }).join("") : empty;
+    } else {
+      tbl.innerHTML = list.length ? `<table class="stf-t"><thead><tr><th>이름</th><th>입사</th><th>보건증</th><th>서류</th><th>연락처</th></tr></thead><tbody>${list.map((e) => `<tr class="${cur === e.id ? "sel" : ""} ${e.active ? "" : "off"}" data-stfopen="${e.id}"><td><span class="stf-av sm" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span> <b>${esc(e.name)}</b></td><td>${hireTag(e)}</td><td>${healthTag(e)}</td><td>${docsTag(e)}</td><td class="muted">${esc(e.phone || "")}</td></tr>`).join("")}</tbody></table>` : empty;
+    }
+  }
+  async function load() {
+    if (busy) return; busy = true;
+    try { emps = await window.StaffUtil.list(); paint(); } catch (e) { /* 잠금 전·오프라인이면 다음 갱신 때 */ } finally { busy = false; }
+  }
+  document.addEventListener("staff:rendered", () => setTimeout(load, 0));
+  window.addEventListener("load", () => setTimeout(load, 800));
+
+  // 상세 열림/닫힘에 따라 레이아웃·선택 표시
+  new MutationObserver(() => { const d = $("#staff-detail"); $("#stf-body").classList.toggle("has-detail", !d.hidden); paint(); }).observe($("#staff-detail"), { attributes: true, attributeFilter: ["hidden"] });
+
+  document.addEventListener("click", async (ev) => {
+    const t = ev.target, c = t.closest ? t : null; if (!c) return;
+    if (!c.closest("#stf-exp-btn, #stf-exp-pop")) { const p = $("#stf-exp-pop"); if (p) p.hidden = true; }
+    const open = c.closest("[data-stfopen]");
+    if (open && c.closest("#view-staff")) { await U().open(open.dataset.stfopen); paint(); return; }
+    if (c.closest("#stf-exp-btn")) { const p = $("#stf-exp-pop"); p.hidden = !p.hidden; return; }
+    if (c.closest("#stf-exp-pop")) { $("#stf-exp-pop").hidden = true; return; }
+    const sv = c.closest("[data-stfv]"); if (sv) { view = sv.dataset.stfv; try { localStorage.setItem(VKEY, view); } catch (e) {} return paint(); }
+    const ch = c.closest("[data-stfchip]"); if (ch) { chip = chip === ch.dataset.stfchip ? "all" : ch.dataset.stfchip; return paint(); }
+    if (c.closest("[data-stfoff]")) { showOff = !showOff; return paint(); }
+    if (c.closest("#stf-new")) return openNew();
+    if (c.closest("#stf-scrim")) { const x = $("#sf-close"); if (x) x.click(); return; }
+    if (c.closest("#sf-close")) setTimeout(paint, 0);
+  });
+  $("#stf-q").addEventListener("input", (e) => { q = e.target.value.trim(); paint(); });
+  // 퇴사·삭제·저장 뒤에도 목록 숫자가 맞도록
+  document.addEventListener("change", (e) => { if (e.target.closest && e.target.closest("#staff-detail")) setTimeout(load, 900); });
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#staff-detail [data-sfx]")) setTimeout(load, 900); });
+
+  // ---------- ＋ 직원 등록 팝업 ----------
+  const SLOTS = [["health", "🩺 보건증"], ["idcard", "🪪 신분증"], ["bank", "🏦 통장사본"], ["contract", "📝 근로계약서"]];
+  const fmtRrn = (v) => { const d = v.replace(/\D/g, "").slice(0, 13); return d.length > 6 ? d.slice(0, 6) + "-" + d.slice(6) : d; };
+  function dlg() {
+    let d = $("#stf-new-dlg");
+    if (d) return d;
+    d = document.createElement("dialog"); d.id = "stf-new-dlg"; document.body.appendChild(d);
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); if (e.target.closest("[data-nwclose]")) d.close(); });
+    d.addEventListener("input", (e) => { if (e.target.id === "nw-id") { const p = e.target.selectionStart === e.target.value.length; e.target.value = fmtRrn(e.target.value); } });
+    d.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.id === "nw-hi" && !$("#nw-he").value) $("#nw-he").value = U().addYear(t.value);
+      if (t.dataset && t.dataset.nwfile !== undefined) { const lab = t.closest(".nw-slot"); const n = t.files.length; lab.classList.toggle("ok", !!n); lab.querySelector("span").textContent = n ? "✅ " + (n > 1 ? n + "장 선택됨" : "선택됨") : "＋ 사진 올리기"; }
+    });
+    d.addEventListener("submit", async (e) => { e.preventDefault(); await submitNew(); });
+    return d;
+  }
+  function openNew() {
+    const d = dlg(), now = new Date().toLocaleDateString("sv-SE");
+    d.innerHTML = `<form method="dialog" id="nw-form" autocomplete="off"><div class="nw-head"><h2>＋ 새 직원 등록</h2><button type="button" class="btn" data-nwclose="1">✕ 닫기</button></div>
+      <div class="nw-cols"><div class="nw-col"><h3>① 기본 정보</h3>
+        <label class="fld"><span>이름 <em>필수</em></span><input id="nw-name" required /></label>
+        <label class="fld"><span>연락처</span><input id="nw-phone" placeholder="010-0000-0000" inputmode="tel" /></label>
+        <label class="fld"><span>주민등록번호</span><input id="nw-id" placeholder="000000-0000000" inputmode="numeric" /></label>
+        <label class="fld"><span>입사일</span><input id="nw-hire" type="date" value="${now}" /></label>
+        <label class="fld"><span>주소</span><input id="nw-addr" placeholder="주소 입력" /></label></div>
+      <div class="nw-col"><h3>② 보건증</h3>
+        <div class="nw-two"><label class="fld"><span>발급일</span><input id="nw-hi" type="date" /></label><label class="fld"><span>만료일 <small>(자동 +1년)</small></span><input id="nw-he" type="date" /></label></div>
+        <h3 style="margin-top:16px">③ 급여 계좌</h3>
+        <div class="nw-two"><label class="fld"><span>은행</span><select id="nw-bank"><option value="">은행 선택</option>${U().BANKS.map((b) => `<option>${b}</option>`).join("")}</select></label><label class="fld"><span>계좌번호</span><input id="nw-acct" placeholder="숫자만" inputmode="numeric" /></label></div></div></div>
+      <h3 style="margin-top:14px">④ 서류 사진 <small class="muted">· 나중에 올려도 됩니다 (신분증을 올린 뒤 상세에서 🔍 읽기를 쓰면 자동 입력)</small></h3>
+      <div class="nw-slots">${SLOTS.map(([k, l]) => `<label class="nw-slot"><b>${l}</b><span>＋ 사진 올리기</span><input type="file" accept="image/*,application/pdf" multiple data-nwfile="${k}" /></label>`).join("")}</div>
+      <div class="nw-foot"><span class="muted" id="nw-msg">이름만 있어도 등록할 수 있어요. 나머지는 나중에 상세에서 채우세요.</span><button type="button" class="btn" data-nwclose="1">취소</button><button class="btn primary stf-big" id="nw-go">✅ 등록하기</button></div></form>`;
+    d.showModal(); $("#nw-name").focus();
+  }
+  async function submitNew() {
+    const v = (id) => $(id).value.trim(), msg = (t) => { $("#nw-msg").textContent = t; }, btn = $("#nw-go");
+    const name = v("#nw-name"); if (!name) return msg("이름을 입력해 주세요.");
+    if (emps.some((e) => e.name === name)) return msg("같은 이름의 직원이 이미 있습니다.");
+    btn.disabled = true; msg("등록 중…");
+    try {
+      const row = { name, active: true }, put = (k, x) => { if (x) row[k] = x; };
+      put("phone", v("#nw-phone")); put("id_number", v("#nw-id")); put("hire_date", $("#nw-hire").value); put("address", v("#nw-addr"));
+      put("birth_date", U().birthFromRrn(v("#nw-id"))); put("health_issued", $("#nw-hi").value); put("health_expiry", $("#nw-he").value || U().addYear($("#nw-hi").value));
+      put("bank", $("#nw-bank").value); put("account_no", v("#nw-acct"));
+      const e = await window.Store.insert("employees", row), files = {}, picked = [...$("#nw-form").querySelectorAll("[data-nwfile]")].filter((i) => i.files.length);
+      if (picked.length) {
+        const u = await U().getUid();
+        for (const inp of picked) for (const f of inp.files) {
+          msg("사진 올리는 중… " + f.name); const r = await U().resize(f), k = inp.dataset.nwfile;
+          const path = `${u}/${e.id}/${k}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${r.ext}`;
+          const { error } = await window.Store.client().storage.from("staff").upload(path, r.blob, { contentType: r.type }); if (error) throw error;
+          (files[k] ||= []).push({ path, name: f.name });
+        }
+        await window.Store.update("employees", e.id, { files });
+      }
+      $("#stf-new-dlg").close(); $("#emp-msg").textContent = `${name} 등록 완료`;
+      window.AttendanceModule && window.AttendanceModule.render && await window.AttendanceModule.render();
+      await load(); await U().open(e.id); paint();
+    } catch (err) { btn.disabled = false; msg("등록 실패: " + (err.message || err)); }
+  }
+})();

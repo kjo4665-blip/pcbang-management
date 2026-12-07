@@ -94,7 +94,7 @@
   }
   async function open(id) {
     const e = (await list()).find((x) => x.id === id); if (!e) return;
-    cur = id; render(e); const box = $("#staff-detail"); box.dataset.emp = id; box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
+    cur = id; render(e); const box = $("#staff-detail"); box.dataset.emp = id; box.hidden = false; box.scrollTop = 0;
   }
   const dispName = (e, k, i, arr) => `${e.name} ${(KINDS.find((x) => x[0] === k) || [0, k])[1].replace(/^\S+\s/, "")}${arr.length > 1 ? " " + (i + 1) : ""}`;
   function filesHtml(e) {
@@ -107,7 +107,7 @@
   function render(e) {
     const age = ageOf(e.birth_date);
     $("#staff-detail").innerHTML = `
-      <div class="card-head"><h2>📂 ${esc(e.name)} 상세</h2><span class="stf-banner-btns"><button class="btn small" data-docs="${e.id}:dir">📥 서류 폴더로 저장</button><button class="btn small" data-docs="${e.id}:zip">🗜️ ZIP</button><button class="btn small" id="sf-close">닫기 ✕</button></span></div>
+      <div class="card-head"><h2>📂 ${esc(e.name)} 상세</h2><span class="stf-banner-btns"><button class="btn small" data-docs="${e.id}:dir">📥 서류 폴더로 저장</button><button class="btn small" data-docs="${e.id}:zip">🗜️ ZIP</button><button class="btn small" data-sfx="toggle">${e.active ? "퇴사 처리" : "재직 복구"}</button><button class="btn small" data-sfx="del">삭제</button><button class="btn small" id="sf-close">닫기 ✕</button></span></div>
       <div class="stf-sec"><h3>👤 기본 정보</h3><div class="stf-grid">
         ${inp("sf-phone", "연락처", e.phone, 'placeholder="010-0000-0000"')}
         <label class="fld"><span>생년월일</span><input id="sf-birth" type="date" value="${esc(e.birth_date)}" /><small id="sf-age">${age !== "" ? "만 " + age + "세" : ""}</small></label>
@@ -236,6 +236,21 @@
     dlg.showModal();
   }
 
+  // 주민등록번호 → 생년월일 (뒷자리 첫 숫자로 세기 판단)
+  const birthFromRrn = (v) => { const m = String(v || "").replace(/\D/g, "").match(/^(\d{2})(\d{2})(\d{2})([0-9])/); if (!m) return ""; const c = { 1: 1900, 2: 1900, 5: 1900, 6: 1900, 3: 2000, 4: 2000, 7: 2000, 8: 2000, 9: 1800, 0: 1800 }[m[4]]; const mo = +m[2], d = +m[3]; if (!c || mo < 1 || mo > 12 || d < 1 || d > 31) return ""; return ymd(c + +m[1], mo, d); };
+  async function saveCur() {
+    if (!cur || !$("#sf-save")) return;
+    const v = (x) => $(x).value.trim(), msg = $("#sf-msg");
+    if (!$("#sf-birth").value) { const b = birthFromRrn(v("#sf-id")); if (b) { $("#sf-birth").value = b; const a = ageOf(b); $("#sf-age").textContent = a !== "" ? "만 " + a + "세" : ""; } }
+    msg.textContent = "저장 중…";
+    await window.Store.update("employees", cur, { phone: v("#sf-phone"), birth_date: $("#sf-birth").value, email: v("#sf-email"), emergency: v("#sf-emerg"), hire_date: $("#sf-hire").value, address: v("#sf-addr"),
+      id_number: v("#sf-id"), bank: $("#sf-bank").value, account_no: v("#sf-acct"), health_issued: $("#sf-hi").value, health_expiry: $("#sf-he").value, notes: v("#sf-notes") });
+    msg.textContent = "✅ 자동 저장됨"; window.AttendanceModule && window.AttendanceModule.render && window.AttendanceModule.render();
+  }
+  let saveT = null;
+  const AUTO = ["sf-phone", "sf-birth", "sf-email", "sf-emerg", "sf-hire", "sf-addr", "sf-id", "sf-bank", "sf-acct", "sf-hi", "sf-he", "sf-notes"];
+  window.StaffUtil = { open, resize, getUid, addYear, birthFromRrn, cur: () => cur, KINDS, BANKS, list };
+
   document.addEventListener("click", async (ev) => {
     const t = ev.target;
     try {
@@ -258,11 +273,12 @@
       if (t.id === "stf-pw-change") { $("#staff-main").hidden = true; $("#staff-lock").hidden = false; return lockCard("change"); }
       if (t.dataset && t.dataset.empOpen) return open(t.dataset.empOpen);
       if (t.id === "sf-close") { $("#staff-detail").hidden = true; cur = null; return; }
-      if (t.id === "sf-save") {
-        const v = (s) => $(s).value.trim();
-        await window.Store.update("employees", cur, { phone: v("#sf-phone"), birth_date: $("#sf-birth").value, email: v("#sf-email"), emergency: v("#sf-emerg"), hire_date: $("#sf-hire").value, address: v("#sf-addr"),
-          id_number: v("#sf-id"), bank: $("#sf-bank").value, account_no: v("#sf-acct"), health_issued: $("#sf-hi").value, health_expiry: $("#sf-he").value, notes: v("#sf-notes") });
-        $("#sf-msg").textContent = "✅ 저장됨"; window.AttendanceModule && window.AttendanceModule.render && window.AttendanceModule.render(); return;
+      if (t.id === "sf-save") return saveCur();
+      if (t.dataset && t.dataset.sfx) {
+        const e = (await list()).find((x) => x.id === cur); if (!e) return;
+        if (t.dataset.sfx === "toggle") { await window.Store.update("employees", cur, { active: !e.active }); window.AttendanceModule && window.AttendanceModule.render(); return reload(); }
+        if (!confirm(`${e.name} 직원을 삭제할까요? 출퇴근 기록은 남습니다. (퇴사 처리만 하려면 취소)`)) return;
+        await window.Store.remove("employees", cur); $("#staff-detail").hidden = true; cur = null; window.AttendanceModule && window.AttendanceModule.render(); return;
       }
       if (t.dataset && t.dataset.sfView) {
         const [k, i] = t.dataset.sfView.split(":"); const e = (await list()).find((x) => x.id === cur);
@@ -279,6 +295,7 @@
   document.addEventListener("change", async (ev) => {
     const t = ev.target;
     if (t.id === "sf-hi" && !$("#sf-he").value) $("#sf-he").value = addYear(t.value);
+    if (AUTO.includes(t.id) && t.closest("#staff-detail")) { clearTimeout(saveT); saveT = setTimeout(() => saveCur().catch((err) => { const m = $("#sf-msg"); if (m) m.textContent = "저장 실패: " + (err.message || err); }), 400); }
     if (t.id === "sf-birth") { const a = ageOf(t.value); $("#sf-age").textContent = a !== "" ? "만 " + a + "세" : ""; }
     if (t.dataset && t.dataset.sfUp) {
       const k = t.dataset.sfUp, msg = $("#sf-msg"); const fl = [...t.files]; if (!fl.length) return;

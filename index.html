@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=159" />
+  <link rel="stylesheet" href="css/style.css?v=160" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -261,17 +261,21 @@
         <div id="staff-main" hidden>
           <div class="stf-banner"><span id="stf-timer">🔓 관리자 인증 완료 · 최대 15분 후 자동 잠금됩니다.</span>
             <span class="stf-banner-btns"><button class="btn small" id="stf-pw-change">🔑 비밀번호 변경</button><button class="btn small" id="stf-lock-now">🔒 지금 잠그기</button></span></div>
-          <div class="card">
-            <div class="card-head"><div><h2>직원 관리</h2><p class="muted" style="margin:0">직원을 등록하면 출퇴근 화면에서 이름을 골라 기록합니다. <b>상세</b>에서 인적사항과 서류를 관리하세요.</p></div>
-              <span class="stf-banner-btns"><button id="btn-staff-docs" class="btn" data-docs="all:dir">📥 서류 폴더로 저장</button><button id="btn-staff-zip" class="btn" data-docs="all:zip">🗜️ ZIP</button><button id="btn-staff-xlsx" class="btn primary">📗 엑셀로 저장</button></span></div>
-            <div class="row">
-              <input id="emp-name" placeholder="새 직원 이름" />
-              <button id="btn-emp-add" class="btn primary">＋ 직원 등록</button>
-            </div>
-            <p id="emp-msg" class="muted"></p>
-            <ul id="emp-list" class="list stf-list"></ul>
+          <div class="stf-head"><div><h2>직원 관리</h2><p class="muted" style="margin:0">출퇴근 화면에서 고를 직원을 등록하고 인사 정보·서류를 관리합니다.</p></div>
+            <div class="stf-tools">
+              <div class="stf-seg" id="stf-seg"><button data-stfv="card" class="on">▦ 카드</button><button data-stfv="tbl">☰ 표</button></div>
+              <div class="stf-menu"><button class="btn" id="stf-exp-btn">⋯ 내보내기 ▾</button>
+                <div class="stf-pop" id="stf-exp-pop" hidden><button id="btn-staff-docs" class="btn" data-docs="all:dir">📥 서류 폴더로 저장</button><button id="btn-staff-zip" class="btn" data-docs="all:zip">🗜️ ZIP으로 저장</button><button id="btn-staff-xlsx" class="btn">📗 엑셀로 저장</button></div></div>
+              <button class="btn primary stf-big" id="stf-new">＋ 직원 등록</button></div></div>
+          <div class="stf-stats" id="stf-stats"></div>
+          <div class="stf-filter"><input id="stf-q" placeholder="🔍 이름 검색" /><span id="stf-chips" class="stf-chips"></span></div>
+          <p id="emp-msg" class="muted"></p>
+          <div class="stf-body" id="stf-body">
+            <div class="stf-main"><div id="stf-cards" class="stf-cards"></div><div id="stf-tbl" class="card stf-tblwrap" hidden></div></div>
+            <div id="stf-scrim"></div>
+            <div class="card stf-detail" id="staff-detail" hidden></div>
           </div>
-          <div class="card stf-detail" id="staff-detail" hidden></div>
+          <div hidden><input id="emp-name" /><button id="btn-emp-add"></button><ul id="emp-list"></ul></div>
         </div>
       </section>
 
@@ -746,7 +750,8 @@
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=24"></script>
   <script src="js/guide.js?v=1"></script>
-  <script src="js/staff.js?v=13"></script>
+  <script src="js/staff.js?v=14"></script>
+  <script src="js/staffui.js?v=1"></script>
   <script src="js/mlock.js?v=7"></script>
   <script src="js/staffpin.js?v=5"></script>
   <script src="js/brand.js?v=1"></script>
