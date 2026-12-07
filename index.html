@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=150" />
+  <link rel="stylesheet" href="css/style.css?v=151" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -214,6 +214,14 @@
           <div class="table-wrap"><table id="work-table" class="wt"></table></div>
           <h4 style="margin:14px 0 6px">근무 내역 (출근 → 퇴근 · 근무시간)</h4><ul id="seg-list" class="list"></ul>
           <p id="work-msg" class="muted"></p>
+        </div>
+        <div class="card att-admin" id="att-admin">
+          <h3>🛠 출퇴근 시간 직접 입력 (관리자)</h3>
+          <p class="muted">버튼을 못 눌렀거나 지난 날짜를 빠뜨렸을 때, 시간을 직접 정해서 기록합니다. 출근·퇴근 중 하나만 적어도 됩니다.</p>
+          <div class="row"><select id="aa-worker"></select></div>
+          <div class="row"><label class="fld"><span>🟢 출근 시간</span><input type="datetime-local" id="aa-in"></label><label class="fld"><span>🔴 퇴근 시간</span><input type="datetime-local" id="aa-out"></label></div>
+          <div class="row"><button class="btn primary" id="aa-save">기록 추가</button></div>
+          <p class="muted" id="aa-msg"></p>
         </div>
         <div class="card">
           <h3>최근 기록</h3>
@@ -691,7 +699,7 @@
   <script src="js/common.js?v=1"></script>
   <script src="js/store.js?v=63"></script>
   <script src="js/app.js?v=70"></script>
-  <script src="js/attendance.js?v=93"></script>
+  <script src="js/attendance.js?v=94"></script>
   <script src="js/punch.js?v=2"></script>
   <script src="js/auditwho.js?v=3"></script>
   <script src="js/catalog.js?v=63"></script>

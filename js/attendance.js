@@ -96,6 +96,7 @@
       ? names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
       : '<option value="">직원을 먼저 등록하세요 (직원 탭)</option>';
     if (names.includes(keep)) sel.value = keep;
+    const aw = $("#aa-worker"); if (aw) { const k2 = aw.value; aw.innerHTML = sel.innerHTML; if (names.includes(k2)) aw.value = k2; }
   }
 
   function renderNow() {
@@ -331,6 +332,25 @@
       }
     } catch (err) { return setEmpMsg("처리 실패: " + err.message); }
     if (t.dataset.empToggle || t.dataset.empDel || t.dataset.empEdit) await render();
+  });
+
+  // 관리자: 출근/퇴근 시간을 직접 정해서 기록 추가
+  $("#aa-save").addEventListener("click", async () => {
+    const am = (t) => { $("#aa-msg").textContent = t; };
+    const worker = $("#aa-worker").value, vi = $("#aa-in").value, vo = $("#aa-out").value;
+    if (!worker) return am("직원을 선택해 주세요.");
+    if (!vi && !vo) return am("출근 또는 퇴근 시간을 입력해 주세요.");
+    const di = vi ? new Date(vi) : null, dout = vo ? new Date(vo) : null;
+    if ((di && isNaN(di)) || (dout && isNaN(dout))) return am("시간 형식이 맞지 않습니다.");
+    if (di && dout && dout <= di) return am("퇴근 시간이 출근 시간보다 늦어야 합니다.");
+    const fmt = (d) => d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+    if (!confirm(`${worker}\n${di ? "출근 " + fmt(di) : ""}${di && dout ? "\n" : ""}${dout ? "퇴근 " + fmt(dout) : ""}\n\n이대로 기록할까요?`)) return;
+    try {
+      if (di) await window.Store.insert("attendance", { worker, type: "in", at: di.toISOString() });
+      if (dout) await window.Store.insert("attendance", { worker, type: "out", at: dout.toISOString() });
+    } catch (err) { return am("저장 실패: " + err.message); }
+    $("#aa-in").value = ""; $("#aa-out").value = ""; am(`✅ ${worker} 기록을 추가했습니다.`);
+    await render();
   });
 
   // ---- 이벤트 연결 ----
