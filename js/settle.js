@@ -23,7 +23,7 @@
     const ic = (d) => icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0]);
     $("#cs-counts-box").innerHTML = `<thead><tr><th>권종</th><th class="ck">카운터 수량</th><th class="r ck">카운터 금액</th><th class="kk">키오스크 수량</th><th class="r kk">키오스크 금액</th></tr></thead><tbody>` +
       DENOMS.map((d, i) => `<tr><td><span class="cs-dn">${ic(d)}<b>${d[0]}</b></span></td><td class="ck"><input type="number" min="0" inputmode="numeric" data-c="${i}" placeholder="0" /></td><td class="r ck" data-amt-c="${i}">0원</td><td class="kk"><input type="number" min="0" inputmode="numeric" data-k="${i}" placeholder="0" /></td><td class="r kk" data-amt-k="${i}">0원</td></tr>`).join("") +
-      `</tbody><tfoot><tr><td><b>합계</b></td><td></td><td class="r ck"><b id="cs-counter-sum">0원</b></td><td></td><td class="r kk"><b id="cs-kiosk-sum">0원</b></td></tr></tfoot>`;
+      `</tbody>`;
   }
   const q = (p, i) => document.querySelector(`[data-${p}="${i}"]`);
   const counts = (p) => DENOMS.map((_, i) => Number(q(p, i).value) || 0);
@@ -132,15 +132,18 @@
     } catch (err) { out.textContent = "⚠️ 저장 실패: " + err.message; out.className = "cs-punch-msg bad"; }
     b.disabled = false;
   });
+  const CLOCK = '<div class="cs-clock"><div class="cs-clock-row"><button type="button" class="cs-punch in" data-punch="in">🟢<span>출근</span></button><div class="cs-clock-mid"><b id="cs-clock-t"></b><span id="cs-clock-d" class="muted"></span></div><button type="button" class="cs-punch out" data-punch="out">🔴<span>퇴근</span></button></div><div id="cs-punch-msg" class="cs-punch-msg"></div></div>';
+  function paintClockBox() { const cb = $("#cs-clockbox"); if (cb && !cb.firstChild) { cb.innerHTML = CLOCK; tickClock(); } }
   async function loadLast() {
+    paintClockBox();
     try {
       const rows = (await Store.list("cash_settlements", { order: "created_at", ascending: false, limit: 10 })).filter((r) => !r.voided);
       const r = rows[0];
+      const d = r ? Number(r.difference || 0) : 0;
       $("#cs-last").innerHTML = r
-        ? `<div><span class="muted">현재 시재</span><b class="big">${won(r.counter_total)}</b><span class="muted">${esc(r.date)} · ${esc(SHIFT_NAME[r.shift] || r.shift)} · ${esc(r.actor)} · ${new Date(r.created_at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })} 저장</span></div>
-           <div class="last-diff"><span class="muted">해당 정산 오차</span><b class="${Number(r.difference) < 0 ? "neg" : ""}">${won(r.difference)}</b></div>`
-        : '<div class="muted">저장된 정산이 아직 없습니다.</div>';
-      $("#cs-last").insertAdjacentHTML("beforeend", '<div class="cs-clock"><div class="cs-clock-row"><button type="button" class="cs-punch in" data-punch="in">🟢<span>출근</span></button><div class="cs-clock-mid"><span class="muted">현재 시각 (출퇴근 확인용)</span><b id="cs-clock-t"></b><span id="cs-clock-d" class="muted"></span></div><button type="button" class="cs-punch out" data-punch="out">🔴<span>퇴근</span></button></div><div id="cs-punch-msg" class="cs-punch-msg"></div></div>');
+        ? `<div class="hero-lab">현재 시재</div><div class="hero-num">${won(r.counter_total)}</div>
+           <div class="hero-chips"><span class="chip p ${d < 0 ? "neg" : d > 0 ? "pos" : ""}">해당 정산 오차 ${d > 0 ? "+" : ""}${won(d)}</span><span class="chip">📅 ${esc(r.date)} ${esc(SHIFT_NAME[r.shift] || r.shift)}</span><span class="chip">👤 ${esc(r.actor)}</span><span class="chip">🕒 ${new Date(r.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} 저장</span></div>`
+        : '<div class="hero-lab">현재 시재</div><div class="hero-num none">저장된 정산이 아직 없습니다</div>';
       tickClock();
     } catch (e) {}
   }
@@ -172,6 +175,7 @@
   });
 
   build();
+  paintClockBox();
   $("#settle-month").value = new Date().toISOString().slice(0, 7);
   renderExtra();
 

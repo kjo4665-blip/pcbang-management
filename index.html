@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=156" />
+  <link rel="stylesheet" href="css/style.css?v=158" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -396,10 +396,12 @@
       <section id="view-settle" class="view">
         <div class="sh-cols">
         <div class="sh-main">
-        <div class="cs-bar">
-          <div class="cs-who"><h2>💰 정산</h2>
-          <label class="fld cs-actor"><span>정산자</span><select id="cs-actor"></select></label></div>
-          <div class="cs-last" id="cs-last"></div>
+        <div class="cs-top2">
+          <div class="cs-hero2" id="cs-last"></div>
+          <div class="cs-side2">
+            <div class="card cs-who2"><label class="fld cs-actor"><span>정산자</span><select id="cs-actor"></select></label></div>
+            <div class="card cs-clockbox" id="cs-clockbox"></div>
+          </div>
         </div>
 
         <div class="cs-mode" hidden>
@@ -413,6 +415,11 @@
           <div id="cs-direct-box" hidden><input id="cs-counter-direct" type="number" inputmode="numeric" placeholder="카운터에서 확인한 현금 합계 (원)" class="direct" /></div>
           <h3>💵 권종별 수량 <small class="muted">카운터와 키오스크를 한 표에서 입력</small></h3>
           <table class="dt" id="cs-counts-box"></table>
+        </div>
+
+        <div class="cs-sums">
+          <div class="cs-sum ck"><span>카운터 합계</span><b id="cs-counter-sum">0원</b></div>
+          <div class="cs-sum kk"><span>키오스크 합계</span><b id="cs-kiosk-sum">0원</b></div>
         </div>
 
         <div class="cs-three3">
@@ -751,7 +758,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=92"></script>
+  <script src="js/settle.js?v=93"></script>
   <script src="js/home.js?v=69"></script>
   <script src="js/homegrid.js?v=1"></script>
   <script src="js/hometiles.js?v=1"></script>
