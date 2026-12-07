@@ -36,7 +36,7 @@
   $$(".theme-btn").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.setTheme)));
   let savedTheme = null;
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
-  setTheme(savedTheme || cfg.defaultTheme || "a");
+  setTheme((savedTheme || cfg.defaultTheme || "a") === "b" ? "b" : "a");   // 스타일은 A(밝은색)·B(어두운 배경) 두 가지만 씁니다 (예전 C를 저장해 둔 기기는 A로)
 
   // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
   function showTab(name) {

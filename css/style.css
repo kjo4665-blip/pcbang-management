@@ -45,13 +45,18 @@ body[data-theme="b"] {
   background: var(--bg);
 }
 
-/* ===== 스타일 C: 다크 네온 ===== */
-body[data-theme="c"] {
-  --bg: #0f1418; --card: #161e25; --text: #e7f5f3; --line: #23313b; --accent: #2de2c5;
-  --bg-opacity: .10; --bg-art: none;
-  background: var(--bg);
-}
-body[data-theme="c"] .btn.primary, body[data-theme="c"] .theme-btn.is-active { color: #0f1418; }
+/* B: 어두운 배경 위의 글자는 밝게(바깥 글자), 카드·버튼 안의 글자는 원래 어두운 색 */
+body[data-theme="b"] { --ink: #f6ecd9; --ink2: rgba(246, 236, 217, .68); }
+body[data-theme="b"] .tab, body[data-theme="b"] .tab-grp, body[data-theme="b"] .tab-fold, body[data-theme="b"] .se-btn, body[data-theme="b"] .brand-name, body[data-theme="b"] .brand-sub, body[data-theme="b"] .pc-admin, body[data-theme="b"] #ml-admin, body[data-theme="b"] #ml-relock { color: var(--ink); }
+body[data-theme="b"] .nav-sort, body[data-theme="b"] .nav-sort * { color: var(--ink); }
+body[data-theme="b"] .view > h2, body[data-theme="b"] .view > h3, body[data-theme="b"] .view > p, body[data-theme="b"] .view > label, body[data-theme="b"] .view > .muted,
+body[data-theme="b"] .cs-top label.fld > span, body[data-theme="b"] .sh-main > label.fld > span, body[data-theme="b"] .sh-main > .fld > span, body[data-theme="b"] .cs-save, body[data-theme="b"] .cs-save .muted,
+body[data-theme="b"] .wt .sumrow td, body[data-theme="b"] .wt .sumrow th,
+body[data-theme="b"] .gd-sec > h2, body[data-theme="b"] .gd-sec > p, body[data-theme="b"] .gd-note, body[data-theme="b"] .gd > h2, body[data-theme="b"] .gd > p { color: var(--ink); }
+body[data-theme="b"] .gd-when { color: var(--ink2); }
+body[data-theme="b"] .tab.is-active { background: rgba(224, 48, 44, .28); }
+body[data-theme="b"] .hm-tempty, body[data-theme="b"] .hm-pick-empty { color: var(--ink2); border-color: var(--ink2); }
+body[data-theme="b"] .hm-hero, body[data-theme="b"] .hm-hero * { color: #fff; }
 
 /* ===== 추가: 로그인, 상단 우측, 목록 (모바일 대응) ===== */
 [hidden] { display: none !important; }
