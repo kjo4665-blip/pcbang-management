@@ -1147,3 +1147,18 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 
 body.pc-normal .stock-wrap { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 701px) { .top-right { flex: 1 1 auto; justify-content: flex-end; } .brand { flex: none; } }
+
+/* ===== 폰 화면 정리 (요청: 테마 버튼·백업 버튼 숨김, 새로고침 아이콘만, 매장 이름 크게, 재고조사 버튼 정렬) ===== */
+@media (max-width: 700px) {
+  .theme-switch, #btn-backup, #btn-goto-import { display: none !important; }
+  .btn.refresh { padding: 8px 10px; min-width: 42px; }
+  .btn.refresh .rf-t { display: none; }
+  .brand-name { font-size: 21px !important; font-weight: 800; line-height: 1.2; }
+  .brand-sub { font-size: 12px; }
+  .card-head:has(#sv-title) { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+  .card-head:has(#sv-title) h2 { flex: 1 1 100%; margin-bottom: 2px; }
+  .card-head:has(#sv-title) > .btn { flex: 1 1 100%; width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 16px; white-space: nowrap; }
+  #btn-myphone { order: 1; } #btn-mcount-photo { order: 2; } #btn-mcount { order: 3; }
+  #btn-install { order: 4; } #btn-stock-audit { order: 5; } #audit-x { order: 6; }
+}
+@media (max-width: 700px) { #btn-stock-audit { order: 5 !important; } #btn-auditlog { order: 6; } #audit-x { order: 7 !important; } }
