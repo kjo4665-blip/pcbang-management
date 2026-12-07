@@ -4,7 +4,7 @@
   if (!nav) return;
   const sb = () => window.Store.client();
   const items = () => [...nav.querySelectorAll(".tab, .tab-grp")];
-  const keyOf = (el) => (el.classList.contains("tab") ? "t:" + el.dataset.tab : "g:" + el.dataset.o0);
+  const keyOf = (el) => (el.classList.contains("tab") ? "t:" + (el.dataset.tab || el.dataset.copy || el.id) : "g:" + el.dataset.o0);
   const num = (el) => Number(el.style.getPropertyValue("--o")) || 0;
   items().forEach((el) => { el.dataset.o0 = String(num(el)); });   // 기본 순서 기억
   const sorted = () => items().map((el, i) => ({ el, i })).sort((a, b) => num(a.el) - num(b.el) || a.i - b.i).map((x) => x.el);

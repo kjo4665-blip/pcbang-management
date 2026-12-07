@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=135" />
+  <link rel="stylesheet" href="css/style.css?v=136" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -109,10 +109,9 @@
           <button data-set-theme="c" class="theme-btn">C</button>
         </div>
         <button id="btn-chatauto" class="btn small chatauto" hidden>💬 채팅 자동켜기</button>
-        <button id="btn-alerts" class="btn small">🔔 알림</button>
+        <button id="btn-alerts" class="btn small"><span class="ico">🔔</span><span class="rf-t"> 알림</span></button>
         <button id="btn-goto-import" class="btn small">백업 가져오기</button>
-        <button id="btn-adminpw" class="btn small" title="관리자 비밀번호를 정하거나 바꿉니다">🔑 관리자 비번</button>
-        <span id="who-email" class="muted"></span><button id="btn-logout" class="btn small" title="로그아웃 후 다른 이메일로 로그인할 수 있어요">로그아웃</button>
+        <span id="who-email" class="muted"></span><button id="btn-logout" class="btn small" title="로그아웃 (다른 이메일로 로그인)" aria-label="로그아웃"><span class="ico">🚪</span><span class="rf-t"> 로그아웃</span></button>
       </div>
     </header>
 
@@ -258,7 +257,7 @@
           </nav>
           <div class="stock-main">
             <div class="card" id="sv-list">
-              <div class="card-head"><h2 id="sv-title">전체 재고</h2><button id="audit-x" class="btn" type="button">✕ 닫기</button><button id="btn-stock-audit" class="btn primary" hidden>💾 조사 저장</button></div>
+              <div class="card-head"><h2 id="sv-title">전체 재고</h2><button id="audit-x" class="btn" type="button">✕ 닫기</button><button id="btn-stock-audit" class="btn primary" hidden>💾 일괄 저장</button></div>
               <div class="sstats" id="stock-stats"></div>
               <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
               <div class="cat-tiles" id="stock-cats"></div>
@@ -557,7 +556,7 @@
   <script src="js/config.js?v=63"></script>
   <script src="js/common.js?v=1"></script>
   <script src="js/store.js?v=63"></script>
-  <script src="js/app.js?v=68"></script>
+  <script src="js/app.js?v=69"></script>
   <script src="js/attendance.js?v=93"></script>
   <script src="js/punch.js?v=2"></script>
   <script src="js/auditwho.js?v=3"></script>
@@ -581,7 +580,7 @@
   <script src="js/mlock.js?v=6"></script>
   <script src="js/staffpin.js?v=5"></script>
   <script src="js/brand.js?v=1"></script>
-  <script src="js/navsort.js?v=2"></script>
+  <script src="js/navsort.js?v=3"></script>
   <script src="js/noticegate.js?v=3"></script>
   <script src="js/backup.js?v=1"></script>
   <script src="js/pcmode.js?v=2"></script>

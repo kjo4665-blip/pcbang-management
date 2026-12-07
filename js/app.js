@@ -74,7 +74,6 @@
   // ---- 로그인 ----
   const authMsg = (t) => { $("#auth-msg").textContent = t; };
   async function enter() {
-    try { const ss = await Store.session(); $("#who-email").textContent = ss && ss.user ? ss.user.email : ""; } catch (e) {}
     $("#auth").hidden = true;
     $("#app").hidden = false;
     window.loadAllModules && window.loadAllModules();
@@ -101,14 +100,20 @@
     authMsg("가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요.");
   });
   $("#btn-email-reset").addEventListener("click", () => { $("#auth-email").value = ""; $("#auth-pw").value = ""; authMsg("이메일을 다시 써 주세요."); $("#auth-email").focus(); });
-  // 🔑 관리자 비밀번호 정하기/바꾸기 → 직원관리 화면의 비밀번호 칸으로 이동
-  $("#btn-adminpw").addEventListener("click", async () => {
-    const r = window.AdminPw ? await window.AdminPw.check("") : "none";
-    if (r !== "none" && !(await window.Common.askAdmin({ key: "adminpw", minutes: 0, text: "관리자 비밀번호를 바꾸려면 지금 비밀번호가 필요해요." }))) return;
-    window.PcMode && window.PcMode.unlock();
-    const t = document.querySelector('.tab[data-tab="staff"]'); if (t) { t.classList.remove("ml-locked"); t.click(); }
-    setTimeout(() => { const c = document.querySelector("#lk-go"); if (c) c.scrollIntoView({ block: "center" }); }, 400);
-  });
+  // 🔑 관리자 비번: 메뉴 맨 끝에 두고, 관리자 모드일 때만 보입니다 (css)
+  (function () {
+    const nav = document.getElementById("tabs"); if (!nav) return;
+    const t = document.createElement("button"); t.type = "button"; t.id = "tab-adminpw"; t.className = "tab"; t.style.setProperty("--o", "9000");
+    t.innerHTML = '<span class="ti">🔑</span><span class="tl">관리자 비번</span>';
+    nav.appendChild(t);
+    t.addEventListener("click", async () => {
+      const r = window.AdminPw ? await window.AdminPw.check("") : "none";
+      if (r !== "none" && !(await window.Common.askAdmin({ key: "adminpw", minutes: 0, text: "관리자 비밀번호를 바꾸려면 지금 비밀번호가 필요해요." }))) return;
+      window.PcMode && window.PcMode.unlock();
+      const st = document.querySelector('.tab[data-tab="staff"]'); if (st) { st.classList.remove("ml-locked"); st.click(); }
+      setTimeout(() => { const c = document.querySelector("#lk-go"); if (c) c.scrollIntoView({ block: "center" }); }, 400);
+    });
+  })();
   $("#btn-goto-import").addEventListener("click", () => {
     document.querySelector('.tab[data-tab="stock"]').click();
     document.querySelector('[data-sub="manage"]').click();
@@ -159,3 +164,19 @@ document.getElementById("btn-refresh").addEventListener("click", async () => {
   const u = new URL(location.href); u.searchParams.set("r", Date.now());
   location.replace(u.toString());
 });
+
+// 재고조사 버튼들: 맨 앞 이모지를 따로 감싸서(폰에서 아이콘 위·글자 아래로 보이게) 처리
+(function () {
+  function fix() {
+    document.querySelectorAll("#view-stock .card-head > .btn").forEach((b) => {
+      if (b.querySelector(".ico") || b.children.length) return;
+      const m = /^(\S+)\s+(.+)$/.exec((b.textContent || "").trim());
+      if (!m || /^[\x00-\x7F]+$/.test(m[1])) return;
+      b.innerHTML = "";
+      const i = document.createElement("span"); i.className = "ico"; i.textContent = m[1];
+      const t = document.createElement("span"); t.className = "bt"; t.textContent = m[2];
+      b.append(i, t);
+    });
+  }
+  setInterval(fix, 1500); setTimeout(fix, 500);
+})();
