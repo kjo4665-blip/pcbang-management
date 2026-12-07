@@ -1507,3 +1507,7 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .stf-t td { padding: 12px 14px; font-size: 15.5px; } .stf-t td b { font-size: 17px; }
 @media (max-width: 900px) { .stf-stats { grid-template-columns: repeat(2, 1fr); } .stf-reg { grid-column: 1 / -1; min-height: 80px; flex-direction: row; gap: 10px; } }
 #stf-new-dlg { overflow: auto; }
+.stf-agep { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 999px; background: color-mix(in srgb, #f5a600 22%, var(--card)); color: #a05a00; font-size: 14px; font-weight: 800; vertical-align: middle; white-space: nowrap; }
+.stf-nm { display: flex; align-items: center; flex-wrap: wrap; }
+.stf-age-h { color: #b45309; }
+.stf-t td { white-space: nowrap; }

@@ -107,7 +107,7 @@
   function render(e) {
     const age = ageOf(e.birth_date);
     $("#staff-detail").innerHTML = `
-      <div class="card-head"><h2>📂 ${esc(e.name)} 상세</h2><span class="stf-banner-btns"><button class="btn small" data-docs="${e.id}:dir">📥 서류 폴더로 저장</button><button class="btn small" data-docs="${e.id}:zip">🗜️ ZIP</button><button class="btn small" data-sfx="toggle">${e.active ? "퇴사 처리" : "재직 복구"}</button><button class="btn small" data-sfx="del">삭제</button><button class="btn small" id="sf-close">닫기 ✕</button></span></div>
+      <div class="card-head"><h2>📂 ${esc(e.name)}${(() => { const a = korAge(e); return a !== "" ? ` <span class="stf-age-h">(${a}세)</span>` : ""; })()} 상세</h2><span class="stf-banner-btns"><button class="btn small" data-docs="${e.id}:dir">📥 서류 폴더로 저장</button><button class="btn small" data-docs="${e.id}:zip">🗜️ ZIP</button><button class="btn small" data-sfx="toggle">${e.active ? "퇴사 처리" : "재직 복구"}</button><button class="btn small" data-sfx="del">삭제</button><button class="btn small" id="sf-close">닫기 ✕</button></span></div>
       <div class="stf-sec"><h3>👤 기본 정보</h3><div class="stf-grid">
         ${inp("sf-phone", "연락처", e.phone, 'placeholder="010-0000-0000"')}
         <label class="fld"><span>생년월일</span><input id="sf-birth" type="date" value="${esc(e.birth_date)}" /><small id="sf-age">${age !== "" ? "만 " + age + "세" : ""}</small></label>
@@ -247,9 +247,12 @@
       id_number: v("#sf-id"), bank: $("#sf-bank").value, account_no: v("#sf-acct"), health_issued: $("#sf-hi").value, health_expiry: $("#sf-he").value, notes: v("#sf-notes") });
     msg.textContent = "✅ 자동 저장됨"; window.AttendanceModule && window.AttendanceModule.render && window.AttendanceModule.render();
   }
+  // 세는 나이(올해 − 출생연도 + 1). 생년월일이 없으면 주민번호에서 계산
+  const korAge = (e) => { const b = (e.birth_date && /^\d{4}/.test(e.birth_date)) ? e.birth_date : birthFromRrn(e.id_number); return b ? new Date().getFullYear() - Number(b.slice(0, 4)) + 1 : ""; };
+  const ageTxt = (e) => { const a = korAge(e); return a !== "" ? ` (${a}세)` : ""; };
   let saveT = null;
   const AUTO = ["sf-phone", "sf-birth", "sf-email", "sf-emerg", "sf-hire", "sf-addr", "sf-id", "sf-bank", "sf-acct", "sf-hi", "sf-he", "sf-notes"];
-  window.StaffUtil = { parse, loadTess, prep, open, resize, getUid, addYear, birthFromRrn, cur: () => cur, KINDS, BANKS, list };
+  window.StaffUtil = { korAge, parse, loadTess, prep, open, resize, getUid, addYear, birthFromRrn, cur: () => cur, KINDS, BANKS, list };
 
   document.addEventListener("click", async (ev) => {
     const t = ev.target;

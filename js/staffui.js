@@ -13,6 +13,7 @@
   const needDocs = (e) => e.active && nKinds(e) < 4;
   const color = (e) => COLORS[Math.max(0, emps.findIndex((x) => x.id === e.id)) % COLORS.length];
   const hireTag = (e) => e.hire_date ? `<span class="stf-tag good">입사 D+${Math.max(0, -dd(e.hire_date))}</span>` : '<span class="stf-tag mute">입사일 없음</span>';
+  const ageP = (e) => { const a = U().korAge(e); return a !== "" ? `<span class="stf-agep">${a}세</span>` : ""; };
   function healthTag(e) {
     if (!e.health_expiry) return '<span class="stf-tag mute">보건증 없음</span>';
     const n = dd(e.health_expiry);
@@ -38,11 +39,11 @@
     const empty = '<p class="muted" style="padding:16px">조건에 맞는 직원이 없습니다.</p>';
     if (view === "card") {
       cards.innerHTML = list.length ? list.map((e) => { const n = nKinds(e); return `<div class="stf-card ${e.active ? "" : "off"} ${cur === e.id ? "sel" : ""}" data-stfopen="${e.id}">
-        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><b>${esc(e.name)}</b><small>${esc(e.phone || "연락처 없음")}</small></span>${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
+        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><span class="stf-nm"><b>${esc(e.name)}</b>${ageP(e)}</span><small>${esc(e.phone || "연락처 없음")}</small></span>${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
         <div class="stf-meta">${hireTag(e)} ${healthTag(e)}</div>
         <div class="stf-bar-l">서류 ${n}/4</div><div class="stf-bar"><i class="${n >= 4 ? "g" : n ? "y" : "r"}" style="width:${n * 25}%"></i></div></div>`; }).join("") : empty;
     } else {
-      tbl.innerHTML = list.length ? `<table class="stf-t"><thead><tr><th>이름</th><th>입사</th><th>보건증</th><th>서류</th><th>연락처</th></tr></thead><tbody>${list.map((e) => `<tr class="${cur === e.id ? "sel" : ""} ${e.active ? "" : "off"}" data-stfopen="${e.id}"><td><span class="stf-av sm" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span> <b>${esc(e.name)}</b></td><td>${hireTag(e)}</td><td>${healthTag(e)}</td><td>${docsTag(e)}</td><td class="muted">${esc(e.phone || "")}</td></tr>`).join("")}</tbody></table>` : empty;
+      tbl.innerHTML = list.length ? `<table class="stf-t"><thead><tr><th>이름</th><th>입사</th><th>보건증</th><th>서류</th><th>연락처</th></tr></thead><tbody>${list.map((e) => `<tr class="${cur === e.id ? "sel" : ""} ${e.active ? "" : "off"}" data-stfopen="${e.id}"><td><span class="stf-av sm" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span> <b>${esc(e.name)}</b>${ageP(e)}</td><td>${hireTag(e)}</td><td>${healthTag(e)}</td><td>${docsTag(e)}</td><td class="muted">${esc(e.phone || "")}</td></tr>`).join("")}</tbody></table>` : empty;
     }
   }
   async function load() {
