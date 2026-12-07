@@ -128,10 +128,18 @@
     } catch (e) { alert("보내지 못했습니다: " + (e.message || e)); }
     btn.disabled = false; inp.focus();
   }
+  // 이 기기의 푸시 구독에 "카운터 PC" 표시를 남겨 둡니다 (카운터가 보낸 글은 카운터 PC들에 푸시하지 않기 위해)
+  async function markMySub() {
+    try {
+      const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (!sub) return;
+      myEndpoint = sub.endpoint;
+      await sb().from("push_subs").update({ is_counter: myCounter }).eq("endpoint", sub.endpoint);
+    } catch (e) {}
+  }
   async function pushOther(m) {
     try {
       if (!myEndpoint) { const reg = await navigator.serviceWorker.ready; const s = await reg.pushManager.getSubscription(); myEndpoint = s ? s.endpoint : ""; }
-      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + who(m.device, m.sender).name + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint } });
+      await sb().functions.invoke("send-push", { body: { msgs: [{ key: "chat:" + m.id, title: "💬 " + who(m.device, m.sender, m.from_counter).name + " 메시지", body: m.body || "📷 사진을 보냈습니다", url: "#chat" }], exclude_endpoint: myEndpoint, from_counter: m.from_counter === true } });
     } catch (e) {}
   }
 
@@ -281,7 +289,7 @@
 
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
-    uid = s.user.id; started = true; wire(); for (let i = 0; i < 3; i++) { try { const r = await sb().rpc("my_ip_is_counter"); if (!r.error) { myCounter = r.data === true; break; } } catch (e) {} await new Promise((z) => setTimeout(z, 600)); } await load(); await loadNames(); subscribe();
+    uid = s.user.id; started = true; wire(); for (let i = 0; i < 3; i++) { try { const r = await sb().rpc("my_ip_is_counter"); if (!r.error) { myCounter = r.data === true; break; } } catch (e) {} await new Promise((z) => setTimeout(z, 600)); } markMySub(); await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
     if (isChatWin) chatWinSetup(); else if (!isMobile) { lockWatcher(); autoToggle(); }
   }
