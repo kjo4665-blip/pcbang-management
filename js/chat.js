@@ -183,7 +183,11 @@
 
   // ---------- 항상 별도 창 · 닫기 보호 · 알림음 ----------
   const ALIVE = "pcbang.chatwin.alive", LOCK = "pcbang.chatLock";
-  function winAlive() { try { return Date.now() - Number(localStorage.getItem(ALIVE) || 0) < 6000; } catch (e) { return false; } }
+  // 채팅창이 켜져 있는지: 창이 작업표시줄로 내려가면 브라우저가 타이머를 느리게 만들어 "신호"가 끊기므로, 창이 살아 있는 동안 잡고 있는 잠금(Web Locks)으로 확인한다. (창을 닫거나 꺼지면 자동으로 풀림)
+  const LOCKNAME = "pcb-chatwin"; let lockHeld = false, lockOk = !!(navigator.locks && navigator.locks.query);
+  async function pollLock() { if (!lockOk) return; try { const q = await navigator.locks.query(); lockHeld = (q.held || []).some((x) => x.name === LOCKNAME); } catch (e) { lockOk = false; } }
+  if (!isChatWin && lockOk) { pollLock(); setInterval(pollLock, 2000); }
+  function winAlive() { if (lockHeld) return true; try { return Date.now() - Number(localStorage.getItem(ALIVE) || 0) < (lockOk ? 6000 : 20000); } catch (e) { return false; } }
   let chatWinRef = null, closeOK = false, actx = null;
   function openChatWin() {
     if (chatWinRef && !chatWinRef.closed) { chatWinRef.focus(); return chatWinRef; }
@@ -239,6 +243,7 @@
     bar.innerHTML = '<b>💬 채팅</b><span id="chatwin-snd" class="muted"></span><button class="btn small" id="chatwin-x">🔒 닫기</button>';
     document.body.prepend(bar);
     const beat = () => { try { localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {} }; beat(); setInterval(beat, 2000);
+    try { if (navigator.locks) navigator.locks.request(LOCKNAME, () => new Promise(() => {})); } catch (e) {}   // 이 창이 살아 있는 동안 잠금을 쥐고 있음
     setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
     window.addEventListener("beforeunload", (e) => { if (closeOK) return; try { if (localStorage.getItem(LOCK) !== "1") return; } catch (x) {} e.preventDefault(); e.returnValue = ""; });
     window.addEventListener("pagehide", () => { if (closeOK) { try { localStorage.removeItem(ALIVE); localStorage.removeItem(LOCK); } catch (e) {} } });
