@@ -249,7 +249,7 @@
   }
   let saveT = null;
   const AUTO = ["sf-phone", "sf-birth", "sf-email", "sf-emerg", "sf-hire", "sf-addr", "sf-id", "sf-bank", "sf-acct", "sf-hi", "sf-he", "sf-notes"];
-  window.StaffUtil = { open, resize, getUid, addYear, birthFromRrn, cur: () => cur, KINDS, BANKS, list };
+  window.StaffUtil = { parse, loadTess, prep, open, resize, getUid, addYear, birthFromRrn, cur: () => cur, KINDS, BANKS, list };
 
   document.addEventListener("click", async (ev) => {
     const t = ev.target;

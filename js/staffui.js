@@ -86,7 +86,7 @@
     d.addEventListener("change", (e) => {
       const t = e.target;
       if (t.id === "nw-hi" && !$("#nw-he").value) $("#nw-he").value = U().addYear(t.value);
-      if (t.dataset && t.dataset.nwfile !== undefined) { const lab = t.closest(".nw-slot"); const n = t.files.length; lab.classList.toggle("ok", !!n); lab.querySelector("span").textContent = n ? "✅ " + (n > 1 ? n + "장 선택됨" : "선택됨") : "＋ 사진 올리기"; }
+      if (t.dataset && t.dataset.nwfile !== undefined) { const lab = t.closest(".nw-slot"); const n = t.files.length; lab.classList.toggle("ok", !!n); lab.querySelector("span").textContent = n ? "✅ " + (n > 1 ? n + "장 선택됨" : "선택됨") : "＋ 사진 올리기"; if (n && t.dataset.nwfile !== "contract") readPhoto(t.dataset.nwfile, t.files[0]); }
     });
     d.addEventListener("submit", async (e) => { e.preventDefault(); await submitNew(); });
     return d;
@@ -104,11 +104,39 @@
         <div class="nw-two"><label class="fld"><span>발급일</span><input id="nw-hi" type="date" /></label><label class="fld"><span>만료일 <small>(자동 +1년)</small></span><input id="nw-he" type="date" /></label></div>
         <h3 style="margin-top:16px">③ 급여 계좌</h3>
         <div class="nw-two"><label class="fld"><span>은행</span><select id="nw-bank"><option value="">은행 선택</option>${U().BANKS.map((b) => `<option>${b}</option>`).join("")}</select></label><label class="fld"><span>계좌번호</span><input id="nw-acct" placeholder="숫자만" inputmode="numeric" /></label></div></div></div>
-      <h3 style="margin-top:14px">④ 서류 사진 <small class="muted">· 나중에 올려도 됩니다 (신분증을 올린 뒤 상세에서 🔍 읽기를 쓰면 자동 입력)</small></h3>
+      <h3 style="margin-top:14px">④ 서류 사진 <small class="muted">· 신분증·보건증·통장은 사진을 고르면 바로 읽어서 입력칸에 채워 드립니다 (나중에 올려도 됩니다)</small></h3>
       <div class="nw-slots">${SLOTS.map(([k, l]) => `<label class="nw-slot"><b>${l}</b><span>＋ 사진 올리기</span><input type="file" accept="image/*,application/pdf" multiple data-nwfile="${k}" /></label>`).join("")}</div>
+      <div id="nw-ocr"></div>
       <div class="nw-foot"><span class="muted" id="nw-msg">이름만 있어도 등록할 수 있어요. 나머지는 나중에 상세에서 채우세요.</span><button type="button" class="btn" data-nwclose="1">취소</button><button class="btn primary stf-big" id="nw-go">✅ 등록하기</button></div></form>`;
     d.showModal(); $("#nw-name").focus();
   }
+  // 팝업에서 사진을 고르면 바로 읽어서(브라우저 안에서만 처리) 입력칸에 채울 값을 보여 줌
+  const MAP = { "sf-id": "nw-id", "sf-addr": "nw-addr", "sf-bank": "nw-bank", "sf-acct": "nw-acct", "sf-hi": "nw-hi", "sf-he": "nw-he" };
+  const KN = { health: "보건증", idcard: "신분증", bank: "통장사본" };
+  let ocrSeq = 0;
+  async function readPhoto(kind, file) {
+    const box = $("#nw-ocr"), my = ++ocrSeq, st = (t) => { const el = $("#nw-ocr-st"); if (el && my === ocrSeq) el.textContent = t; };
+    if (!file.type.startsWith("image/")) { box.innerHTML = `<p class="muted">${KN[kind]}: 사진(JPG·PNG)만 읽을 수 있습니다. PDF는 직접 입력하거나 사진으로 올려 주세요.</p>`; return; }
+    box.innerHTML = `<div class="stf-ocr"><b>🔍 ${KN[kind]} 읽는 중…</b> <span class="muted" id="nw-ocr-st">준비 중 (처음 한 번은 한글 인식 데이터를 내려받느라 1분쯤 걸릴 수 있어요)</span></div>`;
+    try {
+      const T = await U().loadTess(), r0 = await U().resize(file), url = URL.createObjectURL(r0.blob);
+      st("사진을 다듬는 중…"); const canvas = await U().prep(url); URL.revokeObjectURL(url);
+      const w = await T.createWorker(["kor", "eng"], 1, { logger: (m) => { if (m.status) st(`${m.status === "recognizing text" ? "글자 읽는 중" : "한글 데이터 준비 중"}… ${Math.round((m.progress || 0) * 100)}%`); } });
+      const { data } = await w.recognize(canvas); await w.terminate();
+      if (my !== ocrSeq) return;
+      const { out, nameOk } = U().parse(kind, data.text || "", { name: $("#nw-name").value.trim() || "\u0000" });
+      const nm = $("#nw-name").value.trim();
+      box.innerHTML = `<div class="stf-ocr"><b>🔍 ${KN[kind]} 읽은 결과</b>
+        ${kind !== "health" && nm ? `<p class="${nameOk ? "ok" : "bad"}">${nameOk ? "✅ 사진에서 입력한 이름이 확인됩니다." : "⚠️ 사진에서 입력한 이름을 찾지 못했습니다. 다른 사람 서류가 아닌지 확인하세요."}</p>` : ""}
+        ${out.length ? `<ul>${out.map((o) => `<li><span>${o.label}</span><b>${esc(o.val)}</b>${o.note ? `<small class="muted"> (${o.note})</small>` : ""}</li>`).join("")}</ul><div class="row"><button type="button" class="btn primary small" id="nw-apply">입력칸에 적용</button><span class="muted">적용 후 <b>원본과 꼭 대조</b>해 주세요.</span></div>` : '<p class="muted">읽을 수 있는 항목을 찾지 못했습니다. 밝고 반듯하게 다시 찍어 보세요.</p>'}</div>`;
+      box._found = out;
+    } catch (err) { if (my === ocrSeq) box.innerHTML = `<p class="muted">읽기 실패: ${esc(err.message || err)}</p>`; }
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest("#nw-apply")) return;
+    (($("#nw-ocr")._found) || []).forEach((o) => { const el = $("#" + MAP[o.id]); if (el) { el.value = o.val; el.classList.add("stf-filled"); } });
+    $("#nw-msg").textContent = "✏️ 입력칸에 채웠습니다. 확인 후 등록하기를 눌러 주세요.";
+  });
   async function submitNew() {
     const v = (id) => $(id).value.trim(), msg = (t) => { $("#nw-msg").textContent = t; }, btn = $("#nw-go");
     const name = v("#nw-name"); if (!name) return msg("이름을 입력해 주세요.");

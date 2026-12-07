@@ -1506,3 +1506,4 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .stf-card .stf-tag { font-size: 13px; padding: 3px 10px; } .stf-bar-l { font-size: 13px; }
 .stf-t td { padding: 12px 14px; font-size: 15.5px; } .stf-t td b { font-size: 17px; }
 @media (max-width: 900px) { .stf-stats { grid-template-columns: repeat(2, 1fr); } .stf-reg { grid-column: 1 / -1; min-height: 80px; flex-direction: row; gap: 10px; } }
+#stf-new-dlg { overflow: auto; }
