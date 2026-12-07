@@ -1089,13 +1089,18 @@ body.pc-normal #tabs .tab-copy { display: flex; }
 .pc-admin:hover { opacity: 1; }
 .pc-admin .ti { width: 28px; margin-right: 6px; text-align: center; font-size: 18px; flex: none; }
 body.pc-normal #tabs .tab-grp, body.pc-normal #tabs .nav-sort, body.pc-normal #tabs .nav-sort-bar { display: none !important; }
-body.pc-normal #tabs .tab:not(.tab-copy):not([data-tab="home"]):not([data-tab="settle"]):not([data-tab="order"]):not([data-tab="notice"]) { display: none !important; }
+body.pc-normal #tabs .tab:not(.tab-copy):not([data-tab="home"]):not([data-tab="settle"]):not([data-tab="order"]):not([data-tab="notice"]):not([data-tab="chat"]):not([data-tab="attendance"]):not([data-tab="checklist"]):not([data-tab="repair"]):not([data-tab="suggest"]) { display: none !important; }
 body.pc-normal #tabs .tab[data-tab="home"] { order: 1; }
 body.pc-normal #tabs .tab[data-tab="settle"] { order: 2; }
 body.pc-normal #tabs .tab-copy[data-copy="audit"] { order: 3; }
 body.pc-normal #tabs .tab[data-tab="order"] { order: 4; }
 body.pc-normal #tabs .tab-copy[data-copy="paid"] { order: 5; }
 body.pc-normal #tabs .tab[data-tab="notice"] { order: 6; }
+body.pc-normal #tabs .tab[data-tab="chat"] { order: 7; }
+body.pc-normal #tabs .tab[data-tab="attendance"] { order: 8; }
+body.pc-normal #tabs .tab[data-tab="checklist"] { order: 9; }
+body.pc-normal #tabs .tab[data-tab="repair"] { order: 10; }
+body.pc-normal #tabs .tab[data-tab="suggest"] { order: 11; }
 body.pc-normal .pc-admin { order: 9998; }
 body.pc-normal #stock-sub { display: none; }
 body:not(.pc-normal) #tabs .tab-copy { display: none !important; }

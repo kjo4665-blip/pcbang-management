@@ -1,11 +1,11 @@
 // PC 왼쪽 메뉴: 평소(일반 모드)에는 꼭 필요한 6개만 보이고, 관리자 비밀번호를 넣으면 전체 메뉴(관리자 모드)가 열립니다.
-//  일반 모드: 홈 · 정산 및 인수인계 · 재고조사 · 발주 · 결제완료/입고확인 · 공지  (재고조사/결제완료는 재고 메뉴의 복사본 바로가기)
+//  일반 모드: 홈 · 정산 및 인수인계 · 재고조사 · 발주 · 결제완료/입고확인 · 공지 · 채팅 · 출퇴근 · 업무리스트 · 컴퓨터 유지보수 · 건의/오류 게시판  (재고조사/결제완료는 재고 메뉴의 복사본 바로가기)
 //  폰은 기존 방식(mlock.js)을 그대로 씁니다.
 (function () {
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {} }; return; }
   const nav = document.getElementById("tabs"); if (!nav) return;
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
-  const ALLOW = ["home", "settle", "order", "notice"], STOCK_OK = ["audit", "paid", "unpaid"];
+  const ALLOW = ["home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest"], STOCK_OK = ["audit", "paid", "unpaid"];
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const admin = () => Date.now() < until();
   const tab = (n) => document.querySelector(`.tab[data-tab="${n}"]`);
