@@ -22,10 +22,17 @@
     const u = data ? data.signedUrl : ""; urlCache.set(path, u); return u;
   }
   // 표시용 이름·아이콘 (저장된 값은 그대로 두고 화면에서만 바꿔 보여줍니다)
+  // 보내는 사람 이름: 직원 로그인 이름 → (카운터 PC면) 지금 출근 중인 사람 중 가장 최근 출근자 → 없으면 빈칸("카운터"로 표시)
+  async function senderName() {
+    const st = window.Staff && window.Staff.name;
+    if (st && st !== "관리자") return st;
+    if (myCounter) { try { const on = await window.Common.clockedIn(); if (on && on[0]) return on[0]; } catch (e) {} }
+    return st || "";
+  }
   let myCounter = false;   // 이 화면이 매장 카운터(고정 IP)인지 — 서버가 판단
   const isMine = (m) => m.device === DEVICE && !!m.from_counter === myCounter;
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
-  const who = (d, sender, ctr) => { if (ctr) return { name: sender || "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
+  const who = (d, sender, ctr) => { if (ctr) return { name: sender && sender !== "카운터" ? "카운터 · " + sender : "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
   async function loadNames() {
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
     if (data) { names.pc = data.pc_name || names.pc; names.phone = data.phone_name || names.phone; }
@@ -126,7 +133,7 @@
         const { error: ue } = await sb().storage.from("chat").upload(image_path, blob, { contentType: "image/jpeg" });
         if (ue) throw ue;
       }
-      const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body: text, image_path, sender: (window.Staff && window.Staff.name) || "" }).select().single();
+      const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body: text, image_path, sender: await senderName() }).select().single();
       if (error) throw error;
       sentIds.add(data.id); if (typeof data.from_counter === "boolean") myCounter = data.from_counter; inp.value = ""; inp.style.height = ""; setPending(null);
       add(data, { initial: true }); scrollEnd();
