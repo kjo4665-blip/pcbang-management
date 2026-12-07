@@ -1,5 +1,5 @@
 // 시재 정산: 권종별 수량 계산기, 지출·수입·금고, 오차 자동 계산
-// 카운터 정산 오차 = 카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입  (키오스크·금고는 오차에 합산하지 않음)
+// 카운터 정산 오차 = 카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입  (키오스크·카드 지출·금고는 오차에 합산하지 않음)
 (function () {
   const { $, esc } = window.UI;
   const won = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR") + "원";
@@ -15,13 +15,15 @@
   const DENOMS = [["50,000원", 50000], ["10,000원", 10000], ["5,000원", 5000], ["1,000원", 1000], ["500원", 500], ["100원", 100], ["50원", 50], ["10원", 10], ["500원 묶음 (40개)", 20000], ["100원 묶음 (50개)", 5000]];
   const SHIFTS = [["morning", "오전"], ["afternoon", "오후"], ["night", "야간"]];
   const SHIFT_NAME = Object.fromEntries(SHIFTS);
-  const KEYS = ["expenses", "income", "vault"];
+  const KEYS = ["expenses", "card", "income"];
   let mode = "counts";
-  let extra = { expenses: [], income: [], vault: [] };
+  let extra = { expenses: [], card: [], income: [], vault: [] };
 
-  function build(id, prefix) {
-    $(id).innerHTML = `<thead><tr><th>권종</th><th>수량</th><th class="r">금액</th></tr></thead><tbody>` +
-      DENOMS.map((d, i) => `<tr><td><span class="cs-dn">${icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0])}<b>${d[0]}</b></span></td><td><input type="number" min="0" inputmode="numeric" data-${prefix}="${i}" placeholder="0" /></td><td class="r" data-amt-${prefix}="${i}">0원</td></tr>`).join("") + "</tbody>";
+  function build() {
+    const ic = (d) => icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0]);
+    $("#cs-counts-box").innerHTML = `<thead><tr><th>권종</th><th class="ck">카운터 수량</th><th class="r ck">카운터 금액</th><th class="kk">키오스크 수량</th><th class="r kk">키오스크 금액</th></tr></thead><tbody>` +
+      DENOMS.map((d, i) => `<tr><td><span class="cs-dn">${ic(d)}<b>${d[0]}</b></span></td><td class="ck"><input type="number" min="0" inputmode="numeric" data-c="${i}" placeholder="0" /></td><td class="r ck" data-amt-c="${i}">0원</td><td class="kk"><input type="number" min="0" inputmode="numeric" data-k="${i}" placeholder="0" /></td><td class="r kk" data-amt-k="${i}">0원</td></tr>`).join("") +
+      `</tbody><tfoot><tr><td><b>합계</b></td><td></td><td class="r ck"><b id="cs-counter-sum">0원</b></td><td></td><td class="r kk"><b id="cs-kiosk-sum">0원</b></td></tr></tfoot>`;
   }
   const q = (p, i) => document.querySelector(`[data-${p}="${i}"]`);
   const counts = (p) => DENOMS.map((_, i) => Number(q(p, i).value) || 0);
@@ -41,6 +43,7 @@
     $("#r-kiosk").textContent = won(kiosk);
     $("#r-vault").textContent = won(vault);
     KEYS.forEach((k) => ($("#xs-" + k).textContent = won(listSum(k))));
+    $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(exp); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card"));
     const el = $("#r-diff");
     el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "전산 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
@@ -153,7 +156,7 @@
     const r = recalc();
     const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
-      kiosk: counts("k"), expenses: clean("expenses"), income: clean("income"), vault: clean("vault") };
+      kiosk: counts("k"), expenses: clean("expenses"), card: clean("card"), income: clean("income"), vault: clean("vault") };
     try {
       await Store.insert("cash_settlements", {
         date, shift, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
@@ -162,14 +165,13 @@
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
       document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
       $("#cs-note").value = "";
-      extra = { expenses: [], income: [], vault: [] };
+      extra = { expenses: [], card: [], income: [], vault: [] };
       renderExtra(); loadLast();
       window.ExtraModule && window.ExtraModule.render();
     } catch (e) { msg("저장 실패: " + e.message); }
   });
 
-  build("#cs-counts-box", "c");
-  build("#cs-kiosk-box", "k");
+  build();
   $("#settle-month").value = new Date().toISOString().slice(0, 7);
   renderExtra();
 

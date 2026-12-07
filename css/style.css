@@ -1306,3 +1306,61 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .tab[data-tab="admin"].is-active { border-bottom-color: #e8541c; }
 @media (max-width: 1100px) { .adm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .adm-grid { grid-template-columns: 1fr; } }
+
+/* ---- 정산 화면 개편 (안 1: 한 화면 계산기형) ---- */
+.cs-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.cs-bar h2 { margin: 0; font-size: 22px; }
+.cs-bar .cs-actor { min-width: 170px; margin: 0; }
+.cs-bar .cs-actor > span { font-size: 12px; }
+.cs-bar .cs-last { flex: 1 1 420px; margin: 0; padding: 8px 14px; border-radius: 14px; gap: 14px; flex-wrap: wrap; align-items: center; }
+.cs-bar .cs-last .big { font-size: 22px; }
+.cs-bar .cs-last .last-diff b { font-size: 18px; }
+.cs-bar .cs-clock { flex: 1 1 260px; border-top: 0; padding-top: 0; margin-top: 0; align-items: center !important; }
+.cs-bar .cs-clock b { font-size: 34px !important; }
+.cs-bar .cs-clock #cs-clock-d { font-size: 13px; }
+.cs-bar .cs-clock-row { gap: 12px; }
+.cs-bar .cs-punch { flex-direction: row; min-width: 0; padding: 8px 14px; font-size: 18px; border-radius: 12px; gap: 6px; }
+.cs-bar .cs-punch span { font-size: 15px; }
+.cs-bar .cs-punch-msg { margin-top: 4px; font-size: 13px; }
+.cs-denoms { margin-bottom: 12px !important; overflow-x: auto !important; }
+.cs-denoms h3 { padding: 12px 16px !important; font-size: 16px !important; }
+.cs-denoms h3 small { font-weight: 500; font-size: 12px; margin-left: 6px; }
+.cs-denoms .dt th { padding: 6px 12px; font-size: 12px; opacity: 1; }
+.cs-denoms .dt th.ck { color: #2e9e5b; } .cs-denoms .dt th.kk { color: #3a7bd5; }
+.cs-denoms .dt td { padding: 3px 12px; }
+.cs-denoms .dt td input { text-align: right; font-size: 17px; font-weight: 700; padding: 6px 10px; width: 100%; max-width: 110px; }
+.cs-denoms .dt td.r { font-variant-numeric: tabular-nums; font-size: 14px; }
+.cs-denoms .dt td.kk, .cs-denoms .dt th.kk { border-left: 2px solid var(--line); }
+.cs-denoms .dt tfoot td { padding: 10px 12px; background: color-mix(in srgb, var(--p) 11%, var(--card)); border-top: 2px solid var(--p); font-size: 18px; }
+.cs-denoms .dt tfoot td.ck b { color: #2e9e5b; } .cs-denoms .dt tfoot td.kk b { color: #3a7bd5; }
+.cs-three3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cs-three3 .cs-panel h3 { padding: 11px 14px; font-size: 15px; }
+.cs-three3 .xl { padding: 0 12px; }
+.cs-three3 .xl li { gap: 5px; }
+.cs-three3 .xl li input { min-width: 0; padding: 6px 8px; }
+.cs-three3 .xl li input[type="number"] { max-width: 88px; }
+.cs-three3 .xe { padding: 2px 12px 10px; font-size: 12px; }
+.cs-three3 .dt-total { padding: 8px 14px; }
+.cs-three3 .dt-total b { font-size: 18px; }
+.cs-panel.crd { --p: #0e8fa3; border-top-color: var(--p); }
+.cs-calc .fld { margin: 0 0 10px; }
+.cs-calc .fld input[type="number"] { font-size: 22px; font-weight: 800; padding: 10px 12px; }
+.cs-calc .cs-res { margin: 0 0 10px; padding: 14px 16px; }
+.cs-calc .cs-res b { font-size: 34px; }
+.cs-calc .cs-res.main { border-width: 3px; }
+.cs-lines { list-style: none; margin: 0 0 8px; padding: 0; }
+.cs-lines li { display: flex; justify-content: space-between; padding: 5px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.cs-lines li.ref { opacity: .75; font-size: 13px; }
+.cs-formula-s { font-size: 12px; opacity: .7; line-height: 1.5; margin: 6px 0 10px; }
+.cs-calc textarea { min-height: 60px; }
+.cs-calc .cs-save { margin: 10px 0 0; justify-content: space-between; flex-wrap: nowrap; }
+.cs-calc .cs-save .btn.big { padding: 14px 20px; font-size: 18px; flex: 1 1 auto; }
+.sh-side .cs-calc { margin-bottom: 14px; }
+@media (max-width: 900px) { .cs-three3 { grid-template-columns: 1fr; } .cs-denoms .dt td input { max-width: 80px; } }
+#view-settle .cs-three3 > .card { grid-column: auto !important; }
+.cs-three3 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; padding-right: 10px; }
+.cs-three3 .card-head h3 { white-space: nowrap; }
+.cs-three3 .card-head .btn { flex: none; white-space: nowrap; padding: 4px 10px; }
+.cs-three3 .xl li input[type="number"] { max-width: 104px; width: 104px; }
+.cs-three3 .xl li .btn { padding: 4px 8px; }
+.cs-denoms .dt th.r { white-space: nowrap; }
