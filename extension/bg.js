@@ -496,7 +496,23 @@ async function pollOrders() {
   } catch (e) {} finally { clearInterval(keep); running = false; }
 }
 
-chrome.runtime.onMessage.addListener((m) => {
+// 채팅 알림이 오면 최소화된 채팅 창(앱 창)을 복원해서 화면 중앙 맨 앞으로 가져옵니다
+async function raiseChat(sender) {
+  try {
+    let id = sender && sender.tab ? sender.tab.windowId : null;
+    if (!id) { const all = await chrome.windows.getAll({ populate: true }); const w = all.find((x) => (x.tabs || []).some((t) => /chatwin=1/.test(t.url || ""))); if (w) id = w.id; }
+    if (!id) return;
+    const w = await chrome.windows.get(id);
+    const upd = { state: "normal", focused: true, drawAttention: true };
+    try {
+      const ds = await chrome.system.display.getInfo(); const d = ds.find((x) => x.isPrimary) || ds[0];
+      if (d) { const wa = d.workArea, W = Math.min(w.width || 400, wa.width), H = Math.min(w.height || 680, wa.height); Object.assign(upd, { width: W, height: H, left: wa.left + Math.round((wa.width - W) / 2), top: wa.top + Math.round((wa.height - H) / 2) }); }
+    } catch (e) {}
+    await chrome.windows.update(id, upd);
+  } catch (e) {}
+}
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === "raise-chat") raiseChat(sender);
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
