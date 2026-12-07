@@ -85,7 +85,7 @@
     d.addEventListener("input", (e) => { if (e.target.id === "nw-id") { const p = e.target.selectionStart === e.target.value.length; e.target.value = fmtRrn(e.target.value); } });
     d.addEventListener("change", (e) => {
       const t = e.target;
-      if (t.id === "nw-hi" && !$("#nw-he").value) $("#nw-he").value = U().addYear(t.value);
+      if (t.id === "nw-hi" && t.value) $("#nw-he").value = U().addYear(t.value);
       if (t.dataset && t.dataset.nwfile !== undefined) { const lab = t.closest(".nw-slot"); const n = t.files.length; lab.classList.toggle("ok", !!n); lab.querySelector("span").textContent = n ? "✅ " + (n > 1 ? n + "장 선택됨" : "선택됨") : "＋ 사진 올리기"; if (n && t.dataset.nwfile !== "contract") readPhoto(t.dataset.nwfile, t.files[0]); }
     });
     d.addEventListener("submit", async (e) => { e.preventDefault(); await submitNew(); });
@@ -101,7 +101,7 @@
         <label class="fld"><span>입사일</span><input id="nw-hire" type="date" value="${now}" /></label>
         <label class="fld"><span>주소</span><input id="nw-addr" placeholder="주소 입력" /></label></div>
       <div class="nw-col"><h3>② 보건증</h3>
-        <div class="nw-two"><label class="fld"><span>발급일</span><input id="nw-hi" type="date" /></label><label class="fld"><span>만료일 <small>(자동 +1년)</small></span><input id="nw-he" type="date" /></label></div>
+        <div class="nw-two"><label class="fld"><span>발급일</span><input id="nw-hi" type="date" /></label><label class="fld"><span>만료일 <small>(발급일 +1년 −1일)</small></span><input id="nw-he" type="date" /></label></div>
         <h3 style="margin-top:16px">③ 급여 계좌</h3>
         <div class="nw-two"><label class="fld"><span>은행</span><select id="nw-bank"><option value="">은행 선택</option>${U().BANKS.map((b) => `<option>${b}</option>`).join("")}</select></label><label class="fld"><span>계좌번호</span><input id="nw-acct" placeholder="숫자만" inputmode="numeric" /></label></div></div></div>
       <h3 style="margin-top:14px">④ 서류 사진 <small class="muted">· 신분증·보건증·통장은 사진을 고르면 바로 읽어서 입력칸에 채워 드립니다 (나중에 올려도 됩니다)</small></h3>

@@ -123,7 +123,7 @@
       </div></div>
       <div class="stf-sec"><h3>🩺 보건증</h3><div class="stf-grid">
         <label class="fld"><span>발급날짜</span><input id="sf-hi" type="date" value="${esc(e.health_issued)}" /></label>
-        <label class="fld"><span>유효기간 (만료일)</span><input id="sf-he" type="date" value="${esc(e.health_expiry)}" /><small>발급일만 넣으면 1년 뒤로 자동 입력됩니다.</small></label>
+        <label class="fld"><span>유효기간 (만료일)</span><input id="sf-he" type="date" value="${esc(e.health_expiry)}" /><small>발급일을 바꾸면 1년 뒤(발급일 + 1년 − 1일)로 다시 계산됩니다.</small></label>
       </div></div>
       <div class="stf-sec"><h3>📝 메모</h3><div class="stf-grid"><label class="fld stf-wide"><textarea id="sf-notes" rows="2">${esc(e.notes)}</textarea></label></div></div>
       <div class="stf-save"><button class="btn primary" id="sf-save">💾 저장</button><span id="sf-msg" class="muted"></span></div>
@@ -294,7 +294,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest && e.target.closest("#staff-lock") && $("#lk-go")) submitLock($("#lk-go").dataset.mode); });
   document.addEventListener("change", async (ev) => {
     const t = ev.target;
-    if (t.id === "sf-hi" && !$("#sf-he").value) $("#sf-he").value = addYear(t.value);
+    if (t.id === "sf-hi" && t.value) $("#sf-he").value = addYear(t.value);
     if (AUTO.includes(t.id) && t.closest("#staff-detail")) { clearTimeout(saveT); saveT = setTimeout(() => saveCur().catch((err) => { const m = $("#sf-msg"); if (m) m.textContent = "저장 실패: " + (err.message || err); }), 400); }
     if (t.id === "sf-birth") { const a = ageOf(t.value); $("#sf-age").textContent = a !== "" ? "만 " + a + "세" : ""; }
     if (t.dataset && t.dataset.sfUp) {
