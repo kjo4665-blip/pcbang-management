@@ -1099,3 +1099,51 @@ body:not(.pc-normal) #tabs .tab-copy { display: none !important; }
 @media (min-width: 1100px) { .pc-admin { display: flex; order: 9998; } body:not(.pc-normal) .pc-admin { order: 9998; } }
 @media (max-width: 1099px) { .pc-admin { display: inline-block; width: auto; margin: 0 8px; } }
 body.navfold #tabs .pc-admin .tl { display: none; }
+
+/* ===== 반응형 보강 (폰 크기가 달라도 깨지지 않게) ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+.btn, .tab, .theme-btn, .sub { white-space: nowrap; }
+.top-right { flex-wrap: wrap; }
+#who-email { font-size: 12px; margin: 0 6px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#stock-sub { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; }
+#stock-sub::-webkit-scrollbar { display: none; }
+#stock-sub > * { flex: none; }
+@media (max-width: 700px) {
+  .topbar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+  .brand { width: 100%; gap: 8px; }
+  .brand > div:not(:first-child) { flex: 1 1 0; min-width: 0; }
+  .brand img { width: 40px; height: 40px; flex: none; }
+  .brand-name { font-size: 16px; line-height: 1.25; }
+  .brand-sub { font-size: 11px; }
+  .btn.refresh { flex: none; padding: 8px 10px; font-size: 13px; min-height: 38px; }
+  .top-right { width: 100%; justify-content: flex-start; align-items: center; gap: 6px; }
+  .top-right .btn.small { padding: 7px 10px; font-size: 13px; min-height: 36px; }
+  .theme-switch { display: flex; gap: 4px; flex: none; }
+  .theme-btn { min-width: 34px; min-height: 34px; padding: 4px 8px; }
+  #who-email { order: 99; flex: 1 1 100%; margin: 0; }
+  .tab { white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .brand-sub { display: none; }
+  .btn.refresh { font-size: 12px; padding: 7px 8px; }
+  .top-right .btn.small { padding: 6px 8px; font-size: 12px; }
+}
+
+body { word-break: keep-all; overflow-wrap: break-word; }
+@media (max-width: 560px) {
+  table.dt, .card table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cs-clock-row { flex-wrap: wrap; justify-content: center; }
+  .cs-clock b { font-size: 34px !important; }
+  .cs-punch { min-width: 64px !important; font-size: 20px !important; padding: 10px 6px !important; }
+  .cs-punch span { font-size: 14px !important; }
+}
+
+@media (max-width: 560px) {
+  table.wt { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ic-add { grid-template-columns: 1fr !important; }
+  .ic-add > * { min-width: 0; }
+}
+
+body.pc-normal .stock-wrap { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 701px) { .top-right { flex: 1 1 auto; justify-content: flex-end; } .brand { flex: none; } }
