@@ -76,7 +76,7 @@
       const dur = (x, y) => { const m = Math.max(0, Math.round((new Date(y) - new Date(x)) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? " " + (m % 60) + "분" : ""}` : `${m}분`; };
       const rowsA = sess.filter((x) => (x.i && new Date(x.i) >= t0) || (x.o && new Date(x.o) >= t0) || (!x.o && x.i && new Date(x.i) >= t0 - 864e5)).reverse();
       $("#hm-att").innerHTML = rowsA.length
-        ? rowsA.slice(0, 8).map((x) => `<li class="hm-at"><b class="hm-atn">${esc(x.w)}</b><span class="hm-atv"><span><em>출근:</em> ${x.i ? hm(x.i) : "-"}</span><span><em>퇴근:</em> ${x.o ? hm(x.o) : "-"}</span><span><em>근무시간:</em> ${x.i && x.o ? dur(x.i, x.o) : x.i ? "근무중" : "-"}</span></span></li>`).join("")
+        ? rowsA.slice(0, 8).map((x) => `<li class="hm-at"><b class="hm-atn">${esc(x.w)}</b><span class="hm-atv"><span><em>출근:</em> ${x.i ? hm(x.i) : "-"}</span><span><em>퇴근:</em> ${x.o ? hm(x.o) : "-"}</span><span><em>근무시간:</em> ${x.i && x.o ? dur(x.i, x.o) : x.i ? '<span class="wk-pill sm">● 근무중</span>' : "-"}</span></span></li>`).join("")
         : empty("오늘 기록이 없습니다.");
 
       // 위쪽 칸(타일): 내용을 만들어 HomeTiles 에 넘기면 배치·빈칸·메뉴 고르기는 hometiles.js 가 맡는다

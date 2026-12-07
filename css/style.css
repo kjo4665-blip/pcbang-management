@@ -1486,3 +1486,8 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 @media (max-width: 700px) { .nw-cols { grid-template-columns: 1fr; } .nw-slots { grid-template-columns: 1fr 1fr; } }
 #stf-scrim { display: none; }
 .stf-body.has-detail:not(.v-tbl) #stf-scrim { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(20, 10, 40, .35); }
+/* 근무중 알약(타원) 표시: 빨간 바탕 + 흰 글씨 + 은은한 깜빡임 */
+.wk-pill { display: inline-block; padding: 5px 14px; border-radius: 999px; background: #e0302c; color: #fff !important; font-weight: 800; font-size: 14px; letter-spacing: .5px; white-space: nowrap; box-shadow: 0 0 0 0 rgba(224,48,44,.55); animation: wkPulse 1.8s infinite; }
+.wk-pill.sm { padding: 1px 9px; font-size: 12px; }
+@keyframes wkPulse { 0% { box-shadow: 0 0 0 0 rgba(224,48,44,.5); } 70% { box-shadow: 0 0 0 8px rgba(224,48,44,0); } 100% { box-shadow: 0 0 0 0 rgba(224,48,44,0); } }
+@media (prefers-reduced-motion: reduce) { .wk-pill { animation: none; } }

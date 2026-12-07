@@ -132,7 +132,7 @@
     for (let d = 1; d <= days; d++) {
       const date = new Date(y, m, d), key = ymd(date);
       const items = (byDay[key] || []).slice().sort((a, b) => new Date(a.inAt) - new Date(b.inAt))
-        .map((s) => `<div class="cal-item" style="--c:${colorOf(s.name)}"><b>${esc(s.name)}</b> ${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : "근무중"}</div>`).join("");
+        .map((s) => `<div class="cal-item" style="--c:${colorOf(s.name)}"><b>${esc(s.name)}</b> ${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : '<span class="wk-pill sm">근무중</span>'}</div>`).join("");
       html += `<div class="cal-cell${key === today ? " today" : ""}"><div class="cal-day${date.getDay() === 0 ? " sun" : date.getDay() === 6 ? " sat" : ""}">${d}</div>${items}</div>`;
     }
     $("#cal-grid").innerHTML = html;
@@ -154,7 +154,7 @@
       let rowSum = 0;
       const cells = range(days).map((d) => {
         const key = ymd(new Date(y, m, d));
-        if (agg.open[n] && agg.open[n][key]) return `<td class="open">근무중</td>`;
+        if (agg.open[n] && agg.open[n][key]) return `<td class="open"><span class="wk-pill">● 근무중</span></td>`;
         const v = cellMin(agg, n, key);
         rowSum += v;
         dayTot[d] = (dayTot[d] || 0) + v;
