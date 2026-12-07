@@ -433,13 +433,13 @@
             <div class="cs-res main"><span>카운터 정산 오차</span><b id="r-diff">전산 시재 입력 필요</b><small id="r-diff-note">전산 시재를 입력하면 비교합니다.</small></div>
             <ul class="cs-lines">
               <li><span>카운터 현금</span><b id="r-cnt">0원</b></li>
-              <li><span>＋ 현금 지출</span><b id="r-exp">0원</b></li>
-              <li><span>－ 현금 수입</span><b id="r-inc">0원</b></li>
+              <li><span>－ 현금 지출</span><b id="r-exp">0원</b></li>
+              <li><span>＋ 현금 수입</span><b id="r-inc">0원</b></li>
               <li class="ref"><span>카드 지출 (오차에 미반영)</span><b id="r-card">0원</b></li>
               <li class="ref"><span>키오스크 현금 (별도)</span><b id="r-kiosk">0원</b></li>
             </ul>
             <span id="r-vault" hidden>0원</span>
-            <p class="cs-formula-s">오차 = 카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
+            <p class="cs-formula-s">오차 = 카운터 현금 − 전산 시재 − 현금 지출 + 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
             <label class="fld"><span>정산 메모</span><textarea id="cs-note" rows="3" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></label>
             <div class="cs-save"><span id="cs-msg" class="muted"></span><button id="btn-cs-add" class="btn primary big">💾 정산 저장</button></div>
             <p class="muted" style="margin:6px 0 0;font-size:12px">저장 시각은 서버 시간으로 기록합니다.</p>
@@ -554,7 +554,7 @@
 <figure class="gd-shot"><img src="img/guide/s_result.jpg" alt="카운터 정산 오차 결과" loading="lazy"><figcaption>카운터 정산 오차 (예시)</figcaption></figure>
 <ul><li><b>0원</b>이면 딱 맞아요.</li>
 <li><b>빨간색 − 금액</b>은 현금이 전산보다 <b>모자란</b> 거예요. <b>＋ 금액</b>은 <b>남는</b> 거예요.</li>
-<li>오차는 이렇게 계산돼요: <b>카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
+<li>오차는 이렇게 계산돼요: <b>카운터 현금 − 전산 시재 − 현금 지출 + 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
 <li>키오스크 현금과 금고 지출은 오차에 합치지 않고 따로 보여 줘요.</li></ul></div>
 
 <div class="gd-box"><h3>5) 저장하기</h3>
@@ -751,7 +751,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=91"></script>
+  <script src="js/settle.js?v=92"></script>
   <script src="js/home.js?v=69"></script>
   <script src="js/homegrid.js?v=1"></script>
   <script src="js/hometiles.js?v=1"></script>
