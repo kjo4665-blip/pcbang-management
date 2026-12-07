@@ -71,7 +71,7 @@
     add(m);
     if (wasSeen || isMine(m) || sentIds.has(m.id)) return;
     if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
-    if (myCounter && !m.from_counter) { counterAlert(m); } else chime();
+    if (myCounter && !m.from_counter) { counterAlert(m); } else if (!(myCounter && m.from_counter)) chime();
     if (!chatVisible()) { unread++; badge(); }
   }
   function markRead() { unread = 0; badge(); }
@@ -122,7 +122,7 @@
       }
       const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body: text, image_path, sender: (window.Staff && window.Staff.name) || "" }).select().single();
       if (error) throw error;
-      sentIds.add(data.id); inp.value = ""; inp.style.height = ""; setPending(null);
+      sentIds.add(data.id); if (typeof data.from_counter === "boolean") myCounter = data.from_counter; inp.value = ""; inp.style.height = ""; setPending(null);
       add(data, { initial: true }); scrollEnd();
       pushOther(data);
     } catch (e) { alert("보내지 못했습니다: " + (e.message || e)); }
@@ -281,7 +281,7 @@
 
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
-    uid = s.user.id; started = true; wire(); try { const r = await sb().rpc("my_ip_is_counter"); myCounter = r.data === true; } catch (e) {} await load(); await loadNames(); subscribe();
+    uid = s.user.id; started = true; wire(); for (let i = 0; i < 3; i++) { try { const r = await sb().rpc("my_ip_is_counter"); if (!r.error) { myCounter = r.data === true; break; } } catch (e) {} await new Promise((z) => setTimeout(z, 600)); } await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
     if (isChatWin) chatWinSetup(); else if (!isMobile) { lockWatcher(); autoToggle(); }
   }
