@@ -186,8 +186,13 @@
   // 채팅창이 켜져 있는지: 창이 작업표시줄로 내려가면 브라우저가 타이머를 느리게 만들어 "신호"가 끊기므로, 창이 살아 있는 동안 잡고 있는 잠금(Web Locks)으로 확인한다. (창을 닫거나 꺼지면 자동으로 풀림)
   const LOCKNAME = "pcb-chatwin"; let lockHeld = false, lockOk = !!(navigator.locks && navigator.locks.query);
   async function pollLock() { if (!lockOk) return; try { const q = await navigator.locks.query(); lockHeld = (q.held || []).some((x) => x.name === LOCKNAME); } catch (e) { lockOk = false; } }
+  // 크롬 확장 프로그램이 있으면 "채팅창 주소가 있는 창이 열려 있나"를 직접 확인해 준다 (최소화돼도 창이 있으면 켜져 있는 것)
+  let extWin = false, extAt = 0;
+  window.addEventListener("message", (e) => { if (e.source === window && e.data && e.data.src === "pcb-ext" && e.data.type === "chatwin") { extWin = !!e.data.alive; extAt = Date.now(); } });
+  const askExt = () => { try { window.postMessage({ src: "pcb-app", type: "chatwin-check" }, location.origin); } catch (e) {} };
+  if (!isChatWin && !isMobile) { askExt(); setInterval(askExt, 2000); }
   if (!isChatWin && lockOk) { pollLock(); setInterval(pollLock, 2000); }
-  function winAlive() { if (lockHeld) return true; try { return Date.now() - Number(localStorage.getItem(ALIVE) || 0) < (lockOk ? 6000 : 20000); } catch (e) { return false; } }
+  function winAlive() { if (lockHeld) return true; if (extWin && Date.now() - extAt < 10000) return true; try { return Date.now() - Number(localStorage.getItem(ALIVE) || 0) < (lockOk ? 6000 : 20000); } catch (e) { return false; } }
   let chatWinRef = null, closeOK = false, actx = null;
   function openChatWin() {
     if (chatWinRef && !chatWinRef.closed) { chatWinRef.focus(); return chatWinRef; }

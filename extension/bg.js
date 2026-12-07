@@ -511,7 +511,16 @@ async function raiseChat(sender) {
     await chrome.windows.update(id, upd);
   } catch (e) {}
 }
+// 별도 채팅창(chatwin=1)이 크롬에 열려 있는지 알려줍니다 (최소화·작업표시줄에 내려가 있어도 "있음")
+async function chatWinCheck(sender) {
+  try {
+    const all = await chrome.windows.getAll({ populate: true });
+    const alive = all.some((w) => (w.tabs || []).some((t) => /chatwin=1/.test(t.url || t.pendingUrl || "")));
+    if (sender && sender.tab) chrome.tabs.sendMessage(sender.tab.id, { pcb: { type: "chatwin", alive } }).catch(() => {});
+  } catch (e) {}
+}
 chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === "chatwin-check") chatWinCheck(sender);
   if (m.type === "raise-chat") raiseChat(sender);
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
