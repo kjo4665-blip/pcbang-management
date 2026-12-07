@@ -198,7 +198,7 @@
     } catch (e) {}
     try { setTimeout(() => { const u = new SpeechSynthesisUtterance(say || "메시지가 도착했습니다"); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 450); } catch (e) {}
   }
-  // 카운터 전용 큰 알림: 관리자(집 PC·폰)가 보낸 글이 오면 15초마다 소리 반복 + 가운데 창 + 탭 제목 깜빡임, 확인을 누르면 멈춤
+  // 카운터 전용 큰 알림: 관리자(집 PC·폰)가 보낸 글이 오면 30초마다 소리 반복 + 가운데 창 + 탭 제목 깜빡임, 확인을 누르면 멈춤
   let alertEl = null, alertTimer = null, flashTimer = null, baseTitle = "";
   function stopAlert() { if (alertTimer) clearInterval(alertTimer); if (flashTimer) clearInterval(flashTimer); alertTimer = flashTimer = null; if (alertEl) { alertEl.remove(); alertEl = null; } if (baseTitle) { document.title = baseTitle; baseTitle = ""; } try { speechSynthesis.cancel(); } catch (e) {} }
   function counterAlert(m) {
