@@ -1491,3 +1491,18 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .wk-pill.sm { padding: 1px 9px; font-size: 12px; }
 @keyframes wkPulse { 0% { box-shadow: 0 0 0 0 rgba(224,48,44,.5); } 70% { box-shadow: 0 0 0 8px rgba(224,48,44,0); } 100% { box-shadow: 0 0 0 0 rgba(224,48,44,0); } }
 @media (prefers-reduced-motion: reduce) { .wk-pill { animation: none; } }
+/* 직원 관리: 직원 등록 버튼을 요약 줄 맨 앞으로(1x5), 칸·글자 키움 */
+.stf-stats { grid-template-columns: 1.15fr repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.stf-stat { padding: 18px 20px; min-height: 112px; border-radius: 16px; }
+.stf-stat span { font-size: 15px; }
+.stf-stat b { font-size: 40px; line-height: 1.15; } .stf-stat small { font-size: 16px; }
+.stf-reg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 112px; border: 0; border-radius: 16px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #ff9a00, #f4a300 55%, #ff7a00); box-shadow: 0 6px 18px rgba(244,140,0,.45); transition: transform .12s, box-shadow .12s; }
+.stf-reg:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(244,140,0,.55); }
+.stf-reg i { font-style: normal; font-size: 38px; line-height: 1; font-weight: 900; }
+.stf-reg span { font-size: 20px; font-weight: 900; letter-spacing: .5px; }
+.stf-card { padding: 16px 18px; }
+.stf-card-who b { font-size: 20px; } .stf-card-who small { font-size: 14px; }
+.stf-card .stf-av { width: 50px; height: 50px; font-size: 21px; }
+.stf-card .stf-tag { font-size: 13px; padding: 3px 10px; } .stf-bar-l { font-size: 13px; }
+.stf-t td { padding: 12px 14px; font-size: 15.5px; } .stf-t td b { font-size: 17px; }
+@media (max-width: 900px) { .stf-stats { grid-template-columns: repeat(2, 1fr); } .stf-reg { grid-column: 1 / -1; min-height: 80px; flex-direction: row; gap: 10px; } }

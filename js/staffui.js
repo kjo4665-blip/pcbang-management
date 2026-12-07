@@ -26,7 +26,7 @@
   function paint() {
     const act = emps.filter((e) => e.active), now = new Date(), ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
     const hc = act.filter(needHealth).length, dc = act.filter(needDocs).length, nc = act.filter((e) => (e.hire_date || "").startsWith(ym)).length;
-    $("#stf-stats").innerHTML = [["재직 직원", act.length, ""], ["보건증 확인 필요", hc, hc ? "warn" : ""], ["서류 부족", dc, dc ? "bad" : ""], ["이번 달 입사", nc, ""]]
+    $("#stf-stats").innerHTML = '<button class="stf-reg" id="stf-new"><i>＋</i><span>직원 등록</span></button>' + [["재직 직원", act.length, ""], ["보건증 확인 필요", hc, hc ? "warn" : ""], ["서류 부족", dc, dc ? "bad" : ""], ["이번 달 입사", nc, ""]]
       .map(([l, n, k]) => `<div class="stf-stat ${k}"><span>${l}</span><b>${n}<small>명</small></b></div>`).join("");
     const chipH = (k, label, on) => `<button class="stf-chip ${on ? "on" : ""}" data-stfchip="${k}">${label}</button>`;
     $("#stf-chips").innerHTML = chipH("all", `전체 ${act.length}`, chip === "all") + chipH("health", `⚠️ 보건증 확인 ${hc}`, chip === "health") + chipH("docs", `📂 서류 부족 ${dc}`, chip === "docs") + `<button class="stf-chip ${showOff ? "on" : ""}" data-stfoff="1">퇴사자 보기</button>`;
