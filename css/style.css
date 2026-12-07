@@ -1224,3 +1224,7 @@ body.ml-lock #btn-sheetopen, body.ml-lock #btn-sheetsync, body.pc-normal #btn-sh
 .ctr-alert-m { font-size: 18px; color: #333; margin-bottom: 18px; word-break: break-all; }
 .ctr-alert-box .btn { font-size: 20px; padding: 12px 40px; }
 @keyframes ctrpulse { 50% { transform: scale(1.03); } }
+
+.cm.cm-notice { align-self: center; align-items: center; max-width: 92%; margin: 6px 0; }
+.cm-nt { background: #fff3d6; border: 1px solid #f0d28a; color: #6b4a00; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; text-align: center; }
+.cm-nt-time { font-weight: 400; color: #a07a20; margin-left: 6px; font-size: 12px; }

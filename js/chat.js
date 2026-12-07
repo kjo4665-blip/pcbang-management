@@ -39,9 +39,15 @@
     if (error) alert("이름을 저장하지 못했습니다: " + error.message);
     loadNames();
   }
+  const isNotice = (m) => String(m.device || "").startsWith("📢");
   function bubble(m) {
     const mine = isMine(m);
     const el = document.createElement("div");
+    if (isNotice(m)) {
+      el.className = "cm cm-notice"; el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);
+      el.innerHTML = `<div class="cm-nt">📢 ${esc(m.body || "")} <span class="cm-nt-time">${hm(m.created_at)}</span></div>`;
+      return el;
+    }
     el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.ctr = m.from_counter ? "1" : ""; el.dataset.day = dayKey(m.created_at);
     el.innerHTML = `<div class="cm-from">${who(m.device, m.sender, m.from_counter).ic}<span>${esc(who(m.device, m.sender, m.from_counter).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
     if (m.image_path) imgUrl(m.image_path).then((u) => { const im = $(".cm-img", el); if (im && u) { im.src = u; im.addEventListener("click", () => window.open(u, "_blank")); im.addEventListener("load", scrollEnd, { once: true }); } });
@@ -69,7 +75,7 @@
   function onIncoming(m) {
     const wasSeen = seen.has(m.id);
     add(m);
-    if (wasSeen || isMine(m) || sentIds.has(m.id)) return;
+    if (wasSeen || isNotice(m) || isMine(m) || sentIds.has(m.id)) return;
     if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
     if (myCounter && !m.from_counter) { counterAlert(m); } else if (!(myCounter && m.from_counter)) chime();
     if (!chatVisible()) { unread++; badge(); }
