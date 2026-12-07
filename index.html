@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=158" />
+  <link rel="stylesheet" href="css/style.css?v=159" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -428,10 +428,12 @@
           <div class="card cs-panel inc"><div class="card-head"><h3>현금 수입</h3><button class="btn small" data-xadd="income">＋ 추가</button></div><ul id="x-income" class="xl"></ul><p class="muted xe" data-empty="income">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total"><span>합계</span><b id="xs-income">0원</b></div></div>
         </div>
 
-        <div class="card">
-          <div class="card-head"><h3>교대별 정산 기록</h3><span><input id="settle-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-settle-csv" class="btn small">CSV 저장</button></span></div>
+        <div class="card sh-hist collapsed" id="settle-hist">
+          <div class="card-head"><h3 class="sh-hist-t" id="settle-toggle" role="button" tabindex="0">교대별 정산 기록 <span class="sh-hist-arrow">▸ 펼치기</span></h3><span class="sh-hist-ctl"><input id="settle-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-settle-csv" class="btn small">CSV 저장</button></span></div>
+          <div class="sh-hist-body">
           <p class="muted">원본을 보관합니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
           <ul id="settle-list" class="list"></ul>
+          </div>
         </div>
         </div>
         <aside class="sh-side" id="sh-side">
@@ -752,7 +754,7 @@
   <script src="js/noticegate.js?v=3"></script>
   <script src="js/backup.js?v=1"></script>
   <script src="js/pcmode.js?v=4"></script>
-  <script src="js/extra.js?v=66"></script>
+  <script src="js/extra.js?v=67"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>

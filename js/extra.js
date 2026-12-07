@@ -131,7 +131,10 @@
   });
 
   // ---- 시재 정산 기록: 차이 색 표시, 취소(무효) 처리 가능 ----
+  // 접혀 있으면 불러오지 않음 (펼칠 때 처음 불러옴 → 데이터 절약)
+  const histOpen = () => { const c = $("#settle-hist"); return !c || !c.classList.contains("collapsed"); };
   async function renderSettle() {
+    if (!histOpen()) return;
     try {
       const month = $("#settle-month") ? $("#settle-month").value : "";
       const rows = (await Store.list("cash_settlements", { order: "date", ascending: false, limit: 300 })).filter((c) => !month || String(c.date).startsWith(month));
@@ -156,6 +159,13 @@
   });
 
   if ($("#settle-month")) $("#settle-month").addEventListener("change", renderSettle);
+  const toggleHist = () => {
+    const c = $("#settle-hist"); if (!c) return;
+    const open = c.classList.toggle("collapsed") === false;
+    c.querySelector(".sh-hist-arrow").textContent = open ? "▾ 접기" : "▸ 펼치기";
+    if (open) { $("#settle-list").innerHTML = '<li class="muted">불러오는 중…</li>'; renderSettle(); }
+  };
+  if ($("#settle-toggle")) { $("#settle-toggle").addEventListener("click", toggleHist); $("#settle-toggle").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleHist(); } }); }
   $("#btn-settle-csv").addEventListener("click", async () => {
     const month = $("#settle-month").value;
     const rows = (await Store.list("cash_settlements", { order: "date", ascending: true, limit: 1000 })).filter((c) => !month || String(c.date).startsWith(month));

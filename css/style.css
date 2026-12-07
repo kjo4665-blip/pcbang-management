@@ -1416,3 +1416,9 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
   .cs-clockbox .cs-punch { padding: 6px 8px; font-size: 14px; }
   .cs-who2 .cs-actor select { font-size: 19px; }
 }
+
+/* 교대별 정산 기록: 접어 두고 눌렀을 때만 불러오기 */
+.sh-hist-t { cursor: pointer; user-select: none; }
+.sh-hist-arrow { font-size: .8em; font-weight: 600; color: #64748b; margin-left: 6px; }
+.sh-hist.collapsed .sh-hist-body, .sh-hist.collapsed .sh-hist-ctl { display: none; }
+.sh-hist.collapsed .card-head { margin-bottom: 0; }
