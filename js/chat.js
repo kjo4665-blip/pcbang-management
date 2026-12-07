@@ -22,12 +22,14 @@
     const u = data ? data.signedUrl : ""; urlCache.set(path, u); return u;
   }
   // 표시용 이름·아이콘 (저장된 값은 그대로 두고 화면에서만 바꿔 보여줍니다)
+  let myCounter = false;   // 이 화면이 매장 카운터(고정 IP)인지 — 서버가 판단
+  const isMine = (m) => m.device === DEVICE && !!m.from_counter === myCounter;
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
-  const who = (d, sender) => { const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
+  const who = (d, sender, ctr) => { if (ctr) return { name: sender || "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
   async function loadNames() {
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
     if (data) { names.pc = data.pc_name || names.pc; names.phone = data.phone_name || names.phone; }
-    document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev, el.dataset.sender); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
+    document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev, el.dataset.sender, el.dataset.ctr); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
   }
   async function renameDevices() {
     const a = prompt("💻 PC 이름 (채팅에 표시됩니다)", names.pc); if (a === null) return;
@@ -38,10 +40,10 @@
     loadNames();
   }
   function bubble(m) {
-    const mine = m.device === DEVICE;
+    const mine = isMine(m);
     const el = document.createElement("div");
-    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.day = dayKey(m.created_at);
-    el.innerHTML = `<div class="cm-from">${who(m.device, m.sender).ic}<span>${esc(who(m.device, m.sender).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
+    el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.ctr = m.from_counter ? "1" : ""; el.dataset.day = dayKey(m.created_at);
+    el.innerHTML = `<div class="cm-from">${who(m.device, m.sender, m.from_counter).ic}<span>${esc(who(m.device, m.sender, m.from_counter).name)}</span></div><div class="cm-b">${m.image_path ? `<img class="cm-img" alt="사진" />` : ""}${m.body ? `<div class="cm-t">${linkify(m.body)}</div>` : ""}</div><div class="cm-meta"><span>${hm(m.created_at)}</span><button class="cm-del" title="삭제" data-del="${m.id}">삭제</button></div>`;
     if (m.image_path) imgUrl(m.image_path).then((u) => { const im = $(".cm-img", el); if (im && u) { im.src = u; im.addEventListener("click", () => window.open(u, "_blank")); im.addEventListener("load", scrollEnd, { once: true }); } });
     return el;
   }
@@ -67,7 +69,7 @@
   function onIncoming(m) {
     const wasSeen = seen.has(m.id);
     add(m);
-    if (wasSeen || m.device === DEVICE || sentIds.has(m.id)) return;
+    if (wasSeen || isMine(m) || sentIds.has(m.id)) return;
     if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
     chime();
     if (!chatVisible()) { unread++; badge(); }
@@ -263,7 +265,7 @@
 
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
-    uid = s.user.id; started = true; wire(); await load(); await loadNames(); subscribe();
+    uid = s.user.id; started = true; wire(); try { const r = await sb().rpc("my_ip_is_counter"); myCounter = r.data === true; } catch (e) {} await load(); await loadNames(); subscribe();
     $("#chat-fab").hidden = isChatWin;
     if (isChatWin) chatWinSetup(); else if (!isMobile) { lockWatcher(); autoToggle(); }
   }
