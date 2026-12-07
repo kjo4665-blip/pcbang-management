@@ -46,6 +46,19 @@ self.addEventListener("push", (e) => {
   let d = { title: "까치산 관리", body: "" };
   try { d = Object.assign(d, e.data.json()); } catch (err) {}
   e.waitUntil((async () => {
+    // PC에서는 채팅 알림창(💬)을 한 번 띄운 뒤 10분 동안은 새로 띄우지 않음 (폰은 그대로)
+    if (/^💬/.test(d.title || "") && !/Mobi|Android|iPhone|iPad/i.test(self.navigator.userAgent || "")) {
+      try {
+        const c = await caches.open("pcb-meta"), k = new Request("/__chat_last__");
+        const r = await c.match(k), last = r ? Number(await r.text()) : 0;
+        if (Date.now() - last < 600000) {
+          const vis = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).some((w) => w.visibilityState === "visible");
+          if (!vis) { await self.registration.showNotification("까치산 관리", { silent: true, tag: "chat-quiet" }); setTimeout(() => self.registration.getNotifications({ tag: "chat-quiet" }).then((l) => l.forEach((n) => n.close())), 300); }
+          return;
+        }
+        await c.put(k, new Response(String(Date.now())));
+      } catch (err) {}
+    }
     const name = String(d.store || "").trim();
     const img = (name && await makeBanner(name)) || "assets/push-banner.png";
     await self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: img, tag: d.title + d.body, data: { url: d.url || "" } });
