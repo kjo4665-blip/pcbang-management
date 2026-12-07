@@ -1203,3 +1203,7 @@ body.ml-lock #btn-sheetopen, body.ml-lock #btn-sheetsync, body.pc-normal #btn-sh
   #btn-auditlog { order: 7 !important; } #audit-x { order: 8 !important; }
   #btn-sheetopen { order: 5; } #btn-sheetsync { order: 6; }
 }
+
+/* PC: 화면이 넓으면 본문도 같이 넓어지게 (1920·2560 등) */
+@media (min-width: 1100px) { main { max-width: 2400px; } }
+@media (min-width: 2200px) { main { padding-left: 40px; padding-right: 40px; } }
