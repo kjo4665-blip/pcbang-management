@@ -1364,3 +1364,12 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .cs-three3 .xl li input[type="number"] { max-width: 104px; width: 104px; }
 .cs-three3 .xl li .btn { padding: 4px 8px; }
 .cs-denoms .dt th.r { white-space: nowrap; }
+
+/* 정산자 칸: 오른쪽 현재 시재 칸과 같은 높이·테두리의 박스 + 큰 글씨 */
+.cs-bar { align-items: stretch; }
+.cs-who { display: flex; align-items: center; gap: 18px; padding: 10px 18px; border-radius: 14px; background: var(--card); border: 2px solid var(--accent, #f4a300); flex: 0 1 auto; }
+.cs-who h2 { margin: 0; font-size: 26px; white-space: nowrap; }
+.cs-bar .cs-who .cs-actor { margin: 0; min-width: 210px; display: flex; flex-direction: column; gap: 4px; }
+.cs-bar .cs-who .cs-actor > span { font-size: 17px; font-weight: 800; }
+.cs-bar .cs-who .cs-actor select { font-size: 24px; font-weight: 800; height: 58px; padding: 0 14px; width: 100%; }
+@media (max-width: 760px) { .cs-who { width: 100%; } .cs-bar .cs-who .cs-actor { flex: 1; min-width: 0; } }
