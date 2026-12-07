@@ -1162,3 +1162,6 @@ body.pc-normal .stock-wrap { grid-template-columns: minmax(0, 1fr); }
   #btn-install { order: 4; } #btn-stock-audit { order: 5; } #audit-x { order: 6; }
 }
 @media (max-width: 700px) { #btn-stock-audit { order: 5 !important; } #btn-auditlog { order: 6; } #audit-x { order: 7 !important; } }
+
+/* 폰·태블릿 가로 메뉴: 선택된 메뉴 밑줄을 굵게 */
+@media (max-width: 1099px) { .tab { border-bottom-width: 6px; } }
