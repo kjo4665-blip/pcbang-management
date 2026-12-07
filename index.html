@@ -165,7 +165,7 @@
           <div id="chat-list" class="chat-list"></div>
           <div id="chat-pv" class="chat-pv" hidden></div>
           <div class="chat-in">
-            <button class="btn" id="chat-attach" title="사진 보내기">📷</button><input type="file" id="chat-file" accept="image/*" hidden />
+            <button class="btn" id="chat-cam" title="지금 사진 찍어서 보내기">📸 촬영</button><button class="btn" id="chat-attach" title="앨범에서 사진 보내기">🖼️ 앨범</button><input type="file" id="chat-file" accept="image/*" hidden /><input type="file" id="chat-camfile" accept="image/*" capture="environment" hidden />
             <textarea id="chat-input" rows="1" placeholder="메시지 입력 (Enter 보내기 · Shift+Enter 줄바꿈 · 사진 붙여넣기 가능)"></textarea>
             <button class="btn primary" id="chat-send">보내기</button>
           </div>
@@ -576,7 +576,7 @@
   <script src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span class="chat-fab-t">관리자채팅하기</span><span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
-  <script src="js/chat.js?v=8"></script>
+  <script src="js/chat.js?v=9"></script>
   <script src="js/staff.js?v=13"></script>
   <script src="js/mlock.js?v=6"></script>
   <script src="js/staffpin.js?v=5"></script>
