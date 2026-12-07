@@ -40,12 +40,12 @@
       // 핵심 숫자 타일
       const tile = (ico, label, n, unit, tone, tab, sub) => `<div class="hm-tile ${tone}" data-go="${tab}"${sub ? ` data-sub="${sub}"` : ""}><span class="hm-ico">${ico}</span><div><div class="hm-n">${n}<small>${unit}</small></div><div class="hm-l">${label}</div></div></div>`;
       $("#hm-tiles").innerHTML =
+        tile("💰", "시재 정산", "–", "눌러서 입력", "blue", "settle") +
         tile("⚠️", "부족 재고", low.length, "개", low.length ? "warn" : "ok", "stock", "low") +
         tile("💳", "결제 대기 발주", known ? unpaid.length : "–", known ? "건" : "눌러서 보기", known && unpaid.length ? "warn" : "ok", "stock", "unpaid") +
         tile("🚚", "입고 대기", known ? waiting.length : "–", known ? "건" : "눌러서 보기", "blue", "stock", "paid") +
         tile("🟢", "오늘 출근", inCount, "건", "green", "attendance") +
-        tile("🖥️", "고장 중 PC", reps.length, "대", reps.length ? "bad" : "ok", "repair") +
-        tile("🔴", "긴급 인수인계", urgent.length, "건", urgent.length ? "bad" : "ok", "settle");
+        tile("🖥️", "고장 중 PC", reps.length, "대", reps.length ? "bad" : "ok", "repair");
 
       // 오늘 할일 (우선순위 순)
       const todos = [];
@@ -74,8 +74,17 @@
         ? Object.entries(by).map(([v, a]) => `<div class="hm-vg"><div class="hm-vh"><b>${esc(v)}</b><span class="hm-badge">${a.length}</span></div>${a.slice(0, 4).map((p) => `<div class="hm-li"><span>${esc(p.name)}</span><span class="muted">${p.qty}/${p.min_qty}${esc(p.unit || "")}</span></div>`).join("")}${a.length > 4 ? `<div class="muted">외 ${a.length - 4}개</div>` : ""}</div>`).join("")
         : '<div class="hm-allclear">👍 부족한 품목이 없습니다.</div>';
 
-      $("#hm-att").innerHTML = today.length
-        ? today.slice(0, 8).map((a) => `<li><span class="hm-delta ${a.type === "in" ? "up" : "down"}">${a.type === "in" ? "출근" : "퇴근"}</span><span class="hm-mv"><b>${esc(a.worker)}</b></span><span class="muted hm-time">${fmt(a.at).slice(-8)}</span></li>`).join("")
+      // 오늘 출퇴근: 이름 | 출근 | 퇴근 | 근무시간 (출근·퇴근 기록을 짝지어 한 줄로)
+      const t0 = startOfToday().getTime(), openS = {}, sess = [];
+      att.slice().sort((x, y) => new Date(x.at) - new Date(y.at)).forEach((a) => {
+        if (a.type === "in") { const o = { w: a.worker, i: a.at, o: null }; openS[a.worker] = o; sess.push(o); }
+        else { const o = openS[a.worker]; if (o && !o.o) { o.o = a.at; delete openS[a.worker]; } else sess.push({ w: a.worker, i: null, o: a.at }); }
+      });
+      const hm = (t) => { const d = new Date(t), same = d.getTime() >= t0; const x = d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }); return same ? x : `${d.getMonth() + 1}/${d.getDate()} ${x}`; };
+      const dur = (x, y) => { const m = Math.max(0, Math.round((new Date(y) - new Date(x)) / 60000)); return m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? " " + (m % 60) + "분" : ""}` : `${m}분`; };
+      const rowsA = sess.filter((x) => (x.i && new Date(x.i) >= t0) || (x.o && new Date(x.o) >= t0) || (!x.o && x.i && new Date(x.i) >= t0 - 864e5)).reverse();
+      $("#hm-att").innerHTML = rowsA.length
+        ? rowsA.slice(0, 8).map((x) => `<li class="hm-at"><b class="hm-atn">${esc(x.w)}</b><span class="hm-atv"><span><em>출근:</em> ${x.i ? hm(x.i) : "-"}</span><span><em>퇴근:</em> ${x.o ? hm(x.o) : "-"}</span><span><em>근무시간:</em> ${x.i && x.o ? dur(x.i, x.o) : x.i ? "근무중" : "-"}</span></span></li>`).join("")
         : empty("오늘 기록이 없습니다.");
 
       const rows = [

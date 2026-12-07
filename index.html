@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=145" />
+  <link rel="stylesheet" href="css/style.css?v=146" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -149,15 +149,14 @@
           <div class="hm-chips" id="hm-chips"></div>
         </div>
         <div class="hm-tiles" id="hm-tiles"></div>
-        <div class="hm-grid">
-          <div class="card hm-todo"><div class="hm-h"><h3>✅ 오늘 할일</h3><span class="muted" id="hm-todo-n"></span></div><div id="hm-todo"></div></div>
-          <div class="card"><div class="hm-h"><h3>📦 최근 입고·재고 변동</h3><a class="hm-more" data-go="stock" data-sub="moves">전체 보기 ›</a></div><ul id="hm-moves" class="hm-moves"></ul></div>
+        <div id="hm-pool" hidden>
+          <div data-card="todo" class="card hm-todo"><div class="hm-h"><h3>✅ 오늘 할일</h3><span class="muted" id="hm-todo-n"></span></div><div id="hm-todo"></div></div>
+          <div data-card="moves" class="card"><div class="hm-h"><h3>📦 최근 입고·재고 변동</h3><a class="hm-more" data-go="stock" data-sub="moves">전체 보기 ›</a></div><ul id="hm-moves" class="hm-moves"></ul></div>
+          <div data-card="low" class="card"><div class="hm-h"><h3>⚠️ 재고 보충 필요</h3><a class="hm-more" data-go="stock" data-sub="low">보충 목록 ›</a></div><div id="hm-low"></div></div>
+          <div data-card="att" class="card"><div class="hm-h"><h3>🕒 오늘 출퇴근</h3><a class="hm-more" data-go="attendance">출퇴근 ›</a></div><ul id="hm-att" class="hm-moves"></ul></div>
+          <div data-card="notice" class="card"><div class="hm-h"><h3>📢 인수인계 · 공지 · 고장 PC</h3></div><ul id="hm-notice" class="hm-moves"></ul></div>
         </div>
-        <div class="hm-grid3">
-          <div class="card"><div class="hm-h"><h3>⚠️ 재고 보충 필요</h3><a class="hm-more" data-go="stock" data-sub="low">보충 목록 ›</a></div><div id="hm-low"></div></div>
-          <div class="card"><div class="hm-h"><h3>🕒 오늘 출퇴근</h3><a class="hm-more" data-go="attendance">출퇴근 ›</a></div><ul id="hm-att" class="hm-moves"></ul></div>
-          <div class="card"><div class="hm-h"><h3>📢 인수인계 · 공지 · 고장 PC</h3></div><ul id="hm-notice" class="hm-moves"></ul></div>
-        </div>
+        <div class="hm-board" id="hm-board"></div>
       </section>
 
       <section id="view-chat" class="view">
@@ -729,7 +728,8 @@
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
   <script src="js/settle.js?v=90"></script>
-  <script src="js/home.js?v=67"></script>
+  <script src="js/home.js?v=68"></script>
+  <script src="js/homegrid.js?v=1"></script>
   <script src="js/updatecheck.js?v=82"></script>
   <script src="js/ordercheck.js?v=95"></script>
   <script src="js/extsync.js?v=93"></script>
