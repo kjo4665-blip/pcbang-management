@@ -190,15 +190,15 @@
   const getCtx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
   const unlock = () => { try { getCtx().resume(); } catch (e) {} };
   ["pointerdown", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
-  function chime() {
+  function chime(say) {
     try {
       const a = getCtx(); if (a.state !== "running") a.resume(); const t = a.currentTime;
       [[880, 0], [1175, 0.17]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(a.destination);
         g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.4); o.start(t + d); o.stop(t + d + 0.45); });
     } catch (e) {}
-    try { setTimeout(() => { const u = new SpeechSynthesisUtterance("메시지가 도착했습니다"); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 450); } catch (e) {}
+    try { setTimeout(() => { const u = new SpeechSynthesisUtterance(say || "메시지가 도착했습니다"); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 450); } catch (e) {}
   }
-  // 카운터 전용 큰 알림: 관리자(집 PC·폰)가 보낸 글이 오면 소리 반복 + 가운데 창 + 탭 제목 깜빡임, 확인을 누르면 멈춤
+  // 카운터 전용 큰 알림: 관리자(집 PC·폰)가 보낸 글이 오면 15초마다 소리 반복 + 가운데 창 + 탭 제목 깜빡임, 확인을 누르면 멈춤
   let alertEl = null, alertTimer = null, flashTimer = null, baseTitle = "";
   function stopAlert() { if (alertTimer) clearInterval(alertTimer); if (flashTimer) clearInterval(flashTimer); alertTimer = flashTimer = null; if (alertEl) { alertEl.remove(); alertEl = null; } if (baseTitle) { document.title = baseTitle; baseTitle = ""; } try { speechSynthesis.cancel(); } catch (e) {} }
   function counterAlert(m) {
@@ -208,7 +208,7 @@
       alertEl.innerHTML = '<div class="ctr-alert-box"><div class="ctr-alert-ic">🔔</div><div class="ctr-alert-t">관리자 메시지가 도착하였습니다.</div><div class="ctr-alert-m"></div><button class="btn primary" id="ctr-alert-ok">확인</button></div>';
       document.body.appendChild(alertEl);
       alertEl.querySelector("#ctr-alert-ok").addEventListener("click", () => { stopAlert(); const t = document.querySelector('.tab[data-tab="chat"]'); if (t) t.click(); });
-      chime(); alertTimer = setInterval(chime, 3500);
+      chime("관리자 메시지가 도착했습니다"); alertTimer = setInterval(() => chime("관리자 메시지가 도착했습니다"), 15000);
       baseTitle = document.title.replace(/^\(\d+\)\s*/, ""); let on = false;
       flashTimer = setInterval(() => { on = !on; document.title = on ? "🔔 관리자 메시지 도착!" : baseTitle; }, 900);
     }
