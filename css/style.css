@@ -1266,3 +1266,22 @@ body.ml-lock #btn-sheetopen, body.ml-lock #btn-sheetsync, body.pc-normal #btn-sh
 .hm-atv em { font-style: normal; opacity: .6; }
 @media (max-width: 1100px) { .hm-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-cell.empty:not(:has(.hm-pick)) { display: none; } }
 @media (max-width: 760px) { .hm-board { grid-template-columns: 1fr; } .hm-cell.empty:not(:has(.hm-pick)) { display: none; } }
+/* 첫 화면 위쪽 칸: 한 줄 5칸 */
+.hm-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.hm-tcell { position: relative; min-width: 0; }
+.hm-tcell .hm-tile { height: 100%; align-items: flex-start; padding: 12px 12px; gap: 10px; box-sizing: border-box; }
+.hm-tcell .hm-ico { width: 38px; height: 38px; font-size: 19px; }
+.hm-tb { min-width: 0; flex: 1; }
+.hm-ns { font-size: 21px !important; }
+.hm-df { margin-top: 3px; font-size: 14px; font-weight: 800; opacity: .75; } .hm-df.red { color: #d23b36; opacity: 1; } .hm-df.blue { color: #2b63c7; opacity: 1; }
+.hm-tl { margin-top: 5px; font-size: 11.5px; line-height: 1.55; opacity: .75; } .hm-tl div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-who { margin-top: 5px; display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; background: #dcf4e5; color: #1f7a45; border-radius: 99px; padding: 1px 9px; } .hm-who.none { background: #eef1f6; color: #777; }
+.hm-tile.btn { background: #e8f0ff; border-color: #9bbcf5; align-items: center !important; } .hm-tile.btn .hm-ico { background: #fff; }
+.hm-nb { font-size: 19px !important; color: #2b63c7; }
+.hm-tcell.rowhide { display: none; }
+.hm-tpick { position: absolute; top: 5px; right: 6px; z-index: 3; width: 24px; height: 24px; padding: 0; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.92); font-size: 13px; cursor: pointer; }
+.hm-tempty { width: 100%; height: 100%; min-height: 86px; border-radius: 16px; border: 2px dashed #cdbf9f; background: transparent; color: #a8997a; font-size: 14px; cursor: pointer; } .hm-tempty small { font-size: 12px; }
+.hm-tmenu { top: 30px; left: 0; right: auto; min-width: 250px; max-height: 380px; overflow: auto; } .hm-tmenu.r { left: auto; right: 0; }
+.hm-menu-g { font-size: 12px; font-weight: 800; opacity: .55; padding: 8px 8px 2px; }
+@media (max-width: 1100px) { .hm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .hm-tcell.empty:not(:has(.hm-tempty)) { display: none; } }
+@media (max-width: 760px) { .hm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }

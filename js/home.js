@@ -11,13 +11,15 @@
     $("#hm-hi").textContent = (h < 6 ? "늦은 시간까지 수고 많으세요 🌙" : h < 12 ? "좋은 아침입니다 ☀️" : h < 18 ? "오늘도 수고 많으세요 🍿" : "저녁 영업 화이팅 🌆");
     $("#hm-date").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }) + " · " + (window.StoreName || "팝콘 PC CAFE 까치산점");
     try {
-      const [prods, reps, att, hand, notice, moves] = await Promise.all([
+      const [prods, reps, att, hand, notice, moves, noticeAll, cashRows] = await Promise.all([
         Store.list("products", { order: "name", ascending: true }),
         Store.list("repairs", { order: "pc", ascending: true }),
         Store.list("attendance", { order: "at", ascending: false, limit: 200 }),
         Store.list("handovers", { order: "created_at", ascending: false, limit: 50 }),
         Store.list("notices", { order: "created_at", ascending: false, limit: 3 }),
         Store.list("stock_moves", { order: "at", ascending: false, limit: 8 }),
+        Store.list("notices", { order: "created_at", ascending: false, limit: 20 }).catch(() => []),
+        Store.list("cash_settlements", { order: "created_at", ascending: false, limit: 5 }).catch(() => []),
       ]);
       const pmap = new Map(prods.map((p) => [p.id, p]));
       const low = prods.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
@@ -36,16 +38,6 @@
         waiting.length ? `<span class="hm-chip">입고 대기 ${waiting.length}</span>` : "",
         urgent.length ? `<span class="hm-chip bad">긴급 ${urgent.length}</span>` : "",
       ].join("");
-
-      // 핵심 숫자 타일
-      const tile = (ico, label, n, unit, tone, tab, sub) => `<div class="hm-tile ${tone}" data-go="${tab}"${sub ? ` data-sub="${sub}"` : ""}><span class="hm-ico">${ico}</span><div><div class="hm-n">${n}<small>${unit}</small></div><div class="hm-l">${label}</div></div></div>`;
-      $("#hm-tiles").innerHTML =
-        tile("💰", "시재 정산", "–", "눌러서 입력", "blue", "settle") +
-        tile("⚠️", "부족 재고", low.length, "개", low.length ? "warn" : "ok", "stock", "low") +
-        tile("💳", "결제 대기 발주", known ? unpaid.length : "–", known ? "건" : "눌러서 보기", known && unpaid.length ? "warn" : "ok", "stock", "unpaid") +
-        tile("🚚", "입고 대기", known ? waiting.length : "–", known ? "건" : "눌러서 보기", "blue", "stock", "paid") +
-        tile("🟢", "오늘 출근", inCount, "건", "green", "attendance") +
-        tile("🖥️", "고장 중 PC", reps.length, "대", reps.length ? "bad" : "ok", "repair");
 
       // 오늘 할일 (우선순위 순)
       const todos = [];
@@ -86,6 +78,26 @@
       $("#hm-att").innerHTML = rowsA.length
         ? rowsA.slice(0, 8).map((x) => `<li class="hm-at"><b class="hm-atn">${esc(x.w)}</b><span class="hm-atv"><span><em>출근:</em> ${x.i ? hm(x.i) : "-"}</span><span><em>퇴근:</em> ${x.o ? hm(x.o) : "-"}</span><span><em>근무시간:</em> ${x.i && x.o ? dur(x.i, x.o) : x.i ? "근무중" : "-"}</span></span></li>`).join("")
         : empty("오늘 기록이 없습니다.");
+
+      // 위쪽 칸(타일): 내용을 만들어 HomeTiles 에 넘기면 배치·빈칸·메뉴 고르기는 hometiles.js 가 맡는다
+      const T = {}, money = (v) => Number(v || 0).toLocaleString("ko-KR");
+      const mk = (key, ico, n, unit, label, tone, go, sub, extra, cls) => (T[key] = { go, sub, tone, html: `<span class="hm-ico">${ico}</span><div class="hm-tb"><div class="hm-n ${cls || ""}">${n}<small>${unit}</small></div><div class="hm-l">${label}</div>${extra || ""}</div>` });
+      const btn = (key, ico, label, go, sub) => (T[key] = { go, sub, tone: "btn", html: `<span class="hm-ico">${ico}</span><div class="hm-tb"><div class="hm-n hm-nb">${label}</div></div>` });
+      const list3 = (a) => (a.length ? `<div class="hm-tl">${a.slice(0, 3).map((x) => `<div>· ${esc(x)}</div>`).join("")}</div>` : "");
+      const lastCash = (cashRows || []).find((c) => !c.voided);
+      if (lastCash) {
+        const df = Number(lastCash.difference || 0), tm = new Date(lastCash.created_at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+        mk("cash", "💰", money(lastCash.counter_total), "원", `시재 정산 · ${tm} 기준`, "blue", "settle", "", `<div class="hm-df ${df > 0 ? "red" : df < 0 ? "blue" : ""}">오차 ${df > 0 ? "+" : ""}${money(df)}원</div>`, "hm-ns");
+      } else mk("cash", "💰", "–", "눌러서 입력", "시재 정산", "blue", "settle");
+      mk("notice", "📢", noticeAll.length, "건", "공지사항", "warn", "notice", "", list3(noticeAll.map((n) => n.title)));
+      const working = sess.filter((x) => x.i && !x.o && new Date(x.i) >= t0 - 864e5).map((x) => x.w);
+      mk("att", "🟢", inCount, "건", "오늘 출근", "green", "attendance", "", working.length ? `<div class="hm-who">현재 근무자 · ${esc(working.join(", "))}</div>` : `<div class="hm-who none">현재 근무자 없음</div>`);
+      mk("repair", "🖥️", reps.length, "대", "고장 중 PC", reps.length ? "bad" : "ok", "repair", "", list3(reps.map((r) => `${r.pc}번 · ${r.description || "고장"}`)));
+      mk("low", "⚠️", low.length, "개", "부족 재고", low.length ? "warn" : "ok", "stock", "low", list3(low.map((p) => `${p.name} ${p.qty}/${p.min_qty}`)));
+      btn("audit", "📋", "재고조사", "stock", "audit");
+      btn("order", "🛒", "주문하기", "order");
+      btn("recv", "🚚", "입고확인", "stock", "paid");
+      window.HomeTiles && window.HomeTiles.render(T);
 
       const rows = [
         ...reps.map((r) => `<li><span class="hm-delta down">고장</span><span class="hm-mv"><b>${r.pc}번 PC</b><span class="muted">${esc(r.description || "")}</span></span></li>`),
