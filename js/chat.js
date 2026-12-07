@@ -140,10 +140,10 @@
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 120) + "px"; });
     inp.addEventListener("paste", (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => x.type.startsWith("image/")); if (f) { e.preventDefault(); setPending(f); } });
-    $("#chat-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) setPending(f); e.target.value = ""; });
+    $("#chat-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { setPending(f); setTimeout(() => $("#chat-input").focus(), 0); } e.target.value = ""; });
     $("#chat-attach").addEventListener("click", () => $("#chat-file").click());
     $("#chat-cam").addEventListener("click", () => $("#chat-camfile").click());
-    $("#chat-camfile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) setPending(f); e.target.value = ""; });
+    $("#chat-camfile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { setPending(f); setTimeout(() => $("#chat-input").focus(), 0); } e.target.value = ""; });
     listEl().addEventListener("click", async (e) => {
       const b = e.target.closest("[data-del]"); if (!b) return;
       if (!confirm("이 메시지를 지울까요? (PC와 폰 모두에서 지워집니다)")) return;
