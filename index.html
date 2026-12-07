@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=144" />
+  <link rel="stylesheet" href="css/style.css?v=145" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -138,6 +138,7 @@
       <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
       <button data-tab="chat" class="tab" style="--o:12"><span class="ti">💬</span><span class="tl">채팅</span> <span class="tb" hidden></span></button>
       <button data-tab="suggest" class="tab" style="--o:14"><span class="ti">💡</span><span class="tl">건의/오류 게시판</span></button>
+      <button data-tab="guide" class="tab" style="--o:16"><span class="ti">📖</span><span class="tl">이용 가이드</span></button>
       <button data-tab="complaints" class="tab" style="--o:15"><span class="ti">📮</span><span class="tl">불편접수함</span> <span class="tb" hidden></span></button>
     </nav>
 
@@ -473,6 +474,141 @@
           <p class="muted">고장신고·PC신고·불편신고·건의/요청사항 QR로 들어온 내용이에요. 사장님만 볼 수 있어요. · <a href="qr-print.html" target="_blank" rel="noopener">QR 인쇄 페이지 열기</a></p>
           <div id="cp-chips" class="chips"></div><div id="cp-cats" class="chips"></div><ul id="cp-list" class="list"></ul></div>
       </section>
+      <section id="view-guide" class="view">
+        <div class="card gd-head"><h2>📖 이용 가이드</h2><p class="muted">근무자가 쓰는 메뉴를 사진과 함께 순서대로 설명합니다. 화면 속 이름·숫자는 예시예요.</p></div>
+        <div class="gd">
+<nav class="gd-toc">
+<a href="javascript:void(0)" data-gd="gd-home">홈</a><a href="javascript:void(0)" data-gd="gd-settle">정산·인수인계</a><a href="javascript:void(0)" data-gd="gd-sijae">시재 입력</a><a href="javascript:void(0)" data-gd="gd-audit">재고조사</a><a href="javascript:void(0)" data-gd="gd-order">발주</a><a href="javascript:void(0)" data-gd="gd-paid">입고확인</a><a href="javascript:void(0)" data-gd="gd-notice">공지</a><a href="javascript:void(0)" data-gd="gd-chat">채팅</a><a href="javascript:void(0)" data-gd="gd-attendance">출퇴근</a><a href="javascript:void(0)" data-gd="gd-checklist">업무리스트</a><a href="javascript:void(0)" data-gd="gd-repair">PC 유지보수</a><a href="javascript:void(0)" data-gd="gd-suggest">건의/오류</a>
+</nav>
+
+<div class="gd-box"><h3>시작하기 전에</h3>
+<ul>
+<li><b>PC(카운터):</b> 앱을 열면 바로 쓸 수 있어요.</li>
+<li><b>폰:</b> 앱을 열 때마다 <b>내 이름을 고르고 숫자 4자리 비밀번호</b>를 넣어요. 그러면 출퇴근·재고조사·채팅·업무리스트에 내 이름이 자동으로 들어가요.</li>
+<li>모르는 건 <b>채팅</b>으로 사진을 찍어 보내 주세요. 제일 빨라요.</li>
+</ul>
+<p class="gd-note">아래 화면은 이해를 돕는 <b>예시</b>예요. 이름·숫자는 가짜이고, 실제 앱은 매장 정보가 보여요.</p></div>
+
+
+
+<section class="gd-sec" id="gd-home"><h2>1. 홈</h2><p class="gd-when">출근하면 제일 먼저 보세요. 오늘 할 일을 한눈에 모아 보여 줘요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/home.jpg" alt="홈 화면 예시" loading="lazy"><figcaption>홈 (예시)</figcaption></figure>
+<div class="gd-box"><ul><li>위쪽 칸: 부족 재고, 결제 대기, 입고 대기, 오늘 출근, 고장 중 PC, 긴급 인수인계</li><li>아래로 내리면 <b>오늘 할일</b>, 최근 입고·재고 변동, 공지·고장 PC가 있어요.</li><li>칸을 누르면 그 메뉴로 이동해요.</li></ul></div></div></section>
+
+<section class="gd-sec" id="gd-settle"><h2>2. 정산 및 인수인계</h2><p class="gd-when">교대할 때 돈을 맞추고, 다음 근무자에게 남길 말을 써요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/settle.jpg" alt="정산 화면 예시" loading="lazy"><figcaption>정산 (예시)</figcaption></figure>
+<div class="gd-box"><h3>정산하는 순서</h3><ol>
+<li><b>정산자 이름</b>을 고릅니다.</li>
+<li><b>현재 시재</b>(카운터에 실제 있는 현금)를 입력해요. <b>권종별 수량으로 계산</b> 또는 <b>현재 시재 직접 입력</b> 중 <u>한 가지만</u> 쓰세요. 둘을 합치지 않아요.</li>
+<li><b>월드클래스 전산 시재</b>를 입력해요.</li>
+<li>카운터·키오스크 정산, 카운터 현금 지출·수입, 금고 지출이 있으면 <b>＋ 추가</b>. 없으면 비워 두세요.</li>
+<li><b>카운터 정산 오차</b>를 확인해요. 0원이 아니면 메모에 이유를 적어요.</li>
+<li><b>💾 정산 저장</b>을 누릅니다.</li></ol>
+<div class="gd-warn">잘못 저장했으면 지우지 말고 <b>기록 취소</b> 후 다시 등록해요.</div>
+<h3>인수인계 남기기</h3><p>담당자를 고르고 내용을 쓴 뒤 <b>➕ 등록</b>. 급하면 <b>긴급</b>에 체크. 다음 근무자는 홈과 이 화면에서 봐요.</p></div></div></section>
+
+<section class="gd-sec" id="gd-sijae"><h2>2-1. 시재 입력, 사진으로 따라 하기</h2><p class="gd-when">정산에서 가장 헷갈리는 부분이에요. 아래 1→5번 순서대로 해 보세요. (숫자는 예시)</p>
+<div class="gd-box"><h3>1) 입력 방식 고르기</h3>
+<figure class="gd-shot"><img src="img/guide/s_mode.jpg" alt="현재 시재 입력 방식 선택" loading="lazy"><figcaption>현재 시재 입력 방식 (예시)</figcaption></figure>
+<ul><li><b>권종별 수량으로 계산</b>: 지폐·동전을 종류별로 센 개수를 넣으면 앱이 합계를 계산해 줘요. (추천)</li>
+<li><b>현재 시재 직접 입력</b>: 이미 합계를 알 때 금액만 넣어요.</li>
+<li>둘 중 <u>한 가지만</u> 쓰세요. 두 방식의 금액을 합치지 않아요.</li></ul></div>
+
+<div class="gd-box"><h3>2) 전산 시재 먼저 넣기</h3>
+<figure class="gd-shot"><img src="img/guide/s_sys.jpg" alt="월드클래스 전산 시재 입력" loading="lazy"><figcaption>월드클래스 전산 시재 (예시)</figcaption></figure>
+<p>월드클래스(전산) 화면에 나오는 <b>시재 금액</b>을 그대로 적어요. 이 금액과 실제 현금을 비교해서 오차를 구해요.</p></div>
+
+<div class="gd-box"><h3>3-A) 권종별 수량으로 넣기</h3>
+<figure class="gd-shot"><img src="img/guide/s_counts.jpg" alt="권종별 수량 입력" loading="lazy"><figcaption>카운터 정산 - 권종별 수량 (예시)</figcaption></figure>
+<ul><li>5만원, 1만원, 5천원, 1천원, 500원, 100원, 50원, 10원 순서로 <b>개수</b>를 넣어요. 없으면 0으로 두세요.</li>
+<li><b>500원 묶음</b>은 40개, <b>100원 묶음</b>은 50개를 한 묶음으로 세요.</li>
+<li>맨 아래 <b>합계</b>가 자동으로 계산돼요.</li></ul></div>
+
+<div class="gd-box"><h3>3-B) 금액을 직접 넣기</h3>
+<figure class="gd-shot"><img src="img/guide/s_direct.jpg" alt="현재 시재 직접 입력" loading="lazy"><figcaption>카운터 정산 - 직접 입력 (예시)</figcaption></figure>
+<p>카운터에서 센 <b>현금 합계(원)</b>를 한 칸에 넣어요.</p></div>
+
+<div class="gd-box"><h3>4) 오차 확인하기</h3>
+<figure class="gd-shot"><img src="img/guide/s_result.jpg" alt="카운터 정산 오차 결과" loading="lazy"><figcaption>카운터 정산 오차 (예시)</figcaption></figure>
+<ul><li><b>0원</b>이면 딱 맞아요.</li>
+<li><b>빨간색 − 금액</b>은 현금이 전산보다 <b>모자란</b> 거예요. <b>＋ 금액</b>은 <b>남는</b> 거예요.</li>
+<li>오차는 이렇게 계산돼요: <b>카운터 현금 − 전산 시재 + 현금 지출 − 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
+<li>키오스크 현금과 금고 지출은 오차에 합치지 않고 따로 보여 줘요.</li></ul></div>
+
+<div class="gd-box"><h3>5) 저장하기</h3>
+<figure class="gd-shot"><img src="img/guide/s_save.jpg" alt="정산 저장 버튼" loading="lazy"><figcaption>정산 저장 (예시)</figcaption></figure>
+<p>오차가 있으면 <b>정산 메모</b>에 이유를 쓰고 <b>💾 정산 저장</b>을 눌러요. 저장 시각은 서버 시간으로 자동 기록돼요.</p>
+<div class="gd-warn">잘못 저장했으면 지우지 말고 <b>기록 취소</b> 후 다시 등록하세요.</div></div></section>
+
+<section class="gd-sec" id="gd-audit"><h2>3. 재고조사</h2><p class="gd-when">매장에 실제로 남은 물건 수를 앱에 맞춰요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/audit.jpg" alt="재고조사 화면 예시" loading="lazy"><figcaption>재고조사 (예시)</figcaption></figure>
+<div class="gd-box"><div class="gd-warn">먼저 <b>출근 기록</b>이 있어야 재고조사를 할 수 있어요. 출퇴근 메뉴에서 출근부터 누르세요.</div>
+<ol><li>폰에서는 <b>📱 모바일재고조사</b>를 누르면 전체 화면으로 열려요.</li>
+<li>물건을 찾고(검색·카테고리), 실제로 센 수량을 <b>＋ / －</b>로 맞춰요.</li>
+<li><b>저장</b>하면 재고에 바로 반영돼요.</li>
+<li>사진을 같이 남겨야 하면 <b>📷 모바일재고조사(사진)</b>를 써요.</li></ol>
+<div class="gd-tip">잘 모르는 물건은 건너뛰고 채팅으로 물어보세요. 틀린 수량을 넣는 것보다 나아요.</div></div></div></section>
+
+<section class="gd-sec" id="gd-order"><h2>4. 발주</h2><p class="gd-when">부족한 물건을 주문해요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/order.jpg" alt="발주 화면 예시" loading="lazy"><figcaption>발주 (예시)</figcaption></figure>
+<div class="gd-box"><ol><li>부족한 품목이 <b>구매처별</b>(쿠팡·네이버·빅푸드)로 모여 있어요.</li>
+<li>주문 수량은 <b>목표 − 현재</b>로 자동 제안돼요. 바꿀 수 있어요.</li>
+<li>링크를 열어 장바구니에 담고 주문해요.</li>
+<li>주문했으면 앱에서 <b>주문함</b>을 눌러 두세요. 같은 물건을 또 주문하지 않게 막아 줘요.</li></ol>
+<div class="gd-warn">결제가 어려우면 장바구니까지만 담고 채팅으로 알려 주세요. (결제 담당은 사장님께 확인)</div></div></div></section>
+
+<section class="gd-sec" id="gd-paid"><h2>5. 결제완료 / 입고확인</h2><p class="gd-when">주문한 물건이 도착했을 때 확인해요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/paid.jpg" alt="결제완료 입고확인 화면 예시" loading="lazy"><figcaption>입고확인 (예시)</figcaption></figure>
+<div class="gd-box"><ol><li><b>📥 주문 내역 불러오기</b>를 눌러요. (속도를 위해 자동으로 불러오지 않아요.)</li>
+<li>도착한 주문을 찾아 <b>입고</b>를 눌러요.</li>
+<li>받은 <b>수량</b>을 입력해요. 일부만 왔으면 온 만큼만 넣으면 돼요. 남은 수량은 계속 남아요.</li></ol>
+<div class="gd-tip">박스의 수량과 실제가 다르면 실제 수량을 넣고, 채팅에 사진을 보내 주세요.</div></div></div></section>
+
+<section class="gd-sec" id="gd-notice"><h2>6. 공지</h2><p class="gd-when">근무 시작할 때 한 번씩 읽어요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/notice.jpg" alt="공지 화면 예시" loading="lazy"><figcaption>공지 (예시)</figcaption></figure>
+<div class="gd-box"><ul><li>📌 <b>고정</b>된 공지는 맨 위에 있어요. 꼭 읽고 근무하세요.</li><li>새 공지가 올라오면 홈과 알림으로도 알려 줘요.</li></ul></div></div></section>
+
+<section class="gd-sec" id="gd-chat"><h2>7. 채팅</h2><p class="gd-when">사장님께 묻거나 문제 상황을 보여 줄 때 써요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/chat.jpg" alt="채팅 화면 예시" loading="lazy"><figcaption>채팅 (예시)</figcaption></figure>
+<div class="gd-box"><ul><li>글을 쓰고 <b>엔터</b>를 누르면 보내져요.</li>
+<li><b>📸</b> = 카메라로 바로 찍어서 보내기, <b>🖼️</b> = 앨범 사진 보내기. 고장 난 PC나 이상한 화면은 사진이 가장 빨라요.</li>
+<li>사장님 메시지가 오면 카운터에서 <b>"관리자 메시지가 도착하였습니다"</b> 알림이 울려요. <b>확인</b>을 누르면 멈추고, 안 누르면 30초마다 다시 울려요.</li>
+<li>출근·퇴근하면 채팅에 <b>"공지 : 근무자 OO님이 출근/퇴근하였습니다"</b>가 자동으로 올라와요.</li>
+<li>화면 오른쪽 아래 <b>💬 관리자채팅하기</b> 버튼으로 어느 화면에서든 채팅을 열 수 있어요.</li></ul></div></div></section>
+
+<section class="gd-sec" id="gd-attendance"><h2>8. 출퇴근</h2><p class="gd-when">출근할 때, 퇴근할 때 꼭 눌러요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/attendance.jpg" alt="출퇴근 화면 예시" loading="lazy"><figcaption>출퇴근 (예시)</figcaption></figure>
+<div class="gd-box"><ol><li><b>내 이름</b>이 맞는지 확인해요. 남의 이름으로 누르지 마세요.</li>
+<li>출근하면 <b>🟢 출근하기</b>, 퇴근하면 <b>🔴 퇴근하기</b>. 서버 시간이 바로 저장돼요.</li>
+<li>"현재 근무 중"에 내 이름이 보이면 정상이에요.</li></ol>
+<div class="gd-warn">퇴근을 안 누르면 근무시간이 계산되지 않고, 12시간이 지나면 알림이 가요.</div></div></div></section>
+
+<section class="gd-sec" id="gd-checklist"><h2>9. 업무리스트</h2><p class="gd-when">근무 중 해야 할 일을 하나씩 체크해요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/checklist.jpg" alt="업무리스트 화면 예시" loading="lazy"><figcaption>업무리스트 (예시)</figcaption></figure>
+<div class="gd-box"><ul><li>항목을 눌러 내용을 확인하고 체크해요. 설명이 있는 항목은 눌러서 자세히 봐요.</li>
+<li><b>이 근무조 체크 초기화</b>는 새 근무조가 시작할 때만 눌러요. 중간에 누르면 체크가 모두 지워져요.</li>
+<li><b>✏️ 편집</b>은 관리자만 써요.</li></ul></div></div></section>
+
+<section class="gd-sec" id="gd-repair"><h2>10. 컴퓨터 유지보수</h2><p class="gd-when">손님 PC가 고장 났을 때, 그리고 고친 뒤에 써요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/repair.jpg" alt="컴퓨터 유지보수 화면 예시" loading="lazy"><figcaption>유지보수 (예시)</figcaption></figure>
+<div class="gd-box"><ol><li><b>고장 등록:</b> 해당 PC 번호 칸에서 <b>＋ 고장 내용 입력</b>. 예) 키보드 방향키 고장. 화면이 이상하면 <b>📷 ＋ 고장화면 업로드</b>로 사진을 올려요.</li>
+<li>고장 PC는 홈에도 표시돼서 다음 근무자가 알 수 있어요.</li>
+<li><b>고친 뒤:</b> <b>조치 내용</b>(예: 키보드 교체)을 쓰고 해결 처리해요.</li>
+<li>해결한 내용은 <b>해결 완료 이력</b>에 남아요. 같은 PC가 자주 고장 나는지도 볼 수 있어요.</li></ol></div></div></section>
+
+<section class="gd-sec" id="gd-suggest"><h2>11. 건의 / 오류 게시판</h2><p class="gd-when">앱이 이상하거나 있으면 좋겠다 싶은 기능이 있을 때 남겨요.</p>
+<div class="gd-cols"><figure class="gd-shot"><img src="img/guide/suggest.jpg" alt="건의 오류 게시판 화면 예시" loading="lazy"><figcaption>건의/오류 게시판 (예시)</figcaption></figure>
+<div class="gd-box"><ul><li><b>제목</b>은 한 줄로, <b>내용</b>은 자세히 써요.</li>
+<li>오류는 <b>어느 화면에서 무엇을 눌렀더니 어떻게 됐는지</b>를 적어 주세요. 사진도 올릴 수 있어요.</li>
+<li>좋은 건의나 오류 제보는 사장님이 평가하고 <b>상금</b>을 드려요.</li></ul></div></div></section>
+
+<section class="gd-sec"><div class="gd-box"><h3>자주 묻는 질문</h3>
+<ul><li><b>화면이 안 바뀌어요.</b> PC는 Ctrl+Shift+R, 폰은 새로고침. 위에 "새 버전" 바가 뜨면 눌러 주세요.</li>
+<li><b>이름이 틀렸어요.</b> 폰은 앱을 다시 열어 내 이름을 고르세요.</li>
+<li><b>뭔가 잘못 눌렀어요.</b> 당황하지 말고 채팅에 사진과 함께 알려 주세요.</li></ul></div></section>
+<p class="gd-note">※ 실제 사용 방식과 다른 부분이 있으면 채팅이나 건의/오류 게시판으로 알려 주세요.</p>
+</div>
+      </section>
       <section id="view-notice" class="view">
         <div class="card">
           <h2>공지</h2>
@@ -577,14 +713,15 @@
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span class="chat-fab-t">관리자채팅하기</span><span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
   <script src="js/chat.js?v=19"></script>
+  <script src="js/guide.js?v=1"></script>
   <script src="js/staff.js?v=13"></script>
-  <script src="js/mlock.js?v=6"></script>
+  <script src="js/mlock.js?v=7"></script>
   <script src="js/staffpin.js?v=5"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/navsort.js?v=3"></script>
   <script src="js/noticegate.js?v=3"></script>
   <script src="js/backup.js?v=1"></script>
-  <script src="js/pcmode.js?v=3"></script>
+  <script src="js/pcmode.js?v=4"></script>
   <script src="js/extra.js?v=66"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>

@@ -1,7 +1,7 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN = ["stock", "chat", "repair", "checklist", "suggest"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
+  const OPEN = ["stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const unlocked = () => noPw || Date.now() < until();
