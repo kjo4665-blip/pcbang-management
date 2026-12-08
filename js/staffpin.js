@@ -1,7 +1,7 @@
 // 직원 선택 + 개인 비밀번호(숫자 4자리) 로그인 — 폰에서만. 비밀번호 확인은 서버(staff-auth)가 합니다.
 // 로그인하면 window.Staff = {id, name} 이 되어 고장 작성자·재고조사·채팅·업무리스트에 이름이 자동으로 들어갑니다.
 (function () {
-  const KEY = "pcbang.staff", HOURS = 8;
+  const KEY = "pcbang.staff", AKEY = "pcbang.staff.admin", HOURS = 8;
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const esc = window.Common.esc;
   const call = async (body) => {
@@ -11,8 +11,10 @@
   };
   // 로그인은 이 탭/앱을 쓰는 동안만 유지 (sessionStorage). 앱을 새로 열면 매번 이름을 다시 고릅니다.
   try { localStorage.removeItem(KEY); } catch (e) {}
-  const read = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || "null"); return o && o.until > Date.now() ? o : null; } catch (e) { return null; } };
-  const write = (o) => { try { o ? sessionStorage.setItem(KEY, JSON.stringify(o)) : sessionStorage.removeItem(KEY); } catch (e) {} };
+  // 관리자로 들어가면 이 폰에서는 계속 유지 (localStorage). 직원은 기존대로 앱을 닫으면 다시 이름을 고릅니다.
+  const adminKept = () => { try { return localStorage.getItem(AKEY) === "1"; } catch (e) { return false; } };
+  const read = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (o && o.until > Date.now()) return o; } catch (e) {} return adminKept() ? { id: "admin", name: "관리자", until: Infinity } : null; };
+  const write = (o) => { try { o ? sessionStorage.setItem(KEY, JSON.stringify(o)) : sessionStorage.removeItem(KEY); if (!o) localStorage.removeItem(AKEY); else if (o.id === "admin") localStorage.setItem(AKEY, "1"); } catch (e) {} };
   const set = (o) => { window.Staff = o ? { id: o.id, name: o.name } : null; };
   set(read());
 
@@ -123,7 +125,7 @@
       <p id="sp-msg" class="sp-msg"></p><button class="btn primary sp-ok" id="sp-ok">확인</button><button class="sp-link" id="sp-back">뒤로</button>`);
     const go = async () => {
       const r = await window.AdminPw.check(ov.querySelector("#sp-apw").value);
-      if (r === "ok") { if (window.MLock) window.MLock.unlockAdmin(); return done({ id: "admin", name: "관리자" }); }
+      if (r === "ok") { try { localStorage.setItem("pcbang.mlock.forever", "1"); } catch (e) {} if (window.MLock) window.MLock.unlockAdmin(); return done({ id: "admin", name: "관리자" }); }
       ov.querySelector("#sp-msg").textContent = "비밀번호가 맞지 않아요.";
     };
     ov.querySelector("#sp-ok").onclick = go; ov.querySelector("#sp-apw").onkeydown = (e) => { if (e.key === "Enter") go(); };
