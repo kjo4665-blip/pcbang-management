@@ -5,7 +5,7 @@
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const forever = () => { try { return localStorage.getItem(FKEY) === "1"; } catch (e) { return false; } };
-  const unlocked = () => noPw || forever() || Date.now() < until();
+  const unlocked = () => !document.body.classList.contains("role-staff") && (noPw || forever() || Date.now() < until());
   const cur = () => { const a = document.querySelector(".tab.is-active"); return a ? a.dataset.tab : "home"; };
   const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
 

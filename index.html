@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=173" />
+  <link rel="stylesheet" href="css/style.css?v=174" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -18,7 +18,7 @@
     <div class="card auth-card">
       <img class="auth-logo" id="auth-logo" alt="로고" />
       <h2 id="auth-title">로그인</h2>
-      <p class="muted">사장님 계정으로 로그인하면 기기와 상관없이 같은 데이터를 봅니다.</p>
+      <p class="muted">사장님·매장 마스터는 이메일로 로그인하세요. 알바는 아래 「직원 코드로 입장」을 누르세요.</p>
       <input id="auth-email" type="email" placeholder="이메일" autocomplete="username" />
       <input id="auth-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" />
       <div class="row">
@@ -26,6 +26,13 @@
         <button id="btn-signup" class="btn">처음 가입</button>
       </div>
       <p id="auth-msg" class="muted"></p>
+      <button id="btn-staff-code" class="btn sj-btn" type="button">🔑 직원 코드로 입장 (알바)</button>
+      <div id="staff-join" hidden>
+        <input id="sj-name" type="text" placeholder="내 이름" maxlength="20" autocomplete="off" />
+        <input id="sj-code" type="text" placeholder="직원 코드 6자리 (예: K7M-4Q2)" maxlength="8" autocapitalize="characters" autocomplete="off" />
+        <button id="btn-staff-go" class="btn primary" type="button">입장하기</button>
+        <p id="sj-msg" class="muted"></p>
+      </div>
       <button id="btn-email-reset" class="btn small" type="button">✏️ 이메일 잘못 썼어요 (다시 쓰기)</button>
     </div>
   </section>
@@ -124,6 +131,7 @@
       <span class="tab-grp" style="--o:60">매장 관리</span>
       <button data-tab="board" class="tab" style="--o:1"><span class="ti">📋</span><span class="tl">이번 주 보드</span></button>
       <button data-tab="schedule" class="tab" style="--o:2"><span class="ti">📅</span><span class="tl">근무 스케줄</span></button>
+      <button data-tab="team" class="tab" style="--o:3"><span class="ti">🏪</span><span class="tl">매장·직원</span></button>
       <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
       <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">정산 및 인수인계</span> <span class="tb" hidden></span></button>
       <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
@@ -505,6 +513,10 @@
         <div id="sc-root"><p class="muted">불러오는 중…</p></div>
       </section>
 
+      <section id="view-team" class="view">
+        <div id="tm-root"><p class="muted">불러오는 중…</p></div>
+      </section>
+
       <section id="view-board" class="view">
         <div id="bd-root"><p class="muted">불러오는 중…</p></div>
       </section>
@@ -752,6 +764,7 @@
   <script src="js/suggest.js?v=2"></script>
   <script src="js/board.js?v=3"></script>
   <script src="js/schedule.js?v=3"></script>
+  <script src="js/team.js?v=1"></script>
   <script src="js/repair.js?v=91"></script>
   <script src="js/checklist_data.js?v=63"></script>
   <script src="js/checklist.js?v=66"></script>
@@ -764,13 +777,13 @@
   <script src="js/guide.js?v=1"></script>
   <script src="js/staff.js?v=17"></script>
   <script src="js/staffui.js?v=6"></script>
-  <script src="js/mlock.js?v=10"></script>
+  <script src="js/mlock.js?v=11"></script>
   <script src="js/staffpin.js?v=6"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/navsort.js?v=3"></script>
   <script src="js/noticegate.js?v=3"></script>
   <script src="js/backup.js?v=1"></script>
-  <script src="js/pcmode.js?v=6"></script>
+  <script src="js/pcmode.js?v=7"></script>
   <script src="js/extra.js?v=67"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>

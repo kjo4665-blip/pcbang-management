@@ -1,0 +1,186 @@
+// 🏪 매장·직원: 매장 여러 개(운영자), 매장 마스터, 직원 코드 입장.
+//  - 로그인 화면의 「직원 코드로 입장」 (이름 + 코드 → 직원 계정이 자동으로 만들어져 이 폰/PC에 유지됩니다)
+//  - 로그인 후: 내 역할(owner 운영자 / master 매장 마스터 / staff 직원) 확인, 매장 전환, 소속 매장이 없으면 안내
+//  - 「매장·직원」 메뉴: 매장 추가·마스터 지정(운영자), 직원 코드 만들기·직원 차단(운영자·마스터)
+(function () {
+  const cfg = window.APP_CONFIG || {};
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const sb = () => window.Store.client();
+  const fdt = (d) => new Date(d).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+  const fcode = (c) => (c && c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c || "");
+  const ROLE = { owner: "운영자(사장님)", master: "매장 마스터", staff: "직원" };
+  let stores = [], me = null, role = null, started = "";
+
+  // ---------- 로그인 화면: 직원 코드로 입장 ----------
+  (function () {
+    const open = $("#btn-staff-code"), box = $("#staff-join"); if (!open || !box) return;
+    const msg = (t) => { $("#sj-msg").textContent = t; };
+    open.addEventListener("click", () => { box.hidden = !box.hidden; if (!box.hidden) setTimeout(() => $("#sj-name").focus(), 50); });
+    $("#btn-staff-go").addEventListener("click", async () => {
+      const name = $("#sj-name").value.trim(), code = $("#sj-code").value.trim();
+      if (!name) return msg("이름을 써 주세요.");
+      if (code.replace(/[^A-Za-z0-9]/g, "").length !== 6) return msg("직원 코드 6자리를 입력해 주세요.");
+      msg("입장 중…");
+      try {
+        const r = await fetch(cfg.supabaseUrl + "/functions/v1/staff-join", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey }, body: JSON.stringify({ code, name }) });
+        const j = await r.json();
+        if (!r.ok || j.error) return msg(j.error || "입장하지 못했어요.");
+        const { error } = await window.Store.signIn(j.email, j.password);
+        if (error) return msg("입장 실패: " + error.message);
+        location.reload();
+      } catch (e) { msg("연결이 안 돼요. 인터넷을 확인해 주세요."); }
+    });
+    $("#sj-code").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btn-staff-go").click(); });
+  })();
+
+  // ---------- 로그인 후: 역할·매장 확인 ----------
+  async function setup(session) {
+    if (!session || started === session.user.id) return;
+    started = session.user.id;
+    let claimed = 0;
+    try { const r = await sb().rpc("claim_master"); claimed = r.data || 0; } catch (e) {}
+    let list = [];
+    try { const r = await sb().rpc("my_stores"); list = r.data || []; } catch (e) {}
+    stores = list;
+    if (claimed > 0) { location.reload(); return; }     // 마스터로 처음 연결된 직후: 한 번 새로 불러오기
+    if (!stores.length) return noStore(session);
+    me = stores.find((s) => s.is_active) || stores[0];
+    role = me.role;
+    document.body.classList.remove("role-owner", "role-master", "role-staff");
+    document.body.classList.add("role-" + role);
+    if (role === "staff") {                                   // 직원은 관리자 모드를 쓸 수 없게 (이 기기에 남은 관리자 상태도 끔)
+      try { sessionStorage.removeItem("pcbang.pcadmin.until"); sessionStorage.removeItem("pcbang.mlock.until"); localStorage.removeItem("pcbang.mlock.forever"); } catch (e) {}
+      window.MLock && window.MLock.lock && window.MLock.lock();
+      window.PcMode && window.PcMode.lock && window.PcMode.lock();
+    }
+    paintHeader();
+    if (view && view.classList.contains("is-active")) render();
+  }
+  function noStore(session) {
+    let d = $("#tm-nostore");
+    if (!d) { d = document.createElement("div"); d.id = "tm-nostore"; document.body.appendChild(d); }
+    d.innerHTML = `<div class="tm-ns"><h3>🏪 소속된 매장이 없어요</h3>
+      <p>이 계정(<b>${esc(session.user.email || "")}</b>)은 아직 어느 매장에도 연결되지 않았어요.</p>
+      <p class="muted">• 매장 마스터라면: 사장님께 이 이메일을 마스터로 등록해 달라고 요청하세요.<br>• 알바라면: 로그아웃 후 「직원 코드로 입장」을 쓰세요.</p>
+      <button class="btn primary" id="tm-ns-out">로그아웃</button></div>`;
+    $("#tm-ns-out").onclick = async () => { await window.Store.signOut(); location.reload(); };
+  }
+  function paintHeader() {
+    const nm = $("#store-name");
+    if (me && nm && (stores.length > 1 || role !== "owner") && me.name) nm.textContent = me.name;
+    const brand = $(".brand-name");
+    if (brand && stores.length > 1 && !$("#store-switch")) {
+      const s = document.createElement("select"); s.id = "store-switch"; s.title = "매장 바꾸기";
+      s.innerHTML = stores.map((x) => `<option value="${esc(x.id)}"${x.is_active ? " selected" : ""}>🏪 ${esc(x.name)}</option>`).join("");
+      s.onchange = () => switchTo(s.value);
+      brand.appendChild(s);
+    }
+  }
+  async function switchTo(id) {
+    const { error } = await sb().rpc("set_active_store", { p_store: id });
+    if (error) { alert("매장을 바꾸지 못했어요: " + error.message); return; }
+    location.reload();
+  }
+
+  // ---------- 「매장·직원」 화면 ----------
+  const view = $("#view-team");
+  function shareCode(code) {
+    const url = location.origin + location.pathname;
+    const text = `[${me ? me.name : "매장"}] 직원 입장 코드: ${fcode(code)}\n(24시간 안에, 한 사람만 쓸 수 있어요)\n\n1) ${url} 접속\n2) 「🔑 직원 코드로 입장」 누르고 내 이름 + 코드 입력`;
+    return text;
+  }
+  async function render() {
+    const root = $("#tm-root"); if (!root || !me) return;
+    const canStaff = role === "owner" || role === "master";
+    let html = `<div class="card"><div class="card-head"><h3>🏪 매장 · 직원</h3></div>
+      <p class="tm-me">지금 매장 <b>${esc(me.name)}</b> · 내 역할 <span class="tm-badge">${esc(ROLE[role] || role)}</span></p></div>`;
+    if (role === "owner") {
+      html += `<div class="card"><div class="card-head"><h3>매장 목록</h3></div>
+        <div class="tm-list">${stores.map((s) => `<div class="tm-row${s.is_active ? " cur" : ""}"><div class="tm-main"><b>${esc(s.name)}</b>${s.is_active ? '<span class="tm-badge on">보는 중</span>' : ""}<div class="muted">마스터: ${s.master_email ? esc(s.master_email) : "<i>미지정</i>"}</div></div>
+          <div class="tm-acts">${s.is_active ? "" : `<button class="btn small" data-sw="${esc(s.id)}">이 매장 보기</button>`}<button class="btn small" data-ed="${esc(s.id)}">✏️ 이름·마스터</button></div></div>`).join("")}</div>
+        <div class="tm-add"><b>＋ 매장 추가</b>
+          <input id="tm-nn" placeholder="매장 이름 (예: 2호점)" maxlength="30" />
+          <input id="tm-nm" type="email" placeholder="마스터 이메일 (나중에 지정해도 돼요)" />
+          <button class="btn primary" id="tm-add">매장 만들기</button>
+          <p class="muted">마스터는 앱에서 「처음 가입」을 이 이메일로 하면 자동으로 이 매장의 마스터가 돼요. 마스터는 자기 매장만 볼 수 있어요.</p></div></div>`;
+    }
+    if (canStaff) {
+      let ov = { members: [], codes: [] };
+      try { const r = await sb().rpc("staff_overview"); if (r.data) ov = r.data; } catch (e) {}
+      const mem = (ov.members || []).filter((m) => m.role === "staff");
+      html += `<div class="card"><div class="card-head"><h3>🔑 직원 코드 (${esc(me.name)})</h3></div>
+        <button class="btn primary tm-big" id="tm-mk">＋ 직원 코드 새로 만들기</button>
+        <div id="tm-newcode"></div>
+        <div class="tm-sub">최근 코드</div>
+        <div class="tm-list">${(ov.codes || []).length ? ov.codes.map((c) => {
+          const exp = new Date(c.expires_at).getTime() < Date.now();
+          const st = c.revoked ? "취소됨" : c.used ? "사용됨 (" + esc(c.used_name || "") + ")" : exp ? "만료" : "대기 중 · " + fdt(c.expires_at) + "까지";
+          return `<div class="tm-row"><div class="tm-main"><span class="tm-code">${esc(fcode(c.code))}</span> <span class="muted">${st}</span></div>${!c.revoked && !c.used && !exp ? `<div class="tm-acts"><button class="btn small" data-rv="${esc(c.code)}">취소</button></div>` : ""}</div>`;
+        }).join("") : '<p class="muted">아직 만든 코드가 없어요.</p>'}</div>
+        <div class="tm-sub">입장한 직원 (${mem.length}명)</div>
+        <div class="tm-list">${mem.length ? mem.map((m) => `<div class="tm-row${m.active ? "" : " off"}"><div class="tm-main"><b>${esc(m.name || "이름 없음")}</b> <span class="muted">${fdt(m.since)} 입장 ${m.active ? "" : "· 차단됨"}</span></div>
+          <div class="tm-acts"><button class="btn small ${m.active ? "danger" : ""}" data-bl="${esc(m.user_id)}" data-on="${m.active ? "0" : "1"}">${m.active ? "⛔ 차단" : "차단 해제"}</button></div></div>`).join("") : '<p class="muted">아직 없어요. 코드를 만들어 알바에게 보내 주세요.</p>'}</div></div>`;
+    }
+    root.innerHTML = html;
+  }
+  if (view) {
+    view.addEventListener("click", async (e) => {
+      const t = e.target.closest("button"); if (!t) return;
+      try {
+        if (t.dataset.sw) return switchTo(t.dataset.sw);
+        if (t.id === "tm-add") {
+          const n = $("#tm-nn").value.trim(), m = $("#tm-nm").value.trim();
+          if (!n) return alert("매장 이름을 써 주세요.");
+          const { error } = await sb().rpc("create_store", { p_name: n, p_master_email: m || null });
+          if (error) return alert("만들지 못했어요: " + error.message);
+          const r = await sb().rpc("my_stores"); stores = r.data || stores; render(); return;
+        }
+        if (t.dataset.ed) {
+          const s = stores.find((x) => x.id === t.dataset.ed); if (!s) return;
+          const n = prompt("매장 이름", s.name); if (n === null) return;
+          const m = prompt("마스터 이메일 (비우면 지정 안 함)", s.master_email || ""); if (m === null) return;
+          const { error } = await sb().rpc("update_store", { p_store: s.id, p_name: n, p_master_email: m });
+          if (error) return alert("저장하지 못했어요: " + error.message);
+          const r = await sb().rpc("my_stores"); stores = r.data || stores; me = stores.find((x) => x.is_active) || me; paintHeaderName(); render(); return;
+        }
+        if (t.id === "tm-mk") {
+          const { data, error } = await sb().rpc("create_staff_code");
+          if (error) return alert("코드를 만들지 못했어요: " + error.message);
+          const text = shareCode(data);
+          await render();
+          const box = $("#tm-newcode");
+          if (box) { box.innerHTML = `<div class="tm-new"><div class="tm-codebig">${esc(fcode(data))}</div><div class="muted">24시간 · 한 사람만 사용</div>
+            <div class="row"><button class="btn primary" id="tm-share">📤 카톡·문자로 보내기</button><button class="btn" id="tm-copy">📋 복사</button></div></div>`;
+            box.dataset.text = text; box.scrollIntoView({ block: "center", behavior: "smooth" }); }
+          return;
+        }
+        if (t.id === "tm-share" || t.id === "tm-copy") {
+          const text = $("#tm-newcode").dataset.text || "";
+          if (t.id === "tm-share" && navigator.share) { try { await navigator.share({ text }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
+          try { await navigator.clipboard.writeText(text); t.textContent = "✅ 복사됨"; } catch (x) { prompt("복사해서 보내 주세요", text); }
+          return;
+        }
+        if (t.dataset.rv) { if (!confirm("이 코드를 취소할까요?")) return; await sb().rpc("revoke_code", { p_code: t.dataset.rv }); return render(); }
+        if (t.dataset.bl) {
+          const on = t.dataset.on === "1";
+          if (!on && !confirm("이 직원을 차단할까요? 바로 앱을 못 쓰게 돼요. (나중에 해제할 수 있어요)")) return;
+          const { error } = await sb().rpc("block_member", { p_user: t.dataset.bl, p_on: on });
+          if (error) return alert("처리하지 못했어요: " + error.message);
+          return render();
+        }
+      } catch (x) { alert("오류가 났어요: " + (x.message || x)); }
+    });
+    new MutationObserver(() => { if (view.classList.contains("is-active")) render(); }).observe(view, { attributes: true, attributeFilter: ["class"] });
+  }
+  function paintHeaderName() { const nm = $("#store-name"); if (me && nm && (stores.length > 1 || role !== "owner")) nm.textContent = me.name; const sel = $("#store-switch"); if (sel) sel.innerHTML = stores.map((x) => `<option value="${esc(x.id)}"${x.is_active ? " selected" : ""}>🏪 ${esc(x.name)}</option>`).join(""); }
+
+  // ---------- 시작 ----------
+  try {
+    sb().auth.onAuthStateChange((ev, s) => {
+      if (s) setTimeout(() => setup(s), 0);
+      else { started = ""; role = null; document.body.classList.remove("role-owner", "role-master", "role-staff"); const sw = $("#store-switch"); if (sw) sw.remove(); const d = $("#tm-nostore"); if (d) d.remove(); }
+    });
+  } catch (e) {}
+  window.Team = { role: () => role, store: () => me, stores: () => stores };
+})();
