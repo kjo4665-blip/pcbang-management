@@ -1,7 +1,10 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
+  const OPEN0 = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
+  const OPEN = OPEN0.slice(); // 알바 계정은 홈도 열어 둡니다 (사장·마스터 잠금 화면과 구분)
+  const syncOpen = () => { const h = OPEN.indexOf("home"), st = document.body.classList.contains("role-staff"); if (st && h < 0) OPEN.push("home"); if (!st && h >= 0) OPEN.splice(h, 1); };
+  new MutationObserver(syncOpen).observe(document.body, { attributes: true, attributeFilter: ["class"] }); syncOpen();
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const forever = () => { try { return localStorage.getItem(FKEY) === "1"; } catch (e) { return false; } };
@@ -70,7 +73,7 @@
       if (locked && !ad) { ad = document.createElement("button"); ad.id = "ml-admin"; ad.className = "tab"; ad.style.setProperty("--o", "999"); ad.innerHTML = '<span class="ti">🔓</span><span class="tl">관리자</span>'; ad.onclick = () => ask("home"); nav.appendChild(ad); }
     }
   }
-  window.MLock = { unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); } };
+  window.MLock = { syncOpen() { syncOpen(); paint(); }, unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); } };
   function guard() {
     if (!unlocked() && cur() === "stock") ensureAudit();
     if (unlocked() || OPEN.includes(cur())) return;

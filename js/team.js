@@ -68,6 +68,7 @@
     let flag = false; try { flag = localStorage.getItem("pcb_land") === "1"; localStorage.removeItem("pcb_land"); } catch (e) {}
     const cur = (location.hash || "#home").slice(1);
     if (!flag && ok.includes(cur)) return;
+    try { window.MLock && window.MLock.syncOpen && window.MLock.syncOpen(); } catch (e) {}
     const b = document.querySelector('.tab[data-tab="' + first + '"]');
     if (b) { b.click(); try { history.replaceState({ tab: first }, "", "#" + first); } catch (e) {} }
   }
