@@ -22,12 +22,14 @@
       const nameEl = $("#sj-name"), name = nameEl ? nameEl.value.trim() : "", code = $("#sj-code").value.trim();
       if (code.replace(/[^A-Za-z0-9]/g, "").length !== 6) return msg("직원 코드 6자리를 입력해 주세요.");
       msg("입장 중…");
+      let tok = ""; try { tok = localStorage.getItem("pcb_sj_tok") || ""; if (!tok) { tok = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()) + "-" + Date.now(); localStorage.setItem("pcb_sj_tok", tok); } } catch (e) { tok = String(Math.random()).slice(2) + Date.now(); }
       try {
-        const r = await fetch(cfg.supabaseUrl + "/functions/v1/staff-join", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey }, body: JSON.stringify({ code, name }) });
+        const r = await fetch(cfg.supabaseUrl + "/functions/v1/staff-join", { method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey }, body: JSON.stringify({ code, name, tok }) });
         const j = await r.json();
         if (!r.ok || j.error) return msg(j.error || "입장하지 못했어요.");
-        const { error } = await window.Store.signIn(j.email, j.password);
-        if (error) return msg("입장 실패: " + error.message);
+        let { error } = await window.Store.signIn(j.email, j.password);
+        if (error) { await new Promise((z) => setTimeout(z, 800)); ({ error } = await window.Store.signIn(j.email, j.password)); }
+        if (error) return msg("입장 실패: " + error.message + " — 같은 코드를 한 번 더 눌러 보세요.");
         location.reload();
       } catch (e) { msg("연결이 안 돼요. 인터넷을 확인해 주세요."); }
     });
