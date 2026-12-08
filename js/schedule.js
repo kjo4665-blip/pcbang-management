@@ -236,8 +236,9 @@
       const gm = e.target.closest("[data-gm]"); if (gm) {
         const n = gm.dataset.gm, ph = phoneOf(n), txt = msgFor(n);
         try { await navigator.clipboard.writeText(txt); } catch (er) {}
-        window.open("https://messages.google.com/web/conversations/new", "gmsg");
-        gm.textContent = "✔ 글 복사됨 · 열린 창에 번호 " + ph + " 입력 → Cmd/Ctrl+V";
+        let pcb = ""; try { pcb = "#pcb=" + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ n: ph, t: txt }))))); } catch (er) {}
+        window.open("https://messages.google.com/web/conversations/new" + pcb, "gmsg");
+        gm.textContent = "✔ 글 복사됨 · 열린 창에 번호 " + ph + " (확장 프로그램이 자동 입력, 안 되면 직접 입력 → Cmd/Ctrl+V)";
         setTimeout(() => { gm.textContent = "📱 문자(구글 메시지)"; }, 12000);
         return;
       }
