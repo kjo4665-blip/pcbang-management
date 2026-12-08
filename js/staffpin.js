@@ -131,7 +131,14 @@
     ov.querySelector("#sp-ok").onclick = go; ov.querySelector("#sp-apw").onkeydown = (e) => { if (e.key === "Enter") go(); };
     ov.querySelector("#sp-back").onclick = () => pickScreen(); setTimeout(() => ov.querySelector("#sp-apw").focus(), 50);
   }
+  async function roleNow() {   // 로그인 직후 역할(사장·마스터·알바)이 정해질 때까지 잠깐 기다림
+    for (let i = 0; i < 24; i++) { try { const r = window.Team && window.Team.role && window.Team.role(); if (r) return r; } catch (e) {} await new Promise((z) => setTimeout(z, 250)); }
+    return "";
+  }
   async function show() {
+    if (read() || ov) return;
+    const rl = await roleNow();
+    if (rl === "owner" || rl === "master") { done({ id: "admin", name: "관리자" }); return; }   // 이메일로 로그인한 사장·마스터는 이름·비밀번호 없이 바로 전체 권한
     if (read() || ov) return;
     let r;
     try { r = await call({ action: "list" }); } catch (e) { return; }
