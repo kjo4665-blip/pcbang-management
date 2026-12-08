@@ -197,10 +197,15 @@
   function modal(inner) { const d = document.createElement("dialog"); d.id = "sc-dlg"; d.className = "sc-dlg"; document.body.appendChild(d); d.innerHTML = inner; d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-x]")) { d.close(); d.remove(); } }); d.showModal(); return d; }
   const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const phoneOf = (n) => (ephone[n] || (defs.phones && defs.phones[n]) || "").trim();
+  const canShare = isMob && !!navigator.share, isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const phoneHtml = (n) => {
-    const ph = phoneOf(n); if (!ph) return '<span class="sc-ph none">연락처 없음</span>';
-    const dg = ph.replace(/[^0-9+]/g, "");
-    return isMob ? `<a class="sc-ph" href="sms:${dg}">📱 ${esc(ph)} <b>문자 보내기</b></a>` : `<span class="sc-ph">📱 ${esc(ph)} <button type="button" class="sc-cp" data-copy="${esc(ph)}">복사</button></span>`;
+    const ph = phoneOf(n), nm = esc(n);
+    let h = ph ? `<span class="sc-ph">📱 ${esc(ph)}</span>` : '<span class="sc-ph none">연락처 없음</span>';
+    h += '<span class="sc-acts">';
+    if (ph && isMob) h += `<button type="button" class="sc-ab sms" data-sms="${nm}">📱 문자</button>`;
+    if (ph && !isMob) h += `<button type="button" class="sc-cp" data-copy="${esc(ph)}">번호 복사</button>`;
+    h += `<button type="button" class="sc-ab kk" data-kk="${nm}">💬 ${canShare ? "카톡" : "문구 복사"}</button></span>`;
+    return h;
   };
   function allNames() { return [...new Set([...emps, ...(defs.names || [])])]; }
   function pickDlg(i, d) {
@@ -208,9 +213,17 @@
     const p = parseT(c.t || df.t) || [540, 900];
     const dlg = modal(`<div class="sc-dh"><h3>${DN[d]}요일 ${md(addDays(ws, d))} · ${SLOTS[i].replace("오후", "오후 ")} · 누구 근무?</h3><button class="btn sc-b" data-x="1">✕</button></div>
       <div class="sc-tm"><span>근무시간</span><input type="time" id="sc-t1" value="${hhmm(p[0])}" /> ~ <input type="time" id="sc-t2" value="${hhmm(p[1])}" /></div>
+      <div class="sc-mbox"><span>✏️ 보낼 글 <small>(고쳐도 돼요. {이름}은 받는 사람 이름으로 바뀌어요)</small></span><textarea id="sc-msg" rows="2"></textarea></div>
       <div class="sc-pl col">${allNames().map((n) => `<div class="sc-pr ${c.n === n ? "on" : ""}"><button type="button" class="sc-pi ${c.n === n ? "on" : ""}" data-n="${esc(n)}">${c.n === n ? "✔ " : ""}${esc(n)}</button>${phoneHtml(n)}</div>`).join("")}</div>
+      <div class="sc-team"><button type="button" class="sc-ab kk big" data-kk="__team">👥 팀채팅방에 ${canShare ? "카톡으로 보내기" : "문구 복사"}</button></div>
       <div class="sc-add"><input id="sc-nn" placeholder="목록에 없는 사람 이름" /><input id="sc-np" placeholder="연락처 (선택)" inputmode="tel" /><button type="button" class="btn sc-b pri" id="sc-nb">＋ 추가해서 선택</button></div>
       <div class="sc-ft"><button type="button" class="btn sc-b dng" id="sc-clr">✕ 비우기</button></div>`);
+    const wd = DN[d], dd = addDays(ws, d);
+    const fmtH = (v) => (v || "").replace(/^0/, "");
+    const defMsg = () => `{이름}님, ${dd.getMonth() + 1}/${dd.getDate()}(${wd}) ${SLOTS[i].replace("오후", "오후 ")}(${fmtH($("#sc-t1", dlg).value)}~${fmtH($("#sc-t2", dlg).value)}) 근무 가능하세요?`;
+    $("#sc-msg", dlg).value = defMsg();
+    const msgFor = (n) => { const raw = $("#sc-msg", dlg).value.trim(); return n === "__team" ? raw.replace(/\{이름\}님,?\s*/, "").replace(/근무 가능하세요\?/, "근무 가능하신 분 계신가요?") : raw.replace(/\{이름\}/g, n); };
+    ["#sc-t1", "#sc-t2"].forEach((q) => $(q, dlg).addEventListener("change", () => { $("#sc-msg", dlg).value = defMsg(); }));
     const apply = (n) => {
       const t = ($("#sc-t1", dlg).value || "00:00") + "-" + ($("#sc-t2", dlg).value || "00:00");
       if (n) cur.cells[key(i, d)] = { n, t }; else delete cur.cells[key(i, d)];
@@ -218,6 +231,13 @@
     };
     dlg.addEventListener("click", async (e) => {
       const cp = e.target.closest("[data-copy]"); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "복사됨 ✔"; } catch (er) { cp.textContent = "복사 실패"; } return; }
+      const sm = e.target.closest("[data-sms]"); if (sm) { const n = sm.dataset.sms, dg = phoneOf(n).replace(/[^0-9+]/g, ""); location.href = `sms:${dg}${isIos ? "&" : "?"}body=${encodeURIComponent(msgFor(n))}`; return; }
+      const kk = e.target.closest("[data-kk]"); if (kk) {
+        const txt = msgFor(kk.dataset.kk);
+        if (canShare) { try { await navigator.share({ text: txt }); } catch (er) {} }
+        else { try { await navigator.clipboard.writeText(txt); kk.textContent = "복사됨 ✔ 카톡에 붙여넣기"; } catch (er) { kk.textContent = "복사 실패"; } }
+        return;
+      }
       const b = e.target.closest("[data-n]"); if (b) return apply(b.dataset.n);
       if (e.target.closest("#sc-clr")) return apply("");
       if (e.target.closest("#sc-nb")) {
