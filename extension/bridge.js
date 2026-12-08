@@ -9,7 +9,7 @@
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.src !== "pcb-app") return;
     if (!alive()) return stale();
     if (e.data.type === "ping") return post({ type: "ready", version: ver() });
-    if (["cart-start", "cart-stop", "session", "reload-ext", "price-start", "price-stop", "order-start", "raise-chat", "chatwin-check"].includes(e.data.type)) {
+    if (["cart-start", "cart-stop", "session", "reload-ext", "price-start", "price-stop", "order-start", "raise-chat", "chatwin-check", "gm-stash"].includes(e.data.type)) {
       try { chrome.runtime.sendMessage(e.data).catch(stale); } catch (err) { stale(); }
     }
   });

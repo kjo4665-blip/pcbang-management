@@ -1,9 +1,17 @@
 // 구글 메시지 웹(messages.google.com/web): 팝콘 앱이 보낸 번호·글을 새 대화 창에 자동으로 넣어 줍니다. (전송은 직접 누르세요)
-(function () {
-  const m = /[#&]pcb=([^&]+)/.exec(location.hash || "");
-  if (!m) return;
+(async function () {
+  // 1) 확장 저장소(앱이 맡겨 둔 값) 2) 주소 뒤 #pcb= 값 — 둘 중 있는 것을 사용
   let data = null;
-  try { data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); } catch (e) { try { data = JSON.parse(decodeURIComponent(m[1])); } catch (e2) {} }
+  try {
+    const st = await chrome.storage.local.get("gmPending");
+    const g = st.gmPending;
+    if (g && g.n && Date.now() - (g.at || 0) < 5 * 60 * 1000) data = g;
+    if (g) await chrome.storage.local.remove("gmPending");
+  } catch (e) {}
+  if (!data) {
+    const m = /[#&]pcb=([^&]+)/.exec(location.hash || "");
+    if (m) { try { data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); } catch (e) { try { data = JSON.parse(decodeURIComponent(m[1])); } catch (e2) {} } }
+  }
   if (!data || !data.n) return;
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   const num = String(data.n), text = String(data.t || "");
