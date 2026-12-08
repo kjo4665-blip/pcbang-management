@@ -76,10 +76,24 @@
     return { rows, miss, items };
   }
 
+  const autoBusy = new Set(); let autoDone = 0;
   function draw() {
     const d = $("#oc-dlg"); if (!d || d.hidden) return;
     if (!window.StockData) return;
     const { rows, miss, items } = match();
+    // 자동 넘기기: 업체가 '결제됨'으로 확인한 주문은 선택 없이 바로 결제 완료로 바꿉니다 (입금확인중처럼 아직 결제 전인 건 상태가 바뀔 때까지 기다림)
+    if (mode !== "paid") {
+      const auto = rows.filter((r) => !r.o.paid && r.it.paid !== false && !autoBusy.has(r.o.id));
+      if (auto.length) {
+        auto.forEach((r) => autoBusy.add(r.o.id));
+        (async () => {
+          let n = 0, bad = 0;
+          for (const r of auto) { try { await Store.update("orders", r.o.id, { paid: true }); n++; } catch (e) { bad++; autoBusy.delete(r.o.id); } }
+          if (n) { autoDone += n; say(`✅ 결제 확인된 ${n}건을 자동으로 결제 완료로 넘겼습니다.` + (bad ? ` (${bad}건 실패)` : "")); try { await window.StockData.reload(); } catch (e) {} $("#oc-body").dataset.k = ""; draw(); }
+          else if (bad) say("자동 넘기기 실패: 잠시 뒤 다시 시도합니다.");
+        })();
+      }
+    }
     const inMode = (o) => (mode === "paid" ? !!o.paid : !o.paid);
     const cnt = (v) => rows.filter((r) => r.it.vendor === v && inMode(r.o)).length;
     $("#oc-tabs").innerHTML = [["all", "전체", rows.filter((r) => inMode(r.o)).length]].concat(VL.map((v) => [v, VN[v], cnt(v)])).map(([k, t, n]) => `<button class="chip${tab === k ? " is-active" : ""}" data-t="${k}">${t}${scan[k] ? (scan[k].status === "done" ? " ✅" : scan[k].status === "failed" ? " ⚠️" : scan[k].status ? " 🔄" : "") : ""} <b>${n}</b></button>`).join("");
@@ -94,11 +108,13 @@
       else if (s.status === "done") html += `<div class="muted oc-sub">${VN[v]}: 최근 ${s.days}일 상품 ${(s.items || []).length}개 읽음 · ${s.at ? new Date(s.at).toLocaleTimeString("ko-KR") : ""}</div>`;
     });
     if (mode !== "paid") {
-      html += `<h3>💳 결제 전 → 결제 완료로 넘길 주문 (${unpaid.length}건)</h3>`;
-      html += unpaid.length ? `<ul class="list">${unpaid.map((r) => {
-        const ok = r.it.paid !== false, qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount);
-        return `<li class="prod"><label class="oc-row"><input type="checkbox" data-oc="${r.o.id}" ${ok ? "checked" : ""} /> <span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b>${ok ? "" : " (아직 결제 전)"}</span><br><span class="muted oc-nm">${esc(r.it.name)}</span></span></label></li>`;
-      }).join("")}</ul><button id="oc-apply" class="btn primary">✅ 선택한 주문을 결제 완료로 넘기기</button>` : `<p class="muted">일치하는 결제 건이 없습니다. (위의 「전체 확인」이나 업체 버튼을 눌러 읽어 오세요)</p>`;
+      const waiting = unpaid.filter((r) => r.it.paid === false);
+      html += `<h3>💳 결제 전 → 결제 완료 <small class="muted">(자동으로 넘어가요)</small></h3>`;
+      if (autoDone) html += `<p class="oc-sub">✅ 이번에 자동으로 결제 완료로 넘긴 주문 ${autoDone}건</p>`;
+      html += waiting.length ? `<p class="muted oc-sub">⏳ 업체에서 아직 결제 확인 중인 ${waiting.length}건 — 확인되면 자동으로 넘어갑니다.</p><ul class="list">${waiting.map((r) => {
+        const qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount);
+        return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b></span></span></li>`;
+      }).join("")}</ul>` : (autoDone ? "" : `<p class="muted">넘길 결제 건이 없습니다. (위의 「전체 확인」이나 업체 버튼을 눌러 읽어 오세요)</p>`);
       if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
     }
     if (mode === "paid" && missUnpaid.length) html += `<details><summary class="muted">배송 상태를 못 찾은 주문 ${missUnpaid.length}건 (이름·기간이 다르거나 아직 주문내역에 없을 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
