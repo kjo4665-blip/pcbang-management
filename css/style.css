@@ -1511,3 +1511,4 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 .stf-nm { display: flex; align-items: center; flex-wrap: wrap; }
 .stf-age-h { color: #b45309; }
 .stf-t td { white-space: nowrap; }
+#ml-dlg .ml-keep { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 14px; font-weight: 700; } #ml-dlg .ml-keep input { width: 20px; height: 20px; flex: none; }

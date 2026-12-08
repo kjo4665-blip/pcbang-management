@@ -48,7 +48,7 @@
   }
   const isNotice = (m) => String(m.device || "").startsWith("📢");
   function bubble(m) {
-    const mine = isMine(m);
+    const mine = !!m.from_counter;   // 카운터는 오른쪽, 카운터가 아닌 모든 사람(관리자·직원 폰)은 왼쪽 — 보는 사람과 관계없이 고정
     const el = document.createElement("div");
     if (isNotice(m)) {
       el.className = "cm cm-notice"; el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);

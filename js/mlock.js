@@ -1,16 +1,17 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN = ["stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until";
+  const OPEN = ["stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
-  const unlocked = () => noPw || Date.now() < until();
+  const forever = () => { try { return localStorage.getItem(FKEY) === "1"; } catch (e) { return false; } };
+  const unlocked = () => noPw || forever() || Date.now() < until();
   const cur = () => { const a = document.querySelector(".tab.is-active"); return a ? a.dataset.tab : "home"; };
   const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
 
   const dlg = document.createElement("dialog"); dlg.id = "ml-dlg";
   dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·업무리스트·건의/오류 게시판은 바로 쓸 수 있어요.</p>
-    <input id="ml-pw" type="password" inputmode="text" autocomplete="off" placeholder="관리자 비밀번호" /><div id="ml-msg" class="muted"></div>
+    <input id="ml-pw" type="password" inputmode="text" autocomplete="off" placeholder="관리자 비밀번호" /><label class="ml-keep"><input type="checkbox" id="ml-keep" /> 이 폰은 내 폰이에요 (관리자 계속 유지)</label><div id="ml-msg" class="muted"></div>
     <div class="row"><button id="ml-no" class="btn">취소</button><button id="ml-ok" class="btn primary">확인</button></div>`;
   document.body.appendChild(dlg);
   let want = null;
@@ -22,6 +23,7 @@
     if (r === "none") { noPw = true; paint(); dlg.close(); return; }
     if (r !== "ok") { msg.textContent = "비밀번호가 맞지 않아요."; dlg.querySelector("#ml-pw").select(); return; }
     try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {}
+    if (dlg.querySelector("#ml-keep").checked) { try { localStorage.setItem(FKEY, "1"); } catch (e) {} }
     a2 = a1 = false; dlg.close(); paint();
     const t = want && document.querySelector(`.tab[data-tab="${want}"]`); if (t) t.click();
   }
@@ -39,7 +41,7 @@
   ex.querySelector("#ml-exno").onclick = () => ex.close();
   ex.addEventListener("cancel", () => ex.close());
   setInterval(() => {
-    if (noPw) return;
+    if (noPw || forever()) return;
     const rem = until() - Date.now();
     if (rem <= 0) { if (ex.open) ex.close(); return; }
     if (ex.open) ex.querySelector("#ml-left").textContent = fmt(rem);
@@ -62,13 +64,13 @@
     let r = document.getElementById("ml-relock"), ad = document.getElementById("ml-admin");
     if (!locked && !noPw) {
       if (ad) ad.remove();
-      if (!r) { r = document.createElement("button"); r.id = "ml-relock"; r.className = "tab"; r.style.setProperty("--o", "999"); r.innerHTML = '<span class="ti">🔒</span><span class="tl">잠그기</span>'; r.onclick = () => { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); }; nav.appendChild(r); }
+      if (!r) { r = document.createElement("button"); r.id = "ml-relock"; r.className = "tab"; r.style.setProperty("--o", "999"); r.innerHTML = '<span class="ti">🔒</span><span class="tl">잠그기</span>'; r.onclick = () => { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); }; nav.appendChild(r); }
     } else {
       if (r) r.remove();
       if (locked && !ad) { ad = document.createElement("button"); ad.id = "ml-admin"; ad.className = "tab"; ad.style.setProperty("--o", "999"); ad.innerHTML = '<span class="ti">🔓</span><span class="tl">관리자</span>'; ad.onclick = () => ask("home"); nav.appendChild(ad); }
     }
   }
-  window.MLock = { unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} paint(); guard(); } };
+  window.MLock = { unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); } };
   function guard() {
     if (!unlocked() && cur() === "stock") ensureAudit();
     if (unlocked() || OPEN.includes(cur())) return;
