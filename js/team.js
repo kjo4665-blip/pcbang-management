@@ -160,16 +160,16 @@
           await render();
           const box = $("#tm-newcode");
           if (box) { box.innerHTML = `<div class="tm-new"><div class="tm-who2">${esc(who)}님 전용</div><div class="tm-codebig">${esc(fcode(data))}</div><div class="muted">24시간 · ${esc(who)}님만 사용</div>
-            <div class="row"><button class="btn primary" id="tm-share">${isMob ? "📤 카톡·문자로 보내기" : "📱 구글 메시지로 보내기"}</button><button class="btn" id="tm-copy">📋 복사</button></div></div>`;
+            <div class="row">${isMob ? "" : '<button class="btn primary" id="tm-gm">📱 구글 메시지</button>'}<button class="btn ${isMob ? "primary" : ""}" id="tm-share">📤 공유 (${isMob ? "카톡·문자" : "메일·아이메시지"})</button><button class="btn" id="tm-copy">📋 복사 (카톡용)</button></div></div>`;
             box.dataset.text = text; box.scrollIntoView({ block: "center", behavior: "smooth" }); }
           return;
         }
-        if (t.id === "tm-share" || t.id === "tm-copy") {
+        if (t.id === "tm-share" || t.id === "tm-copy" || t.id === "tm-gm") {
           const text = $("#tm-newcode").dataset.text || "";
-          if (t.id === "tm-share" && isMob && navigator.share) { try { await navigator.share({ text }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
+          if (t.id === "tm-share" && navigator.share) { try { await navigator.share({ text }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
           let ok = true;
           try { await navigator.clipboard.writeText(text); } catch (x) { ok = false; prompt("복사해서 보내 주세요", text); }
-          if (t.id === "tm-share" && !isMob) { window.open("https://messages.google.com/web/conversations/new", "gmsg"); if (ok) t.textContent = "✔ 글 복사됨 · 열린 창에서 번호 입력 → 붙여넣기(Cmd/Ctrl+V)"; }
+          if (t.id === "tm-gm") { window.open("https://messages.google.com/web/conversations/new", "gmsg"); if (ok) t.textContent = "✔ 글 복사됨 · 열린 창에서 번호 입력 → 붙여넣기(Cmd/Ctrl+V)"; }
           else if (ok) t.textContent = "✅ 복사됨";
           return;
         }
