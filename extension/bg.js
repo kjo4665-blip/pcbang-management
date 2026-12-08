@@ -522,7 +522,7 @@ async function chatWinCheck(sender) {
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "chatwin-check") chatWinCheck(sender);
   if (m.type === "raise-chat") raiseChat(sender);
-  if (m.type === "gm-stash") chrome.storage.local.set({ gmPending: { n: m.n, t: m.t, at: Date.now() } });
+  if (m.type === "gm-stash") chrome.storage.local.set({ gmPending: { n: m.n, t: m.t, s: m.s ? 1 : 0, at: Date.now() } });
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });

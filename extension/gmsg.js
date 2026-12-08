@@ -60,7 +60,15 @@
     if (!box) return say("⚠️ 번호는 넣었어요. 글 칸에 붙여넣기(Cmd/Ctrl+V) 하세요. (글은 이미 복사돼 있어요)");
     if (box.tagName === "TEXTAREA") setVal(box, text);
     else { box.focus(); document.execCommand("insertText", false, text); }
-    say("✅ 번호와 글을 넣었어요. 내용 확인 후 전송(▶)을 누르세요.");
-    setTimeout(() => bar.remove(), 12000);
+    if (!data.s) { say("✅ 번호와 글을 넣었어요. 내용 확인 후 전송(▶)을 누르세요."); setTimeout(() => bar.remove(), 12000); return; }
+    // 자동 전송: 3초 카운트다운 (이 줄을 클릭하면 취소)
+    let cancel = false; bar.style.cursor = "pointer"; bar.onclick = () => { cancel = true; say("⛔ 자동 전송을 취소했어요. 직접 전송(▶)을 눌러 주세요."); setTimeout(() => bar.remove(), 8000); };
+    for (let i = 3; i > 0 && !cancel; i--) { say("📤 " + i + "초 뒤 " + num + " 로 전송합니다 (취소: 이 줄 클릭)"); await wait(1000); }
+    if (cancel) return;
+    const btn = [...document.querySelectorAll('button[data-e2e-send-text-button], mw-message-send-button button, button[aria-label*="전송"], button[aria-label*="보내기"], button[aria-label*="Send"]')].find((b) => vis(b) && !b.disabled);
+    if (btn) btn.click(); else { box.focus(); key(box, "Enter", 13); }
+    await wait(1200);
+    say("✅ 전송을 눌렀어요. 대화 창에서 보낸 글이 보이는지 확인하세요.");
+    setTimeout(() => bar.remove(), 10000);
   })().catch(() => say("⚠️ 자동 입력이 안 됐어요. 번호 " + num + " + 붙여넣기(Cmd/Ctrl+V) 해 주세요."));
 })();
