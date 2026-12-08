@@ -2,12 +2,13 @@
 //  일반 모드: 홈 · 정산 및 인수인계 · 재고조사 · 발주 · 결제완료/입고확인 · 공지 · 채팅 · 출퇴근 · 업무리스트 · 컴퓨터 유지보수 · 건의/오류 게시판  (재고조사/결제완료는 재고 메뉴의 복사본 바로가기)
 //  폰은 기존 방식(mlock.js)을 그대로 씁니다.
 (function () {
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {}, lock() {} }; return; }
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {}, lock() {}, setAllow() {}, refresh() {} }; return; }
   const nav = document.getElementById("tabs"); if (!nav) return;
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
   const ALLOW = ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"], STOCK_OK = ["audit", "paid", "unpaid"];
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
-  const admin = () => !document.body.classList.contains("role-staff") && Date.now() < until();
+  const full = () => /\brole-(owner|master)\b/.test(document.body.className);   // 사장·마스터는 이메일 로그인만으로 전체 권한
+  const admin = () => !document.body.classList.contains("role-staff") && (full() || Date.now() < until());
   const tab = (n) => document.querySelector(`.tab[data-tab="${n}"]`);
   const curTab = () => { const a = [...nav.querySelectorAll(".tab.is-active")].find((x) => x.dataset.tab); return a ? a.dataset.tab : "home"; };
 
@@ -26,6 +27,8 @@
   function apply() {
     const adm = admin();
     document.body.classList.toggle("pc-normal", !adm);
+    document.body.classList.toggle("sm-stock", ALLOW.includes("stock"));
+    nav.querySelectorAll(".tab[data-tab]").forEach((t) => t.classList.toggle("sm-ok", ALLOW.includes(t.dataset.tab)));
     paintBtn();
     if (!adm) guard();
   }
@@ -41,7 +44,8 @@
   function guard() {
     if (admin()) return;
     const t = curTab();
-    if (t === "stock") {
+    if (t === "stock" && ALLOW.includes("stock")) { /* 매장이 재고 전체를 알바에게 허용함 */ }
+    else if (t === "stock") {
       const s = window.StockData && window.StockData.sub ? window.StockData.sub() : "all";
       if (!STOCK_OK.includes(s)) openSub("audit");
     } else if (!ALLOW.includes(t)) { const h = tab("home"); if (h) h.click(); }
@@ -51,7 +55,7 @@
     const on = curTab() === "stock" && window.StockData && window.StockData.sub ? window.StockData.sub() : "";
     cAudit.classList.toggle("is-active", on === "audit");
     cPaid.classList.toggle("is-active", on === "paid" || on === "unpaid");
-    if (document.body.classList.contains("pc-normal") && curTab() === "stock") { const st = tab("stock"); if (st) st.classList.remove("is-active"); }
+    if (document.body.classList.contains("pc-normal") && curTab() === "stock" && !ALLOW.includes("stock")) { const st = tab("stock"); if (st) st.classList.remove("is-active"); }
   }
   new MutationObserver(() => { if (!admin()) guard(); else sync(); }).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   document.addEventListener("click", (e) => {
@@ -60,6 +64,6 @@
     else if (e.target.closest("#stock-sub")) setTimeout(guard, 60);
   }, true);
 
-  window.PcMode = { lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} apply(); }, unlock() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} apply(); } };
+  window.PcMode = { refresh() { apply(); }, setAllow(list) { const l = Array.from(new Set(["home"].concat(list || []))); ALLOW.splice(0, ALLOW.length, ...l); apply(); }, lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} apply(); }, unlock() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} apply(); } };
   apply();
 })();

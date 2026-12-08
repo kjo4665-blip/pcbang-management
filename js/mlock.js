@@ -2,15 +2,15 @@
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
   const OPEN0 = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 15 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
-  const OPEN = OPEN0.slice(); // 알바 계정은 홈도 열어 둡니다 (사장·마스터 잠금 화면과 구분)
-  const syncOpen = () => { const h = OPEN.indexOf("home"), st = document.body.classList.contains("role-staff"); if (st && h < 0) OPEN.push("home"); if (!st && h >= 0) OPEN.splice(h, 1); };
-  new MutationObserver(syncOpen).observe(document.body, { attributes: true, attributeFilter: ["class"] }); syncOpen();
+  const OPEN = OPEN0.slice(), base = { list: OPEN0.slice() }; // 매장이 정한 폰 허용 메뉴(base) + 알바 계정은 홈도 열어 둡니다
+  const syncOpen = () => { const st = document.body.classList.contains("role-staff"), before = OPEN.join(","); OPEN.splice(0, OPEN.length, ...base.list.filter((x) => x !== "home"), ...(st || base.list.includes("home") ? ["home"] : [])); return before !== OPEN.join(","); };
+  new MutationObserver(() => { if (syncOpen() && window.MLock) { window.MLock.syncOpen(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); syncOpen();
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const forever = () => { try { return localStorage.getItem(FKEY) === "1"; } catch (e) { return false; } };
-  const unlocked = () => !document.body.classList.contains("role-staff") && (noPw || forever() || Date.now() < until());
+  const unlocked = () => !document.body.classList.contains("role-staff") && (noPw || forever() || /\brole-(owner|master)\b/.test(document.body.className) || Date.now() < until());
   const cur = () => { const a = document.querySelector(".tab.is-active"); return a ? a.dataset.tab : "home"; };
-  const goStock = () => { const t = document.querySelector('.tab[data-tab="stock"]'); if (t) t.click(); };
+  const goStock = () => { const k = (document.body.classList.contains("role-staff") && OPEN.includes("home")) ? "home" : OPEN.includes("stock") ? "stock" : (OPEN.includes("home") ? "home" : OPEN[0]); const t = document.querySelector('.tab[data-tab="' + k + '"]'); if (t) t.click(); };
 
   const dlg = document.createElement("dialog"); dlg.id = "ml-dlg";
   dlg.innerHTML = `<h3>🔒 관리자 확인</h3><p class="muted">이 메뉴는 관리자 비밀번호가 필요해요. 재고·채팅·컴퓨터 유지보수·업무리스트·건의/오류 게시판은 바로 쓸 수 있어요.</p>
@@ -73,7 +73,7 @@
       if (locked && !ad) { ad = document.createElement("button"); ad.id = "ml-admin"; ad.className = "tab"; ad.style.setProperty("--o", "999"); ad.innerHTML = '<span class="ti">🔓</span><span class="tl">관리자</span>'; ad.onclick = () => ask("home"); nav.appendChild(ad); }
     }
   }
-  window.MLock = { syncOpen() { syncOpen(); paint(); }, unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); } };
+  window.MLock = { syncOpen() { syncOpen(); paint(); }, setOpen(list) { base.list = (list || []).slice(); syncOpen(); paint(); guard(); setTimeout(guard, 250); }, unlockAdmin() { try { sessionStorage.setItem(KEY, String(Date.now() + LIMIT)); } catch (e) {} a2 = a1 = false; paint(); }, lock() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(FKEY); } catch (e) {} paint(); guard(); } };
   function guard() {
     if (!unlocked() && cur() === "stock") ensureAudit();
     if (unlocked() || OPEN.includes(cur())) return;

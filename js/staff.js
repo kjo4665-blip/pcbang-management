@@ -12,7 +12,7 @@
 
   const getUid = async () => { if (uid) return uid; const s = await window.Store.session(); uid = s && s.user.id; return uid; };
   const list = () => window.Store.list("employees", { order: "name", ascending: true });
-  const isOpen = () => unlockedAt && Date.now() - unlockedAt < LIMIT;
+  const isOpen = () => /\brole-(owner|master)\b/.test(document.body.className) || (unlockedAt && Date.now() - unlockedAt < LIMIT);
   const ageOf = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return ""; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
   const addYear = (d) => { if (!d) return ""; const x = new Date(d + "T00:00:00"); x.setFullYear(x.getFullYear() + 1); x.setDate(x.getDate() - 1); return x.toLocaleDateString("sv-SE"); };
   async function hashPw(pw, salt) {

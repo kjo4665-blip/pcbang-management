@@ -9,6 +9,7 @@
   const memo = {};
   function askAdmin(o) {
     o = o || {};
+    if (/\brole-(owner|master)\b/.test(document.body.className)) return Promise.resolve(true);   // 사장·마스터는 이메일 로그인만으로 전체 권한
     const key = o.key || "default", minutes = o.minutes == null ? 15 : o.minutes;
     if (Date.now() < (memo[key] || 0)) return Promise.resolve(true);
     return new Promise((res) => {

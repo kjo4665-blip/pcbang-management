@@ -1094,7 +1094,8 @@ body.pc-normal #tabs .tab-copy { display: flex; }
 .pc-admin:hover { opacity: 1; }
 .pc-admin .ti { width: 28px; margin-right: 6px; text-align: center; font-size: 18px; flex: none; }
 body.pc-normal #tabs .tab-grp, body.pc-normal #tabs .nav-sort, body.pc-normal #tabs .nav-sort-bar { display: none !important; }
-body.pc-normal #tabs .tab:not(.tab-copy):not([data-tab="board"]):not([data-tab="schedule"]):not([data-tab="home"]):not([data-tab="settle"]):not([data-tab="order"]):not([data-tab="notice"]):not([data-tab="chat"]):not([data-tab="attendance"]):not([data-tab="checklist"]):not([data-tab="repair"]):not([data-tab="suggest"]):not([data-tab="guide"]) { display: none !important; }
+body.pc-normal #tabs .tab:not(.tab-copy):not(.sm-ok):not([data-tab="home"]) { display: none !important; }
+body.pc-normal.sm-stock #tabs .tab-copy { display: none !important; }
 body.pc-normal #tabs .tab[data-tab="board"] { order: 0; }
 body.pc-normal #tabs .tab[data-tab="home"] { order: 1; }
 body.pc-normal #tabs .tab[data-tab="settle"] { order: 2; }
@@ -1109,7 +1110,7 @@ body.pc-normal #tabs .tab[data-tab="repair"] { order: 10; }
 body.pc-normal #tabs .tab[data-tab="suggest"] { order: 11; }
 body.pc-normal #tabs .tab[data-tab="guide"] { order: 12; }
 body.pc-normal .pc-admin { order: 9998; }
-body.pc-normal #stock-sub { display: none; }
+body.pc-normal:not(.sm-stock) #stock-sub { display: none; }
 body:not(.pc-normal) #tabs .tab-copy { display: none !important; }
 @media (min-width: 1100px) { .pc-admin { display: flex; order: 9998; } body:not(.pc-normal) .pc-admin { order: 9998; } }
 @media (max-width: 1099px) { .pc-admin { display: inline-block; width: auto; margin: 0 8px; } }
@@ -1620,3 +1621,13 @@ body:not(.role-owner):not(.role-master) .tab[data-tab="team"]{display:none!impor
 .tm-big{width:100%;padding:14px;font-size:17px}.tm-code{font-weight:900;letter-spacing:2px;font-size:16px}
 .tm-new{margin-top:12px;text-align:center;border:3px dashed #f5a300;border-radius:16px;padding:14px;background:#fff6e0}.tm-codebig{font-size:40px;font-weight:900;letter-spacing:6px}
 .tm-who{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.tm-who input{padding:12px;border:3px solid #f5a300;border-radius:12px;font-size:16px;font-weight:700}.tm-who2{font-weight:900;font-size:18px;margin-bottom:4px}
+
+/* 알바 메뉴 허용 설정 */
+#sm-card table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+#sm-card th, #sm-card td { padding: 7px 8px; border-bottom: 1px solid var(--line, #e4e1da); text-align: center; font-size: 14px; }
+#sm-card th:first-child, #sm-card td:first-child { text-align: left; }
+#sm-card input[type=checkbox] { width: 22px; height: 22px; accent-color: #f5a300; }
+#sm-card .sm-fixed td { color: #888; }
+
+/* 사장·마스터는 관리자 모드 버튼이 필요 없음(항상 전체 권한) */
+body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-relock, body.role-master #ml-relock, body.role-owner #ml-admin, body.role-master #ml-admin { display: none !important; }

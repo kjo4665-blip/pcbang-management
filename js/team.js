@@ -58,6 +58,7 @@
       window.PcMode && window.PcMode.lock && window.PcMode.lock();
     }
     if (role === "staff") landStaff();
+    else { try { window.PcMode && window.PcMode.refresh && window.PcMode.refresh(); window.MLock && window.MLock.syncOpen && window.MLock.syncOpen(); } catch (e) {} }
     paintHeader();
     if (view && view.classList.contains("is-active")) render();
   }
