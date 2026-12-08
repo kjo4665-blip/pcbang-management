@@ -16,10 +16,9 @@
   (function () {
     const open = $("#btn-staff-code"), box = $("#staff-join"); if (!open || !box) return;
     const msg = (t) => { $("#sj-msg").textContent = t; };
-    open.addEventListener("click", () => { box.hidden = !box.hidden; if (!box.hidden) setTimeout(() => $("#sj-name").focus(), 50); });
+    open.addEventListener("click", () => { box.hidden = !box.hidden; if (!box.hidden) setTimeout(() => $("#sj-code").focus(), 50); });
     $("#btn-staff-go").addEventListener("click", async () => {
-      const name = $("#sj-name").value.trim(), code = $("#sj-code").value.trim();
-      if (!name) return msg("이름을 써 주세요.");
+      const nameEl = $("#sj-name"), name = nameEl ? nameEl.value.trim() : "", code = $("#sj-code").value.trim();
       if (code.replace(/[^A-Za-z0-9]/g, "").length !== 6) return msg("직원 코드 6자리를 입력해 주세요.");
       msg("입장 중…");
       try {
@@ -85,9 +84,9 @@
 
   // ---------- 「매장·직원」 화면 ----------
   const view = $("#view-team");
-  function shareCode(code) {
+  function shareCode(code, who) {
     const url = location.origin + location.pathname;
-    const text = `[${me ? me.name : "매장"}] 직원 입장 코드: ${fcode(code)}\n(24시간 안에, 한 사람만 쓸 수 있어요)\n\n1) ${url} 접속\n2) 「🔑 직원 코드로 입장」 누르고 내 이름 + 코드 입력`;
+    const text = `[${me ? me.name : "매장"}] ${who}님 전용 입장 코드: ${fcode(code)}\n(24시간 안에, ${who}님만 쓸 수 있어요)\n\n1) ${url} 접속\n2) 「🔑 직원 코드로 입장」 누르고 코드만 입력`;
     return text;
   }
   async function render() {
@@ -109,14 +108,21 @@
       let ov = { members: [], codes: [] };
       try { const r = await sb().rpc("staff_overview"); if (r.data) ov = r.data; } catch (e) {}
       const mem = (ov.members || []).filter((m) => m.role === "staff");
+      let names = [];
+      try { const er = await sb().from("employees").select("name,active"); names = (er.data || []).filter((x) => x.active !== false).map((x) => x.name); } catch (e) {}
+      mem.forEach((m) => { if (m.name && !names.includes(m.name)) names.push(m.name); });
       html += `<div class="card"><div class="card-head"><h3>🔑 직원 코드 (${esc(me.name)})</h3></div>
-        <button class="btn primary tm-big" id="tm-mk">＋ 직원 코드 새로 만들기</button>
+        <div class="tm-who"><b>누구에게 줄 코드인가요?</b>
+          <input id="tm-who" list="tm-names" placeholder="직원 이름 고르기 또는 직접 쓰기" maxlength="20" autocomplete="off" />
+          <datalist id="tm-names">${names.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
+        <button class="btn primary tm-big" id="tm-mk">＋ 이 직원 코드 만들기</button>
+        <p class="muted">이름이 코드에 정해져요. 같은 이름으로 다시 만들면 예전 폰은 자동으로 막혀요 (폰을 바꿨을 때).</p>
         <div id="tm-newcode"></div>
         <div class="tm-sub">최근 코드</div>
         <div class="tm-list">${(ov.codes || []).length ? ov.codes.map((c) => {
           const exp = new Date(c.expires_at).getTime() < Date.now();
           const st = c.revoked ? "취소됨" : c.used ? "사용됨 (" + esc(c.used_name || "") + ")" : exp ? "만료" : "대기 중 · " + fdt(c.expires_at) + "까지";
-          return `<div class="tm-row"><div class="tm-main"><span class="tm-code">${esc(fcode(c.code))}</span> <span class="muted">${st}</span></div>${!c.revoked && !c.used && !exp ? `<div class="tm-acts"><button class="btn small" data-rv="${esc(c.code)}">취소</button></div>` : ""}</div>`;
+          return `<div class="tm-row"><div class="tm-main"><b>${esc(c.for_name || "(이름 없음)")}</b> <span class="tm-code">${esc(fcode(c.code))}</span> <span class="muted">${st}</span></div>${!c.revoked && !c.used && !exp ? `<div class="tm-acts"><button class="btn small" data-rv="${esc(c.code)}">취소</button></div>` : ""}</div>`;
         }).join("") : '<p class="muted">아직 만든 코드가 없어요.</p>'}</div>
         <div class="tm-sub">입장한 직원 (${mem.length}명)</div>
         <div class="tm-list">${mem.length ? mem.map((m) => `<div class="tm-row${m.active ? "" : " off"}"><div class="tm-main"><b>${esc(m.name || "이름 없음")}</b> <span class="muted">${fdt(m.since)} 입장 ${m.active ? "" : "· 차단됨"}</span></div>
@@ -145,12 +151,14 @@
           const r = await sb().rpc("my_stores"); stores = r.data || stores; me = stores.find((x) => x.is_active) || me; paintHeaderName(); render(); return;
         }
         if (t.id === "tm-mk") {
-          const { data, error } = await sb().rpc("create_staff_code");
+          const who = ($("#tm-who").value || "").trim();
+          if (!who) { $("#tm-who").focus(); return alert("누구에게 줄 코드인지 이름을 먼저 골라 주세요."); }
+          const { data, error } = await sb().rpc("create_staff_code", { p_name: who });
           if (error) return alert("코드를 만들지 못했어요: " + error.message);
-          const text = shareCode(data);
+          const text = shareCode(data, who);
           await render();
           const box = $("#tm-newcode");
-          if (box) { box.innerHTML = `<div class="tm-new"><div class="tm-codebig">${esc(fcode(data))}</div><div class="muted">24시간 · 한 사람만 사용</div>
+          if (box) { box.innerHTML = `<div class="tm-new"><div class="tm-who2">${esc(who)}님 전용</div><div class="tm-codebig">${esc(fcode(data))}</div><div class="muted">24시간 · ${esc(who)}님만 사용</div>
             <div class="row"><button class="btn primary" id="tm-share">📤 카톡·문자로 보내기</button><button class="btn" id="tm-copy">📋 복사</button></div></div>`;
             box.dataset.text = text; box.scrollIntoView({ block: "center", behavior: "smooth" }); }
           return;
