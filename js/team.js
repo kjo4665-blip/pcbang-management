@@ -30,6 +30,7 @@
         let { error } = await window.Store.signIn(j.email, j.password);
         if (error) { await new Promise((z) => setTimeout(z, 800)); ({ error } = await window.Store.signIn(j.email, j.password)); }
         if (error) return msg("입장 실패: " + error.message + " — 같은 코드를 한 번 더 눌러 보세요.");
+        try { localStorage.setItem("pcb_land", "1"); } catch (e) {}
         location.reload();
       } catch (e) { msg("연결이 안 돼요. 인터넷을 확인해 주세요."); }
     });
@@ -56,8 +57,19 @@
       window.MLock && window.MLock.lock && window.MLock.lock();
       window.PcMode && window.PcMode.lock && window.PcMode.lock();
     }
+    if (role === "staff") landStaff();
     paintHeader();
     if (view && view.classList.contains("is-active")) render();
+  }
+  // 알바 첫 화면: 처음 입장하면 재고(PC는 홈), 이후에도 알바가 못 쓰는 메뉴 주소로 열리면 재고(PC는 홈)로 보냅니다
+  function landStaff() {
+    const ok = isMob ? ["home", "board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"] : ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"];
+    const first = isMob ? "stock" : "home";
+    let flag = false; try { flag = localStorage.getItem("pcb_land") === "1"; localStorage.removeItem("pcb_land"); } catch (e) {}
+    const cur = (location.hash || "#home").slice(1);
+    if (!flag && ok.includes(cur)) return;
+    const b = document.querySelector('.tab[data-tab="' + first + '"]');
+    if (b) { b.click(); try { history.replaceState({ tab: first }, "", "#" + first); } catch (e) {} }
   }
   function noStore(session) {
     let d = $("#tm-nostore");
