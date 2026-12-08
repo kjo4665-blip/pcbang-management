@@ -10,6 +10,7 @@
   const fdt = (d) => new Date(d).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
   const fcode = (c) => (c && c.length === 6 ? c.slice(0, 3) + "-" + c.slice(3) : c || "");
   const ROLE = { owner: "운영자(사장님)", master: "매장 마스터", staff: "직원" };
+  const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   let stores = [], me = null, role = null, started = "";
 
   // ---------- 로그인 화면: 직원 코드로 입장 ----------
@@ -159,14 +160,17 @@
           await render();
           const box = $("#tm-newcode");
           if (box) { box.innerHTML = `<div class="tm-new"><div class="tm-who2">${esc(who)}님 전용</div><div class="tm-codebig">${esc(fcode(data))}</div><div class="muted">24시간 · ${esc(who)}님만 사용</div>
-            <div class="row"><button class="btn primary" id="tm-share">📤 카톡·문자로 보내기</button><button class="btn" id="tm-copy">📋 복사</button></div></div>`;
+            <div class="row"><button class="btn primary" id="tm-share">${isMob ? "📤 카톡·문자로 보내기" : "📱 구글 메시지로 보내기"}</button><button class="btn" id="tm-copy">📋 복사</button></div></div>`;
             box.dataset.text = text; box.scrollIntoView({ block: "center", behavior: "smooth" }); }
           return;
         }
         if (t.id === "tm-share" || t.id === "tm-copy") {
           const text = $("#tm-newcode").dataset.text || "";
-          if (t.id === "tm-share" && navigator.share) { try { await navigator.share({ text }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
-          try { await navigator.clipboard.writeText(text); t.textContent = "✅ 복사됨"; } catch (x) { prompt("복사해서 보내 주세요", text); }
+          if (t.id === "tm-share" && isMob && navigator.share) { try { await navigator.share({ text }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
+          let ok = true;
+          try { await navigator.clipboard.writeText(text); } catch (x) { ok = false; prompt("복사해서 보내 주세요", text); }
+          if (t.id === "tm-share" && !isMob) { window.open("https://messages.google.com/web/conversations/new", "gmsg"); if (ok) t.textContent = "✔ 글 복사됨 · 열린 창에서 번호 입력 → 붙여넣기(Cmd/Ctrl+V)"; }
+          else if (ok) t.textContent = "✅ 복사됨";
           return;
         }
         if (t.dataset.rv) { if (!confirm("이 코드를 취소할까요?")) return; await sb().rpc("revoke_code", { p_code: t.dataset.rv }); return render(); }
