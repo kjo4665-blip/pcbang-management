@@ -111,16 +111,20 @@
       <label class="fld"><span>할 일 <em>필수</em></span><input id="bd-title" value="${esc(t ? t.title : "")}" placeholder="예: 겨울 신메뉴 시식 후 가격 정하기" /></label>
       <div class="nw-two"><label class="fld"><span>분류</span><select id="bd-cat">${Object.keys(CATS).map((c) => `<option ${t && t.cat === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>
       <label class="fld"><span>담당</span><select id="bd-who"><option value="">정하지 않음</option>${who.map((w) => `<option ${t && t.who === w ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label></div>
-      <label class="fld"><span>마감일 <small>(비우면 날짜 미정)</small></span><input id="bd-due" type="date" value="${t ? t.due || "" : due0 || ""}" /></label>
-      <div class="row" style="gap:6px;margin:-4px 0 8px"><button type="button" class="stf-chip" data-q="0">오늘</button><button type="button" class="stf-chip" data-q="1">내일</button><button type="button" class="stf-chip" data-q="fri">이번 주 금요일</button><button type="button" class="stf-chip" data-q="mon">다음 주 월요일</button></div>
+      <label class="fld"><span>마감일 <small>(비우면 날짜 미정)</small> <b id="bd-duetxt" class="bd-duetxt"></b></span><input id="bd-due" type="date" value="${t ? t.due || "" : due0 || ""}" /></label>
+      <div class="row" style="gap:6px;margin:-4px 0 8px"><button type="button" class="stf-chip" data-q="0">오늘</button><button type="button" class="stf-chip" data-q="1">내일</button><button type="button" class="stf-chip" data-q="fri">이번 주 금요일</button><button type="button" class="stf-chip" data-q="mon">다음 주 월요일</button><button type="button" class="stf-chip on" data-q="cal">📅 달력에서 날짜 고르기</button><button type="button" class="stf-chip" data-q="none">날짜 없음</button></div>
       <label class="fld"><span>메모</span><input id="bd-memo" value="${esc(t ? t.memo : "")}" placeholder="필요하면 적어 두세요" /></label>
       <div class="nw-foot">${t ? '<button type="button" class="btn" id="bd-del" style="color:#d9301c">삭제</button>' : ""}<span class="muted" id="bd-msg" style="flex:1"></span><button type="button" class="btn" data-x="1">취소</button><button class="btn primary stf-big" id="bd-go">${t ? "저장" : "추가하기"}</button></div></form>`;
     d.addEventListener("click", async (e) => {
       const c = e.target; if (c === d || c.closest("[data-x]")) { d.close(); d.remove(); return; }
       const q = c.closest("[data-q]");
-      if (q) { const k = q.dataset.q, x = today(); if (k === "1") x.setDate(x.getDate() + 1); else if (k === "fri") x.setDate(x.getDate() + ((5 - x.getDay() + 7) % 7)); else if (k === "mon") x.setDate(x.getDate() + (((8 - x.getDay()) % 7) || 7)); $("#bd-due", d).value = ymd(x); return; }
+      if (q && q.dataset.q === "cal") { const i = $("#bd-due", d); try { i.showPicker(); } catch (er) { i.focus(); i.click(); } return; }
+      if (q && q.dataset.q === "none") { $("#bd-due", d).value = ""; showDue(); return; }
+      if (q) { const k = q.dataset.q, x = today(); if (k === "1") x.setDate(x.getDate() + 1); else if (k === "fri") x.setDate(x.getDate() + ((5 - x.getDay() + 7) % 7)); else if (k === "mon") x.setDate(x.getDate() + (((8 - x.getDay()) % 7) || 7)); $("#bd-due", d).value = ymd(x); showDue(); return; }
       if (c.closest("#bd-del")) { if (!confirm("이 할 일을 삭제할까요? (완료하려면 삭제 말고 체크하세요)")) return; try { await window.Store.remove(T, t.id); rows = rows.filter((r) => r.id !== t.id); d.close(); d.remove(); paint(); } catch (er) { $("#bd-msg", d).textContent = "삭제 실패: " + (er.message || er); } }
     });
+    const showDue = () => { const v = $("#bd-due", d).value, el = $("#bd-duetxt", d); el.textContent = v ? "→ " + md(v) + "까지" + (diff(v) === 0 ? " (오늘)" : diff(v) > 0 ? ` (${diff(v)}일 남음)` : " (이미 지난 날짜)") : ""; };
+    d.addEventListener("change", (e) => { if (e.target.id === "bd-due") showDue(); }); showDue();
     d.addEventListener("submit", async (e) => {
       e.preventDefault(); const title = $("#bd-title", d).value.trim(), msg = $("#bd-msg", d); if (!title) { msg.textContent = "할 일을 적어 주세요."; return; }
       const row = { title, cat: $("#bd-cat", d).value, who: $("#bd-who", d).value, due: $("#bd-due", d).value || null, memo: $("#bd-memo", d).value.trim() };

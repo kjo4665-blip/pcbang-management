@@ -1547,3 +1547,6 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 #bd-dlg input, #bd-dlg select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; flex: none; }
 @media (max-width: 900px) { .bd-week { grid-template-columns: 1fr; } .bd-day { min-height: 0; } }
 @media (max-width: 760px) { .bd-row { flex-wrap: wrap; row-gap: 6px; } .bd-t { flex-basis: calc(100% - 50px); } .bd-cat, .bd-who, .bd-due { margin-left: 38px; } .bd-who { min-width: 0; margin-left: 0; } .bd-due { margin-left: auto; } }
+#bd-dlg .bd-duetxt { color: #b45309; font-size: 13.5px; margin-left: 6px; }
+#bd-dlg input[type=date] { min-height: 46px; font-size: 16px; }
+#bd-dlg .stf-chip[data-q="cal"] { background: var(--accent); color: #fff; }
