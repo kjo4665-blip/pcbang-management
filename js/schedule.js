@@ -16,7 +16,7 @@
     sun: { "오전": { n: "김민서", t: "09:00-16:00" }, "오후A": { n: "송민석", t: "14:00-19:00" }, "오후B": { n: "", t: "" }, "오후C": { n: "박승언", t: "19:00-24:00" }, "야간": { n: "손지환", t: "23:00-09:00" } },
     names: ["송민석"],
   };
-  let defs = JSON.parse(JSON.stringify(INIT)), defId = null, emps = [], weeks = new Map(), loaded = false, busy = false;
+  let defs = JSON.parse(JSON.stringify(INIT)), defId = null, emps = [], ephone = {}, weeks = new Map(), loaded = false, busy = false;
   let mode = "week", ws = mondayOf(new Date()), cur = { id: null, cells: {}, tags: {} }, dirty = false, savedAt = "", filled = false;
   let mY = new Date().getFullYear(), mM = new Date().getMonth();
 
@@ -49,8 +49,8 @@
         window.Store.list("employees", { order: "name", ascending: true }).catch(() => []),
       ]);
       weeks = new Map(rows.map((r) => [String(r.week_start).slice(0, 10), r]));
-      if (ds && ds[0]) { defId = ds[0].id; const d = ds[0].data || {}; defs = { wk: d.wk || INIT.wk, sat: d.sat || INIT.sat, sun: d.sun || INIT.sun, names: d.names || INIT.names }; }
-      emps = es.filter((e) => e.active && e.name !== "관리자").map((e) => e.name);
+      if (ds && ds[0]) { defId = ds[0].id; const d = ds[0].data || {}; defs = { wk: d.wk || INIT.wk, sat: d.sat || INIT.sat, sun: d.sun || INIT.sun, names: d.names || INIT.names, phones: d.phones || {} }; }
+      const ea = es.filter((e) => e.active && e.name !== "관리자"); emps = ea.map((e) => e.name); ephone = Object.fromEntries(ea.map((e) => [e.name, e.phone || ""]));
       if (!loaded || force) { loaded = true; openWeek(ws, false); }
       paint();
     } catch (e) { const r = $("#sc-root"); if (r && !loaded) r.innerHTML = `<p class="muted">불러오지 못했어요: ${esc(e.message || e)} (처음이면 잠시 뒤 다시 열어 주세요)</p>`; } finally { busy = false; }
@@ -76,7 +76,7 @@
     } catch (e) { alert("저장하지 못했어요: " + (e.message || e)); return false; }
   }
   async function saveDefs() {
-    const data = { wk: defs.wk, sat: defs.sat, sun: defs.sun, names: defs.names };
+    const data = { wk: defs.wk, sat: defs.sat, sun: defs.sun, names: defs.names, phones: defs.phones || {} };
     try { if (defId) await window.Store.update(TD, defId, { data, updated_at: new Date().toISOString() }); else { const r = await window.Store.insert(TD, { data }); defId = r.id; } return true; }
     catch (e) { alert("기본 근무자를 저장하지 못했어요: " + (e.message || e)); return false; }
   }
@@ -195,14 +195,21 @@
 
   // ---------- 창들 ----------
   function modal(inner) { const d = document.createElement("dialog"); d.id = "sc-dlg"; d.className = "sc-dlg"; document.body.appendChild(d); d.innerHTML = inner; d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-x]")) { d.close(); d.remove(); } }); d.showModal(); return d; }
+  const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const phoneOf = (n) => (ephone[n] || (defs.phones && defs.phones[n]) || "").trim();
+  const phoneHtml = (n) => {
+    const ph = phoneOf(n); if (!ph) return '<span class="sc-ph none">연락처 없음</span>';
+    const dg = ph.replace(/[^0-9+]/g, "");
+    return isMob ? `<a class="sc-ph" href="sms:${dg}">📱 ${esc(ph)} <b>문자 보내기</b></a>` : `<span class="sc-ph">📱 ${esc(ph)} <button type="button" class="sc-cp" data-copy="${esc(ph)}">복사</button></span>`;
+  };
   function allNames() { return [...new Set([...emps, ...(defs.names || [])])]; }
   function pickDlg(i, d) {
     const c = cur.cells[key(i, d)] || {}, dt = dtype(d), df = defs[dt][SLOTS[i]] || {};
     const p = parseT(c.t || df.t) || [540, 900];
     const dlg = modal(`<div class="sc-dh"><h3>${DN[d]}요일 ${md(addDays(ws, d))} · ${SLOTS[i].replace("오후", "오후 ")} · 누구 근무?</h3><button class="btn sc-b" data-x="1">✕</button></div>
       <div class="sc-tm"><span>근무시간</span><input type="time" id="sc-t1" value="${hhmm(p[0])}" /> ~ <input type="time" id="sc-t2" value="${hhmm(p[1])}" /></div>
-      <div class="sc-pl">${allNames().map((n) => `<button type="button" class="sc-pi ${c.n === n ? "on" : ""}" data-n="${esc(n)}">${c.n === n ? "✔ " : ""}${esc(n)}</button>`).join("")}</div>
-      <div class="sc-add"><input id="sc-nn" placeholder="목록에 없는 사람 이름 직접 입력" /><button type="button" class="btn sc-b pri" id="sc-nb">＋ 추가해서 선택</button></div>
+      <div class="sc-pl col">${allNames().map((n) => `<div class="sc-pr ${c.n === n ? "on" : ""}"><button type="button" class="sc-pi ${c.n === n ? "on" : ""}" data-n="${esc(n)}">${c.n === n ? "✔ " : ""}${esc(n)}</button>${phoneHtml(n)}</div>`).join("")}</div>
+      <div class="sc-add"><input id="sc-nn" placeholder="목록에 없는 사람 이름" /><input id="sc-np" placeholder="연락처 (선택)" inputmode="tel" /><button type="button" class="btn sc-b pri" id="sc-nb">＋ 추가해서 선택</button></div>
       <div class="sc-ft"><button type="button" class="btn sc-b dng" id="sc-clr">✕ 비우기</button></div>`);
     const apply = (n) => {
       const t = ($("#sc-t1", dlg).value || "00:00") + "-" + ($("#sc-t2", dlg).value || "00:00");
@@ -210,11 +217,15 @@
       dirty = true; filled = true; dlg.close(); dlg.remove(); paint();
     };
     dlg.addEventListener("click", async (e) => {
+      const cp = e.target.closest("[data-copy]"); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "복사됨 ✔"; } catch (er) { cp.textContent = "복사 실패"; } return; }
       const b = e.target.closest("[data-n]"); if (b) return apply(b.dataset.n);
       if (e.target.closest("#sc-clr")) return apply("");
       if (e.target.closest("#sc-nb")) {
         const n = $("#sc-nn", dlg).value.trim(); if (!n) return;
-        if (!allNames().includes(n)) { defs.names = [...(defs.names || []), n]; saveDefs(); }
+        const ph = $("#sc-np", dlg).value.trim();
+        if (!allNames().includes(n)) defs.names = [...(defs.names || []), n];
+        if (ph) { defs.phones = Object.assign({}, defs.phones, { [n]: ph }); }
+        if (!allNames().includes(n) || ph) saveDefs();
         apply(n);
       }
     });
