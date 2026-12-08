@@ -5,7 +5,7 @@
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {} }; return; }
   const nav = document.getElementById("tabs"); if (!nav) return;
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
-  const ALLOW = ["board", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"], STOCK_OK = ["audit", "paid", "unpaid"];
+  const ALLOW = ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"], STOCK_OK = ["audit", "paid", "unpaid"];
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const admin = () => Date.now() < until();
   const tab = (n) => document.querySelector(`.tab[data-tab="${n}"]`);

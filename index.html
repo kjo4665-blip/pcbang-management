@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=169" />
+  <link rel="stylesheet" href="css/style.css?v=171" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -123,6 +123,7 @@
       <span class="tab-grp" style="--o:50">원가 · 레시피</span>
       <span class="tab-grp" style="--o:60">매장 관리</span>
       <button data-tab="board" class="tab" style="--o:1"><span class="ti">📋</span><span class="tl">이번 주 보드</span></button>
+      <button data-tab="schedule" class="tab" style="--o:2"><span class="ti">📅</span><span class="tl">근무 스케줄</span></button>
       <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
       <button data-tab="settle" class="tab" style="--o:41"><span class="ti">💰</span><span class="tl">정산 및 인수인계</span> <span class="tb" hidden></span></button>
       <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
@@ -500,6 +501,10 @@
       </section>
 
 
+      <section id="view-schedule" class="view">
+        <div id="sc-root"><p class="muted">불러오는 중…</p></div>
+      </section>
+
       <section id="view-board" class="view">
         <div id="bd-root"><p class="muted">불러오는 중…</p></div>
       </section>
@@ -746,6 +751,7 @@
   <script src="js/complaints.js?v=3"></script>
   <script src="js/suggest.js?v=2"></script>
   <script src="js/board.js?v=3"></script>
+  <script src="js/schedule.js?v=1"></script>
   <script src="js/repair.js?v=91"></script>
   <script src="js/checklist_data.js?v=63"></script>
   <script src="js/checklist.js?v=66"></script>
@@ -758,13 +764,13 @@
   <script src="js/guide.js?v=1"></script>
   <script src="js/staff.js?v=17"></script>
   <script src="js/staffui.js?v=6"></script>
-  <script src="js/mlock.js?v=9"></script>
+  <script src="js/mlock.js?v=10"></script>
   <script src="js/staffpin.js?v=6"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/navsort.js?v=3"></script>
   <script src="js/noticegate.js?v=3"></script>
   <script src="js/backup.js?v=1"></script>
-  <script src="js/pcmode.js?v=5"></script>
+  <script src="js/pcmode.js?v=6"></script>
   <script src="js/extra.js?v=67"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>
