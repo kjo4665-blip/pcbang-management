@@ -202,7 +202,7 @@
     const ph = phoneOf(n), nm = esc(n);
     let h = ph ? `<span class="sc-ph">📱 ${esc(ph)}</span>` : '<span class="sc-ph none">연락처 없음</span>';
     h += '<span class="sc-acts">';
-    if (ph && isMob) h += `<button type="button" class="sc-ab sms" data-sms="${nm}">📱 문자</button>`;
+    if (ph && isMob) h += `<button type="button" class="sc-ab sms" data-sms="${nm}" title="${isIos ? '아이폰은 아이메시지로 나가요' : '문자 앱이 열려요'}">📱 ${isIos ? "문자·아이메시지" : "문자"}</button>`;
     if (ph && !isMob) h += `<button type="button" class="sc-ab sms" data-gm="${nm}" title="폰과 연결한 구글 메시지 웹이 열려요">📱 문자(구글 메시지)</button><button type="button" class="sc-cp" data-copy="${esc(ph)}">번호 복사</button>`;
     if (ph && !isMob && navigator.share) h += `<button type="button" class="sc-cp" data-sh="${nm}" title="메일·아이메시지 등 맥 공유창">📤 공유(메일·아이메시지)</button>`;
     h += `<button type="button" class="sc-ab kk" data-kk="${nm}">💬 ${canShare ? "카톡" : "문구 복사"}</button></span>`;
