@@ -104,8 +104,10 @@
   }
 
   // ---------- 추가 / 수정 창 ----------
+  const REM = [[1440, "하루 전"], [240, "4시간 전"], [60, "1시간 전"], [30, "30분 전"], [0, "정각"]];
   function dlg(t, due0) {
     const d = document.createElement("dialog"); d.id = "bd-dlg"; document.body.appendChild(d);
+    const rem0 = t ? (t.remind || []) : [60, 0];
     const who = [...new Set(["관리자", ...emps.map((e) => e.name)])];
     d.innerHTML = `<form method="dialog" autocomplete="off"><div class="nw-head"><h2>${t ? "✏️ 할 일 수정" : "＋ 할 일 추가"}</h2><button type="button" class="btn" data-x="1">✕ 닫기</button></div>
       <label class="fld"><span>할 일 <em>필수</em></span><input id="bd-title" value="${esc(t ? t.title : "")}" placeholder="예: 겨울 신메뉴 시식 후 가격 정하기" /></label>
@@ -113,10 +115,14 @@
       <label class="fld"><span>담당</span><select id="bd-who"><option value="">정하지 않음</option>${who.map((w) => `<option ${t && t.who === w ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label></div>
       <label class="fld"><span>마감일 <small>(비우면 날짜 미정)</small> <b id="bd-duetxt" class="bd-duetxt"></b></span><input id="bd-due" type="date" value="${t ? t.due || "" : due0 || ""}" /></label>
       <div class="row" style="gap:6px;margin:-4px 0 8px"><button type="button" class="stf-chip" data-q="0">오늘</button><button type="button" class="stf-chip" data-q="1">내일</button><button type="button" class="stf-chip" data-q="fri">이번 주 금요일</button><button type="button" class="stf-chip" data-q="mon">다음 주 월요일</button><button type="button" class="stf-chip on" data-q="cal">📅 달력에서 날짜 고르기</button><button type="button" class="stf-chip" data-q="none">날짜 없음</button></div>
+      <div class="fld bd-rem"><span>⏰ 알림 <small>(마감 전에 폰·PC로 알려드려요. 마감일이 있어야 해요)</small></span>
+        <div class="row" style="gap:8px;align-items:center;margin:4px 0"><label style="display:flex;align-items:center;gap:6px">마감 시간 <input id="bd-time" type="time" value="${t && t.due_time ? t.due_time.slice(0, 5) : "18:00"}" style="width:auto" /></label></div>
+        <div class="row" id="bd-rem" style="gap:6px">${REM.map(([m, l]) => `<button type="button" class="stf-chip ${rem0.includes(m) ? "on" : ""}" data-rem="${m}">${l}</button>`).join("")}</div></div>
       <label class="fld"><span>메모</span><input id="bd-memo" value="${esc(t ? t.memo : "")}" placeholder="필요하면 적어 두세요" /></label>
       <div class="nw-foot">${t ? '<button type="button" class="btn" id="bd-del" style="color:#d9301c">삭제</button>' : ""}<span class="muted" id="bd-msg" style="flex:1"></span><button type="button" class="btn" data-x="1">취소</button><button class="btn primary stf-big" id="bd-go">${t ? "저장" : "추가하기"}</button></div></form>`;
     d.addEventListener("click", async (e) => {
       const c = e.target; if (c === d || c.closest("[data-x]")) { d.close(); d.remove(); return; }
+      const rb = c.closest("[data-rem]"); if (rb) { rb.classList.toggle("on"); return; }
       const q = c.closest("[data-q]");
       if (q && q.dataset.q === "cal") { const i = $("#bd-due", d); try { i.showPicker(); } catch (er) { i.focus(); i.click(); } return; }
       if (q && q.dataset.q === "none") { $("#bd-due", d).value = ""; showDue(); return; }
@@ -127,7 +133,7 @@
     d.addEventListener("change", (e) => { if (e.target.id === "bd-due") showDue(); }); showDue();
     d.addEventListener("submit", async (e) => {
       e.preventDefault(); const title = $("#bd-title", d).value.trim(), msg = $("#bd-msg", d); if (!title) { msg.textContent = "할 일을 적어 주세요."; return; }
-      const row = { title, cat: $("#bd-cat", d).value, who: $("#bd-who", d).value, due: $("#bd-due", d).value || null, memo: $("#bd-memo", d).value.trim() };
+      const row = { title, cat: $("#bd-cat", d).value, who: $("#bd-who", d).value, due: $("#bd-due", d).value || null, due_time: $("#bd-time", d).value || "18:00", remind: [...d.querySelectorAll("#bd-rem .on")].map((b) => +b.dataset.rem), memo: $("#bd-memo", d).value.trim() };
       $("#bd-go", d).disabled = true; msg.textContent = "저장 중…";
       try {
         if (t) { const u = await window.Store.update(T, t.id, row); Object.assign(t, u || row); } else { row.created_by = me(); rows.push(await window.Store.insert(T, row)); }

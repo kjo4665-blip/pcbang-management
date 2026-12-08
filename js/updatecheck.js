@@ -2,7 +2,9 @@
 // 30분마다 확인해서 새 버전이 있고(1) 쓰던 글이 없고(2) 3분 넘게 아무도 만지지 않았고(3) 카운터 큰 알림이 떠 있지 않으면 스스로 새로고침합니다.
 (function () {
   const sig = (html) => [...String(html).matchAll(/(?:src|href)="[^"]*\?v=(\d+)"/g)].map((m) => m[1]).join(",");
-  const mine = sig(document.documentElement.outerHTML);
+  let mine = "";   // 페이지가 다 읽힌 뒤에 계산 (이 파일 뒤에 오는 스크립트도 포함해야 같은 번호로 비교됨)
+  const setMine = () => { mine = sig(document.documentElement.outerHTML); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setMine); else setMine();
   const AUTO_MS = 30 * 60000, IDLE_MS = 3 * 60000;
   let shown = false, lastAct = Date.now();
   const typed = new Set();   // 사람이 글을 쓴 입력칸들
