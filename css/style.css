@@ -1550,3 +1550,5 @@ body.pc-normal #att-admin, body.ml-lock #att-admin { display: none !important; }
 #bd-dlg .bd-duetxt { color: #b45309; font-size: 13.5px; margin-left: 6px; }
 #bd-dlg input[type=date] { min-height: 46px; font-size: 16px; }
 #bd-dlg .stf-chip[data-q="cal"] { background: var(--accent); color: #fff; }
+.oc-done{background:#e9f9ee;border:2px solid #2e9e57;border-radius:12px;padding:14px 16px;margin:8px 0 12px}
+.oc-done b{font-size:1.1rem;color:#14703a}.oc-done p{margin:6px 0 10px}

@@ -76,20 +76,20 @@
     return { rows, miss, items };
   }
 
-  const autoBusy = new Set(); let autoDone = 0;
+  const autoBusy = new Set(); let autoDone = 0, doneBox = 0;
   function draw() {
     const d = $("#oc-dlg"); if (!d || d.hidden) return;
     if (!window.StockData) return;
     const { rows, miss, items } = match();
     // 자동 넘기기: 업체가 '결제됨'으로 확인한 주문은 선택 없이 바로 결제 완료로 바꿉니다 (입금확인중처럼 아직 결제 전인 건 상태가 바뀔 때까지 기다림)
     if (mode !== "paid") {
-      const auto = rows.filter((r) => !r.o.paid && r.it.paid !== false && !autoBusy.has(r.o.id));
+      const auto = rows.filter((r) => !r.o.paid && !autoBusy.has(r.o.id));
       if (auto.length) {
         auto.forEach((r) => autoBusy.add(r.o.id));
         (async () => {
           let n = 0, bad = 0;
           for (const r of auto) { try { await Store.update("orders", r.o.id, { paid: true }); n++; } catch (e) { bad++; autoBusy.delete(r.o.id); } }
-          if (n) { autoDone += n; say(`✅ 결제 확인된 ${n}건을 자동으로 결제 완료로 넘겼습니다.` + (bad ? ` (${bad}건 실패)` : "")); try { await window.StockData.reload(); } catch (e) {} $("#oc-body").dataset.k = ""; draw(); }
+          if (n) { autoDone += n; doneBox += n; say(`✅ ${n}건을 자동으로 결제 완료로 넘겼습니다.` + (bad ? ` (${bad}건 실패)` : "")); try { await window.StockData.reload(); } catch (e) {} $("#oc-body").dataset.k = ""; draw(); }
           else if (bad) say("자동 넘기기 실패: 잠시 뒤 다시 시도합니다.");
         })();
       }
@@ -100,7 +100,7 @@
     const show = (r) => tab === "all" || r.it.vendor === tab;
     const unpaid = rows.filter((r) => !r.o.paid && show(r)), paid = rows.filter((r) => r.o.paid && show(r));
     const missUnpaid = miss.filter((m) => inMode(m.o) && (tab === "all" || m.vk === tab || !m.vk));
-    let html = "";
+    let html = doneBox ? `<div class="oc-done"><b>✅ 결제가 완료되어 입고확인 대기로 넘어갔습니다 (${doneBox}건)</b><p>확인 버튼을 눌러 종료해 주세요.</p><div class="row" style="gap:8px"><button class="btn primary big" data-ocdone="ok">✔ 확인</button><button class="btn big" data-ocdone="view">🔎 주문내역 확인</button></div></div>` : "";
     VL.filter((v) => (tab === "all" || tab === v) && scan[v]).forEach((v) => {
       const s = scan[v];
       if (s.status === "failed") html += `<div class="oc-warn">⚠️ <b>${VN[v]}</b>: ${esc(s.note || "읽지 못했습니다")}</div>`;
@@ -122,7 +122,7 @@
     if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" style="max-width:80px" /><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
     // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
-    const key = html.length + "|" + unpaid.map((r) => r.o.id).join(",");
+    const key = doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
     $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {
@@ -155,4 +155,12 @@
     start(v === "all" ? VL : [v]);
   });
   document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw(); } });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ocdone]"); if (!b) return;
+  doneBox = 0; autoDone = 0;
+  const d = document.getElementById("oc-dlg"); if (d) d.hidden = true;
+  const go = b.dataset.ocdone === "view";
+  try { const m = document.getElementById("oc-body"); if (m) m.dataset.k = ""; } catch (er) {}
+  if (go && window.StockModule) { window.StockModule.setSub("paid"); setTimeout(() => { const v = document.querySelector('[data-ocgo="view"]'); if (v) v.click(); }, 300); }
+});
 })();
