@@ -1,5 +1,12 @@
 // 구글 메시지 웹(messages.google.com/web): 팝콘 앱이 보낸 번호·글을 새 대화 창에 자동으로 넣어 줍니다. (전송은 직접 누르세요)
 (async function () {
+  // 진단용: 이 창에서 확장이 실행되면 오른쪽 아래에 잠깐 표시됩니다
+  try {
+    const tag = document.createElement("div");
+    tag.textContent = "🍿 팝콘 확장 v" + chrome.runtime.getManifest().version + " 연결됨";
+    tag.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#f5a300;color:#000;font:700 13px system-ui,sans-serif;padding:8px 12px;border-radius:10px";
+    document.documentElement.appendChild(tag); setTimeout(() => tag.remove(), 15000);
+  } catch (e) {}
   // 1) 확장 저장소(앱이 맡겨 둔 값) 2) 주소 뒤 #pcb= 값 — 둘 중 있는 것을 사용
   let data = null;
   try {
