@@ -203,7 +203,7 @@
     let h = ph ? `<span class="sc-ph">📱 ${esc(ph)}</span>` : '<span class="sc-ph none">연락처 없음</span>';
     h += '<span class="sc-acts">';
     if (ph && isMob) h += `<button type="button" class="sc-ab sms" data-sms="${nm}">📱 문자</button>`;
-    if (ph && !isMob) h += `<button type="button" class="sc-cp" data-copy="${esc(ph)}">번호 복사</button>`;
+    if (ph && !isMob) h += `<button type="button" class="sc-ab sms" data-gm="${nm}" title="폰과 연결한 구글 메시지 웹이 열려요">📱 문자(구글 메시지)</button><button type="button" class="sc-cp" data-copy="${esc(ph)}">번호 복사</button>`;
     h += `<button type="button" class="sc-ab kk" data-kk="${nm}">💬 ${canShare ? "카톡" : "문구 복사"}</button></span>`;
     return h;
   };
@@ -231,6 +231,14 @@
     };
     dlg.addEventListener("click", async (e) => {
       const cp = e.target.closest("[data-copy]"); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "복사됨 ✔"; } catch (er) { cp.textContent = "복사 실패"; } return; }
+      const gm = e.target.closest("[data-gm]"); if (gm) {
+        const n = gm.dataset.gm, ph = phoneOf(n), txt = msgFor(n);
+        try { await navigator.clipboard.writeText(txt); } catch (er) {}
+        window.open("https://messages.google.com/web/conversations/new", "gmsg");
+        gm.textContent = "✔ 글 복사됨 · 열린 창에 번호 " + ph + " 입력 → Cmd/Ctrl+V";
+        setTimeout(() => { gm.textContent = "📱 문자(구글 메시지)"; }, 12000);
+        return;
+      }
       const sm = e.target.closest("[data-sms]"); if (sm) { const n = sm.dataset.sms, dg = phoneOf(n).replace(/[^0-9+]/g, ""); location.href = `sms:${dg}${isIos ? "&" : "?"}body=${encodeURIComponent(msgFor(n))}`; return; }
       const kk = e.target.closest("[data-kk]"); if (kk) {
         const txt = msgFor(kk.dataset.kk);
