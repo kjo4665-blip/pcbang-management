@@ -5,7 +5,7 @@
   const DEFAULT = (window.APP_CONFIG && window.APP_CONFIG.storeName) || "";
   function apply(name) {
     window.StoreName = name || "";
-    const show = name || DEFAULT;
+    const show = name || (window.Team && window.Team.store() && window.Team.store().name) || DEFAULT;
     $("#store-name").textContent = show;
     document.title = show + " 관리";
     const d = $("#hm-date"); if (d && d.textContent.includes(" · ")) d.textContent = d.textContent.replace(/ · [^·]*$/, " · " + (name || "팝콘 PC CAFE 까치산점"));

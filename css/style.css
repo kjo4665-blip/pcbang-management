@@ -1681,3 +1681,11 @@ body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-reloc
 body.role-staff .nt-adm { display: none !important; }
 #nt-list .rp-ph { margin-top: 6px; } #nt-list .rp-ph img { max-width: 120px; max-height: 120px; border-radius: 10px; object-fit: cover; cursor: zoom-in; }
 .ng-ph { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .ng-ph img { max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: cover; }
+
+/* 채팅 별도 창: 스크롤 없이 입력창까지 한 화면에 */
+html.chatwin, html.chatwin body { height: 100%; overflow: hidden; }
+html.chatwin body.has-mnav { padding-bottom: 0 !important; }
+html.chatwin #mnav, html.chatwin #mnav-sheet, html.chatwin #mnav-back { display: none !important; }
+html.chatwin .chat-head { display: none !important; }
+html.chatwin .chat-box { height: calc(100dvh - 46px) !important; max-height: calc(100dvh - 46px); }
+html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; min-height: 0; }

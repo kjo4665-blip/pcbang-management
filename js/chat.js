@@ -254,6 +254,8 @@
     const bar = document.createElement("div"); bar.className = "chatwin-bar";
     bar.innerHTML = '<b>💬 채팅</b><span id="chatwin-snd" class="muted"></span><button class="btn small" id="chatwin-x">🔒 닫기</button>';
     document.body.prepend(bar);
+    window.__paintChatWinBar = () => { const nm = (window.StoreName || (window.Team && window.Team.store() && window.Team.store().name) || "").trim(); const b = bar.querySelector("b"); if (b) b.textContent = "💬 채팅" + (nm ? " · " + nm : ""); };
+    window.__paintChatWinBar(); setTimeout(window.__paintChatWinBar, 1500); setTimeout(window.__paintChatWinBar, 4000);
     const beat = () => { try { localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {} }; beat(); setInterval(beat, 2000);
     try { if (navigator.locks) navigator.locks.request(LOCKNAME, () => new Promise(() => {})); } catch (e) {}   // 이 창이 살아 있는 동안 잠금을 쥐고 있음
     setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
