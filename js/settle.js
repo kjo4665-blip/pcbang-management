@@ -79,7 +79,7 @@
   async function loadActors() {
     try {
       const emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active);
-      $("#cs-actor").innerHTML = '<option value="">직원을 선택하세요</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
+      $("#cs-actor").innerHTML = '<option value="">직원 선택</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
     } catch (e) {}
   }
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
