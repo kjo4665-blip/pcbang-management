@@ -51,13 +51,14 @@
     if (error) alert("이름을 저장하지 못했습니다: " + error.message);
     loadNames();
   }
-  const isNotice = (m) => String(m.device || "").startsWith("📢");
+  const isNotice = (m) => /^(📢|🤖)/.test(String(m.device || ""));
   function bubble(m) {
     const mine = !!m.from_counter;   // 카운터는 오른쪽, 카운터가 아닌 모든 사람(관리자·직원 폰)은 왼쪽 — 보는 사람과 관계없이 고정
     const el = document.createElement("div");
     if (isNotice(m)) {
       el.className = "cm cm-notice"; el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);
-      el.innerHTML = `<div class="cm-nt">📢 ${esc(m.body || "")} <span class="cm-nt-time">${hm(m.created_at)}</span></div>`;
+      const sys = String(m.device || "").startsWith("🤖");
+      el.innerHTML = `<div class="cm-nt${sys ? " cm-sys" : ""}">${sys ? "🤖 " : "📢 "}${linkify(m.body || "")} <span class="cm-nt-time">${hm(m.created_at)}</span></div>`;
       return el;
     }
     el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.ctr = m.from_counter ? "1" : ""; el.dataset.day = dayKey(m.created_at);

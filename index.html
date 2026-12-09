@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=188" />
+  <link rel="stylesheet" href="css/style.css?v=189" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -254,6 +254,7 @@
         <h3 class="adm-sec">🖥 화면 · 메뉴</h3>
         <div class="adm-grid">
 <div class="card adm-card adm-wide" id="sm-card"></div>
+<div class="card adm-card adm-wide" id="cl-card"></div>
 <div class="card adm-card"><h3>메뉴 순서 · 숨김</h3><p class="muted">왼쪽 메뉴를 끌어서 순서를 바꿉니다.</p><button type="button" class="btn primary" data-adm="navsort">메뉴 순서 바꾸기</button></div>
 <div class="card adm-card"><h3>홈 화면 배치</h3><p class="muted">홈의 카드(3×4)와 위쪽 타일(5×2)이 놓일 칸을 바꿉니다. 홈에서 칸의 선택 버튼을 누르세요.</p><button type="button" class="btn primary" data-adm="home">홈으로 이동</button></div>
 <div class="card adm-card"><h3>업무리스트 편집</h3><p class="muted">시간대별 업무 항목을 추가·수정합니다.</p><button type="button" class="btn primary" data-adm="checklist">업무리스트 열기</button></div>
@@ -770,6 +771,7 @@
   <script src="js/config.js?v=63"></script>
   <script src="js/common.js?v=2"></script>
   <script src="js/store.js?v=63"></script>
+  <script src="js/chatlog.js?v=1"></script>
   <script src="js/app.js?v=70"></script>
   <script src="js/attendance.js?v=95"></script>
   <script src="js/adminset.js?v=1"></script>
@@ -795,7 +797,7 @@
   <script src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span class="chat-fab-t">관리자채팅하기</span><span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
-  <script src="js/chat.js?v=28"></script>
+  <script src="js/chat.js?v=29"></script>
   <script src="js/guide.js?v=1"></script>
   <script src="js/staff.js?v=18"></script>
   <script src="js/staffui.js?v=7"></script>

@@ -1767,3 +1767,6 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .mc-grip { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(128,128,128,.5); margin: 0 auto 6px; }
 .mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
 .mc-grid .mc-cat { height: 44px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; }
+
+.cm-sys { background: rgba(47,125,225,.1); color: inherit; border: 1px solid rgba(47,125,225,.25); text-align: left; white-space: pre-line; }
+.cm-sys { border-radius: 14px; color: #1d3f73; font-weight: 600; }
