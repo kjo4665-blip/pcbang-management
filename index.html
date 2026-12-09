@@ -442,7 +442,7 @@
           <b>현재 시재 입력 방식</b>
           <label><input type="radio" name="csmode" value="counts" checked style="flex:0" /> 권종별 수량으로 계산</label>
           <label><input type="radio" name="csmode" value="direct" style="flex:0" /> 현재 시재 직접 입력</label>
-          <span class="muted">현재 시재는 카운터에서 실제로 확인한 현금입니다. 전산 시재와 비교하며, 두 입력 방식의 금액을 합산하지 않습니다.</span>
+          <span class="muted">현재 시재는 금고에서 실제로 확인한 현금입니다. 월드클래스 시재와 비교하며, 두 입력 방식의 금액을 합산하지 않습니다.</span>
         </div>
 
         <div class="card cs-panel counter cs-denoms">
@@ -474,17 +474,17 @@
         </div>
         <aside class="sh-side" id="sh-side">
           <div class="card cs-calc">
-            <label class="fld"><span>월드클래스 전산 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="전산에서 확인한 금액" /></label>
-            <div class="cs-res main"><span>카운터 정산 오차</span><b id="r-diff">전산 시재 입력 필요</b><small id="r-diff-note">전산 시재를 입력하면 비교합니다.</small></div>
+            <label class="fld"><span>월드클래스 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="전산에서 확인한 금액" /></label>
+            <div class="cs-res main"><span>정산 오차</span><b id="r-diff">월드클래스 시재 입력 필요</b><small id="r-diff-note">월드클래스 시재를 입력하면 비교합니다.</small></div>
             <ul class="cs-lines">
-              <li><span>카운터 현금</span><b id="r-cnt">0원</b></li>
-              <li><span>－ 현금 지출</span><b id="r-exp">0원</b></li>
-              <li><span>＋ 현금 수입</span><b id="r-inc">0원</b></li>
+              <li><span>현재 시재 (금고)</span><b id="r-cnt">0원</b></li>
+              <li><span>＋ 카운터 현금 지출</span><b id="r-exp">0원</b></li>
+              <li><span>－ 현금 수입</span><b id="r-inc">0원</b></li>
               <li class="ref"><span>카드 지출 (오차에 미반영)</span><b id="r-card">0원</b></li>
               <li class="ref"><span>키오스크 현금 (별도)</span><b id="r-kiosk">0원</b></li>
             </ul>
             <span id="r-vault" hidden>0원</span>
-            <p class="cs-formula-s">오차 = 카운터 현금 − 전산 시재 − 현금 지출 + 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
+            <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
             <label class="fld"><span>정산 메모</span><textarea id="cs-note" rows="3" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></label>
             <div class="cs-save"><span id="cs-msg" class="muted"></span><button id="btn-cs-add" class="btn primary big">💾 정산 저장</button></div>
             <p class="muted" style="margin:6px 0 0;font-size:12px">저장 시각은 서버 시간으로 기록합니다.</p>
@@ -579,9 +579,9 @@
 <div class="gd-box"><h3>정산하는 순서</h3><ol>
 <li><b>정산자 이름</b>을 고릅니다.</li>
 <li><b>현재 시재</b>(카운터에 실제 있는 현금)를 입력해요. <b>권종별 수량으로 계산</b> 또는 <b>현재 시재 직접 입력</b> 중 <u>한 가지만</u> 쓰세요. 둘을 합치지 않아요.</li>
-<li><b>월드클래스 전산 시재</b>를 입력해요.</li>
+<li><b>월드클래스 시재</b>를 입력해요.</li>
 <li>카운터·키오스크 정산, 카운터 현금 지출·수입, 금고 지출이 있으면 <b>＋ 추가</b>. 없으면 비워 두세요.</li>
-<li><b>카운터 정산 오차</b>를 확인해요. 0원이 아니면 메모에 이유를 적어요.</li>
+<li><b>정산 오차</b>를 확인해요. 0원이 아니면 메모에 이유를 적어요.</li>
 <li><b>💾 정산 저장</b>을 누릅니다.</li></ol>
 <div class="gd-warn">잘못 저장했으면 지우지 말고 <b>기록 취소</b> 후 다시 등록해요.</div>
 <h3>인수인계 남기기</h3><p>담당자를 고르고 내용을 쓴 뒤 <b>➕ 등록</b>. 급하면 <b>긴급</b>에 체크. 다음 근무자는 홈과 이 화면에서 봐요.</p></div></div></section>
@@ -593,7 +593,7 @@
 <li><b>현재 시재 직접 입력</b>: 이미 합계를 알 때 금액만 넣어요.</li>
 <li>둘 중 <u>한 가지만</u> 쓰세요. 두 방식의 금액을 합치지 않아요.</li></ul></div>
 
-<div class="gd-box"><h3>2) 전산 시재 먼저 넣기</h3>
+<div class="gd-box"><h3>2) 월드클래스 시재 먼저 넣기</h3>
 <figure class="gd-shot"><img src="img/guide/s_sys.jpg" alt="월드클래스 전산 시재 입력" loading="lazy"><figcaption>월드클래스 전산 시재 (예시)</figcaption></figure>
 <p>월드클래스(전산) 화면에 나오는 <b>시재 금액</b>을 그대로 적어요. 이 금액과 실제 현금을 비교해서 오차를 구해요.</p></div>
 
@@ -611,7 +611,7 @@
 <figure class="gd-shot"><img src="img/guide/s_result.jpg" alt="카운터 정산 오차 결과" loading="lazy"><figcaption>카운터 정산 오차 (예시)</figcaption></figure>
 <ul><li><b>0원</b>이면 딱 맞아요.</li>
 <li><b>빨간색 − 금액</b>은 현금이 전산보다 <b>모자란</b> 거예요. <b>＋ 금액</b>은 <b>남는</b> 거예요.</li>
-<li>오차는 이렇게 계산돼요: <b>카운터 현금 − 전산 시재 − 현금 지출 + 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
+<li>오차는 이렇게 계산돼요: <b>현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
 <li>키오스크 현금과 금고 지출은 오차에 합치지 않고 따로 보여 줘요.</li></ul></div>
 
 <div class="gd-box"><h3>5) 저장하기</h3>
@@ -819,7 +819,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=95"></script>
+  <script src="js/settle.js?v=96"></script>
   <script src="js/home.js?v=70"></script>
   <script src="js/homegrid.js?v=1"></script>
   <script src="js/hometiles.js?v=1"></script>

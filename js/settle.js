@@ -1,5 +1,5 @@
 // 시재 정산: 권종별 수량 계산기, 지출·수입·금고, 오차 자동 계산
-// 카운터 정산 오차 = 카운터 현금 − 전산 시재 − 현금 지출 + 현금 수입  (키오스크·카드 지출·금고는 오차에 합산하지 않음)
+// 정산 오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입  (키오스크·카드 지출·금고는 오차에 합산하지 않음)
 (function () {
   const { $, esc } = window.UI;
   const won = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR") + "원";
@@ -37,7 +37,7 @@
     const hasSys = $("#cs-system").value !== "";
     const system = Number($("#cs-system").value) || 0;
     const exp = listSum("expenses"), inc = listSum("income"), vault = listSum("vault");
-    const diff = counter - system - exp + inc;
+    const diff = counter - system + exp - inc;
     $("#cs-counter-sum").textContent = won(counter);
     $("#cs-kiosk-sum").textContent = won(kiosk);
     $("#r-kiosk").textContent = won(kiosk);
@@ -45,9 +45,9 @@
     KEYS.forEach((k) => ($("#xs-" + k).textContent = won(listSum(k))));
     $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(exp); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card"));
     const el = $("#r-diff");
-    el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "전산 시재 입력 필요";
+    el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "월드클래스 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
-    $("#r-diff-note").textContent = !hasSys ? "전산 시재를 입력하면 비교합니다." : diff === 0 ? "전산 시재와 정확히 일치합니다." : diff < 0 ? "카운터 현금이 전산보다 부족합니다." : "카운터 현금이 전산보다 많습니다.";
+    $("#r-diff-note").textContent = !hasSys ? "월드클래스 시재를 입력하면 비교합니다." : diff === 0 ? "월드클래스 시재와 정확히 일치합니다." : diff < 0 ? "금고 현금이 월드클래스보다 부족합니다." : "금고 현금이 월드클래스보다 많습니다.";
     return { counter, kiosk, system, vault, diff };
   }
 
@@ -155,7 +155,7 @@
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const hh = now.getHours(), shift = hh >= 23 || hh < 7 ? "night" : hh >= 15 ? "afternoon" : "morning";
     if (!actor) return msg("정산자를 선택해 주세요.");
-    if ($("#cs-system").value === "") return msg("전산 시재를 입력해 주세요.");
+    if ($("#cs-system").value === "") return msg("월드클래스 시재를 입력해 주세요.");
     const r = recalc();
     const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
@@ -166,7 +166,7 @@
         difference: r.diff, vault_total: r.vault, note: $("#cs-note").value.trim(), voided: false, payload,
       });
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
-      // 입력한 숫자(권종 수량·전산 시재·지출·수입)는 저장 뒤에도 그대로 남겨 둡니다. 새로 시작할 때는 「입력 모두 지우기」.
+      // 입력한 숫자(권종 수량·월드클래스 시재·지출·수입)는 저장 뒤에도 그대로 남겨 둡니다. 새로 시작할 때는 「입력 모두 지우기」.
       $("#cs-note").value = "";
       loadLast();
       window.ExtraModule && window.ExtraModule.render();
@@ -175,7 +175,7 @@
 
   $("#btn-cs-add2").addEventListener("click", () => $("#btn-cs-add").click());
   $("#btn-cs-clear").addEventListener("click", () => {
-    if (!confirm("입력한 숫자(권종 수량, 전산 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
+    if (!confirm("입력한 숫자(권종 수량, 월드클래스 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
     document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
     $("#cs-note").value = ""; extra = { expenses: [], card: [], income: [], vault: [] }; renderExtra();
     $("#cs-msg").textContent = ""; $("#cs-msg2").textContent = "";
