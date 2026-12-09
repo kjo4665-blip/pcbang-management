@@ -15,9 +15,9 @@
   const DENOMS = [["50,000원", 50000], ["10,000원", 10000], ["5,000원", 5000], ["1,000원", 1000], ["500원", 500], ["100원", 100], ["50원", 50], ["10원", 10], ["500원 묶음 (40개)", 20000], ["100원 묶음 (50개)", 5000]];
   const SHIFTS = [["morning", "오전"], ["afternoon", "오후"], ["night", "야간"]];
   const SHIFT_NAME = Object.fromEntries(SHIFTS);
-  const KEYS = ["expenses", "card", "income"];
+  const KEYS = ["expenses", "card", "etc", "income"];
   let mode = "counts";
-  let extra = { expenses: [], card: [], income: [], vault: [] };
+  let extra = { expenses: [], card: [], etc: [], income: [], vault: [] };
 
   function build() {
     const ic = (d) => icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0]);
@@ -43,7 +43,7 @@
     $("#r-kiosk").textContent = won(kiosk);
     $("#r-vault").textContent = won(vault);
     KEYS.forEach((k) => ($("#xs-" + k).textContent = won(listSum(k))));
-    $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(exp); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card"));
+    $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(exp); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card")); $("#r-etc").textContent = won(listSum("etc"));
     const el = $("#r-diff");
     el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "월드클래스 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
@@ -160,7 +160,7 @@
     const r = recalc();
     const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
-      kiosk: counts("k"), expenses: clean("expenses"), card: clean("card"), income: clean("income"), vault: clean("vault") };
+      kiosk: counts("k"), expenses: clean("expenses"), card: clean("card"), etc: clean("etc"), income: clean("income"), vault: clean("vault") };
     try {
       await Store.insert("cash_settlements", {
         date, shift, actor, system_cash: r.system, counter_total: r.counter, kiosk_total: r.kiosk,
@@ -179,7 +179,7 @@
   $("#btn-cs-clear").addEventListener("click", () => {
     if (!confirm("입력한 숫자(권종 수량, 월드클래스 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
     document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
-    $("#cs-note").value = ""; extra = { expenses: [], card: [], income: [], vault: [] }; renderExtra();
+    $("#cs-note").value = ""; extra = { expenses: [], card: [], etc: [], income: [], vault: [] }; renderExtra();
     $("#cs-msg").textContent = ""; $("#cs-msg2").textContent = "";
   });
   build();

@@ -1842,3 +1842,9 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .cs-tiles .t.inc { border-color: #e8a300; }
 .cs-tiles .t.ref { border-color: #b9b3a6; }
 .cs-calc textarea { border: 2px solid #b9b3a6 !important; }
+
+/* 지출 패널 2x2: 현금 지출 | 카드 지출 / 기타 지출 | 현금 수입 */
+.cs-three3 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 700px) { .cs-three3 { grid-template-columns: 1fr !important; } }
+.cs-panel.etc { --p: #5d6b82; border-top-color: var(--p); }
+.cs-tiles .t.etc { background: #eef1f6; color: #3f4b60; border-color: #5d6b82; }
