@@ -1851,3 +1851,4 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 /* 정산 저장 버튼: 검정 바탕 + 흰 글씨 */
 #btn-cs-add, #btn-cs-add2 { background: #111 !important; color: #fff !important; border: 2px solid #111 !important; font-weight: 800; }
 #btn-cs-add:hover, #btn-cs-add2:hover { background: #333 !important; border-color: #333 !important; }
+#cs-system::placeholder { color: #e0302c; opacity: 1; font-weight: 700; }
