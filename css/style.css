@@ -1800,3 +1800,6 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .mg-th.none { display: grid; place-items: center; font-size: 26px; }
 .mg-row { grid-template-columns: 56px minmax(0, 1.6fr) minmax(0, 1.2fr) auto; }
 @media (max-width: 760px) { .mg-row { grid-template-columns: 56px 1fr auto; } .mg-num { grid-column: 1 / -1; } }
+
+#sc-ok, .sc-ft #sc-ok { background: #111 !important; color: #fff !important; border: 2px solid #111 !important; font-weight: 700; min-height: 44px; padding: 0 18px; border-radius: 12px; }
+#sc-ok:active { background: #333 !important; }
