@@ -39,13 +39,19 @@
     const empty = '<p class="muted" style="padding:16px">조건에 맞는 직원이 없습니다.</p>';
     if (view === "card") {
       cards.innerHTML = list.length ? list.map((e) => { const n = nKinds(e); return `<div class="stf-card ${e.active ? "" : "off"} ${cur === e.id ? "sel" : ""}" data-stfopen="${e.id}">
-        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><span class="stf-nm"><b>${esc(e.name)}</b>${ageP(e)}</span><small>${esc(e.phone || "연락처 없음")}</small></span>${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
+        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><span class="stf-nm"><b>${esc(e.name)}</b>${ageP(e)}</span><small class="stf-ph">${esc(e.phone ? fmtPh(e.phone) : "연락처 없음")}</small></span>${acts(e)}${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
         <div class="stf-meta">${hireTag(e)} ${healthTag(e)}</div>
         <div class="stf-bar-l">서류 ${n}/4</div><div class="stf-bar"><i class="${n >= 4 ? "g" : n ? "y" : "r"}" style="width:${n * 25}%"></i></div></div>`; }).join("") : empty;
     } else {
       tbl.innerHTML = list.length ? `<table class="stf-t"><thead><tr><th>이름</th><th>입사</th><th>보건증</th><th>서류</th><th>연락처</th></tr></thead><tbody>${list.map((e) => `<tr class="${cur === e.id ? "sel" : ""} ${e.active ? "" : "off"}" data-stfopen="${e.id}"><td><span class="stf-av sm" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span> <b>${esc(e.name)}</b>${ageP(e)}</td><td>${hireTag(e)}</td><td>${healthTag(e)}</td><td>${docsTag(e)}</td><td class="muted">${esc(e.phone || "")}</td></tr>`).join("")}</tbody></table>` : empty;
     }
   }
+  const MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const digits = (v) => String(v || "").replace(/\D/g, "");
+  const fmtPh = (v) => { const d = digits(v); return d.length === 11 ? d.replace(/(\d{3})(\d{4})(\d{4})/, "$1-$2-$3") : d.length === 10 ? d.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3") : String(v || ""); };
+  const acts = (e) => { const d = digits(e.phone); if (d.length < 9) return '<span class="stf-act"><span class="stf-ab off" aria-label="전화 불가"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/><path d="M3 3l18 18"/></svg></span><span class="stf-ab off" aria-label="문자 불가"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l1.3 -3.9a9 8 0 1 1 3.4 2.9l-4.7 1"/><path d="M3 3l18 18"/></svg></span></span>';
+    return '<span class="stf-act">' + (MOB ? `<a class="stf-ab call" href="tel:${d}" aria-label="전화" onclick="event.stopPropagation()">` : `<button type="button" class="stf-ab call" data-stfcopy="${d}" aria-label="번호 복사">`) + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></svg>' + (MOB ? "</a>" : "</button>") +
+      (MOB ? `<a class="stf-ab sms" href="sms:${d}" aria-label="문자" onclick="event.stopPropagation()">` : `<button type="button" class="stf-ab sms" data-stfgm="${d}" aria-label="문자(구글 메시지)">`) + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l1.3 -3.9a9 8 0 1 1 3.4 2.9l-4.7 1"/></svg>' + (MOB ? "</a>" : "</button>") + "</span>"; };
   async function load() {
     if (busy) return; busy = true;
     try { emps = await window.StaffUtil.list(); paint(); } catch (e) { /* 잠금 전·오프라인이면 다음 갱신 때 */ } finally { busy = false; }
@@ -59,6 +65,8 @@
   document.addEventListener("click", async (ev) => {
     const t = ev.target, c = t.closest ? t : null; if (!c) return;
     if (!c.closest("#stf-exp-btn, #stf-exp-pop")) { const p = $("#stf-exp-pop"); if (p) p.hidden = true; }
+    const cpb = c.closest("[data-stfcopy]"); if (cpb) { ev.stopPropagation(); try { await navigator.clipboard.writeText(fmtPh(cpb.dataset.stfcopy)); cpb.classList.add("done"); setTimeout(() => cpb.classList.remove("done"), 1500); } catch (er) {} return; }
+    const gmb = c.closest("[data-stfgm]"); if (gmb) { ev.stopPropagation(); const n = gmb.dataset.stfgm; let pcb = ""; try { pcb = "#pcb=" + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ n, t: "", s: 0 }))))); } catch (er) {} try { window.postMessage({ src: "pcb-app", type: "gm-stash", n, t: "", s: 0 }, location.origin); } catch (er) {} window.open("https://messages.google.com/web/conversations/new" + pcb, "gmsg"); return; }
     const open = c.closest("[data-stfopen]");
     if (open && c.closest("#view-staff")) { await U().open(open.dataset.stfopen); paint(); return; }
     if (c.closest("#stf-exp-btn")) { const p = $("#stf-exp-pop"); p.hidden = !p.hidden; return; }

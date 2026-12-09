@@ -1649,3 +1649,15 @@ body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-reloc
   #mnav-sheet .ms.on { border-color: var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); font-weight: 800; }
   #mnav-sheet .mb { right: 6px; margin: 0; }
 }
+
+/* 직원 카드: 전화·문자 버튼, 번호는 항상 한 줄 */
+.stf-card-who small.stf-ph { white-space: nowrap; font-size: clamp(11px, 3.6vw, 14px); font-variant-numeric: tabular-nums; letter-spacing: -.2px; overflow: hidden; text-overflow: clip; }
+.stf-act { display: flex; gap: 6px; flex: none; }
+.stf-ab { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; border: 1.5px solid; cursor: pointer; text-decoration: none; padding: 0; line-height: 1; }
+.stf-ab.call { background: #e7f6ec; color: #15803d; border-color: #86d4a0; }
+.stf-ab.sms { background: #e6f0fd; color: #1d4ed8; border-color: #93b8f2; }
+.stf-ab.off { background: #f1efe9; color: #aaa; border-color: #ddd; opacity: .6; }
+.stf-ab.done { outline: 2px solid #15803d; }
+.stf-card-top { gap: 8px; }
+.stf-card-who b { white-space: nowrap; }
+@media (max-width: 360px) { .stf-ab { width: 34px; height: 34px; font-size: 18px; } .stf-act { gap: 4px; } }
