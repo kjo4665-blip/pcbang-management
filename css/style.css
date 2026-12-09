@@ -1770,3 +1770,8 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 
 .cm-sys { background: rgba(47,125,225,.1); color: inherit; border: 1px solid rgba(47,125,225,.25); text-align: left; white-space: pre-line; }
 .cm-sys { border-radius: 14px; color: #1d3f73; font-weight: 600; }
+
+/* 직원 카드: 전화·문자 버튼은 카드 아래쪽 한 줄로 (이름·번호를 가리지 않게) */
+.stf-card > .stf-act { margin-top: 12px; gap: 8px; }
+.stf-card > .stf-act .stf-ab { flex: 1; width: auto; height: 42px; border-radius: 12px; }
+.stf-card-who small.stf-ph { overflow: visible; }
