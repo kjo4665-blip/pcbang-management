@@ -2,7 +2,7 @@
 (function () {
   const { $, esc } = window.UI;
   const T = "repairs", H = "repair_history";
-  const TOTAL = 87;                 // 매장 PC 수
+  let TOTAL = 87;                  // 매장 PC 수 (매장별 설정 store_settings.pc_count, 없으면 87)
   let open = [], history = [], emps = [];
   let onlyBad = false, histPc = "", histRange = "all";
 
@@ -11,6 +11,7 @@
   const who = () => { if (window.Staff && window.Staff.name && window.Staff.name !== "관리자") return window.Staff.name; const s = $("#worker-select"); return s && s.value ? s.value : ""; };
 
   async function load() {
+    try { const { data } = await Store.client().from("store_settings").select("pc_count").maybeSingle(); TOTAL = data && data.pc_count > 0 ? data.pc_count : 87; } catch (e) {}
     [open, history] = await Promise.all([
       Store.list(T, { order: "created_at", ascending: true }),
       Store.list(H, { order: "fixed_at", ascending: false, limit: 1000 }),
