@@ -1812,3 +1812,8 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 /* 정산: 왼쪽 아래에도 저장 버튼 */
 .cs-save2 { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
 .cs-save2 .big { min-height: 48px; padding: 0 22px; font-size: 16px; }
+
+.cs-three3 .dt-total.cs-ft { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cs-ftsave { background: #111 !important; color: #fff !important; border-color: #111 !important; font-weight: 700; min-height: 36px; padding: 0 14px; }
+.cs-ftsum { font-weight: 600; }
+.cs-ftsum b { margin-left: 4px; }

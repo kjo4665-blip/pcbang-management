@@ -173,6 +173,7 @@
     } catch (e) { msg("저장 실패: " + e.message); }
   });
 
+  document.querySelectorAll("[data-cssave]").forEach(b => b.addEventListener("click", () => $("#btn-cs-add").click()));
   $("#btn-cs-add2").addEventListener("click", () => $("#btn-cs-add").click());
   $("#btn-cs-clear").addEventListener("click", () => {
     if (!confirm("입력한 숫자(권종 수량, 월드클래스 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
