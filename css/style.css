@@ -1691,3 +1691,17 @@ html.chatwin #mnav, html.chatwin #mnav-sheet, html.chatwin #mnav-back { display:
 html.chatwin .chat-head { display: none !important; }
 html.chatwin .chat-box { height: calc(100dvh - 46px) !important; max-height: calc(100dvh - 46px); }
 html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; min-height: 0; }
+
+/* 품목관리: 등록 품목 목록 */
+.mg-box { margin-top: 16px; border-top: 2px dashed var(--line, #e4e1da); padding-top: 12px; }
+.mg-h { margin: 0 0 8px; font-size: 17px; }
+.mg-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.mg-filter input { flex: 1 1 180px; min-width: 0; padding: 10px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 15px; }
+.mg-filter select { padding: 9px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 14px; background: #fff; max-width: 48%; }
+.mg-list { display: flex; flex-direction: column; gap: 6px; }
+.mg-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) auto; gap: 10px; align-items: center; border: 2px solid #e8dcc0; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.mg-main { display: flex; flex-direction: column; min-width: 0; }
+.mg-main b { overflow-wrap: anywhere; }
+.mg-main .muted, .mg-num { font-size: 13px; }
+.mg-act { display: inline-flex; gap: 6px; }
+@media (max-width: 760px) { .mg-row { grid-template-columns: 1fr auto; } .mg-num { grid-column: 1 / -1; order: 3; } }

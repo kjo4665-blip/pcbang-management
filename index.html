@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=183" />
+  <link rel="stylesheet" href="css/style.css?v=184" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -363,6 +363,11 @@
               <button id="btn-import" class="btn primary">📥 가져오기</button>
             </div>
             <p id="import-msg" class="muted"></p>
+          </div>
+          <div class="mg-box">
+            <h3 class="mg-h">📋 등록된 품목 <span id="mg-count" class="muted"></span></h3>
+            <div class="mg-filter"><input id="mg-q" type="search" placeholder="🔍 품목명 검색" autocomplete="off" /><select id="mg-cat"></select><select id="mg-vendor"></select></div>
+            <div id="mg-list" class="mg-list"></div>
           </div>
             </div>
           </div>
@@ -759,7 +764,7 @@
   <script src="js/punch.js?v=2"></script>
   <script src="js/auditwho.js?v=3"></script>
   <script src="js/catalog.js?v=63"></script>
-  <script src="js/stock.js?v=103"></script>
+  <script src="js/stock.js?v=104"></script>
   <script src="js/mcount.js?v=4"></script>
   <script src="js/auditlog.js?v=2"></script>
   <script src="js/auditlinks.js?v=2"></script>

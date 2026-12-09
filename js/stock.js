@@ -88,7 +88,7 @@
       + vl.filter((v) => v !== "미지정").slice(0, 3).map((v) => `<button class="btn tool" data-photo-vendor="${esc(v)}">🖼️ ${esc(v)} 사진 가져오기</button>`).join("")
       + `<button class="btn tool primary" data-photo-vendor="*">🖼️ 링크 등록된 사진 모두 가져오기</button>`;
     refreshCombos();
-    renderBadges(); renderPending(); renderMissing(); renderStats();
+    renderBadges(); renderPending(); renderMissing(); renderStats(); renderManage();
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
@@ -96,6 +96,31 @@
       <header class="vg-head" data-vg="${esc(g.v)}"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-tg">${collapsed.has(g.v) ? "▶" : "▼"}</span><span class="vg-cols" title="한 줄에 보일 카드 수">${["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("")}</span><span class="vg-cnt">${g.items.length}품목${g.items.filter(isLow).length ? ` · 부족 ${g.items.filter(isLow).length}` : ""}</span></header>
       <div class="sgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(g.v) ? " hidden" : ""}>${g.items.sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, "ko")).map((p) => card(p)).join("")}</div></section>`).join("");
   }
+
+
+  // 🛠️ 품목관리: 등록된 품목을 한눈에 보고 바로 수정·삭제
+  function renderManage() {
+    if (sub !== "manage") return;
+    const q = ($("#mg-q").value || "").trim().toLowerCase();
+    const cs = $("#mg-cat"), vs = $("#mg-vendor"), cv = cs.value, vv = vs.value;
+    const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    const vends = vendorList();
+    cs.innerHTML = '<option value="">분류 전체</option>' + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    vs.innerHTML = '<option value="">구매처 전체</option>' + vends.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+    cs.value = cats.includes(cv) ? cv : ""; vs.value = vends.includes(vv) ? vv : "";
+    const rows = cache.filter((p) => (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!cs.value || (p.cat || "") === cs.value) && (!vs.value || vOf(p) === vs.value))
+      .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+    $("#mg-count").textContent = `${rows.length} / ${cache.length}개`;
+    $("#mg-list").innerHTML = rows.length ? rows.map((p) => `<div class="mg-row"><div class="mg-main"><b>${esc(p.name)}</b><span class="muted">${esc(p.cat || "분류 없음")} · ${esc(vOf(p))}${p.link ? " · 🔗" : ""}</span></div><div class="mg-num">수량 ${p.qty ?? 0}${esc(p.unit || "")} · 최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</div><div class="mg-act"><button type="button" class="btn small" data-mg-edit="${p.id}">✏️ 수정</button><button type="button" class="btn small" data-mg-del="${p.id}">🗑 삭제</button></div></div>`).join("") : '<p class="muted">해당하는 품목이 없어요.</p>';
+  }
+  ["#mg-q", "#mg-cat", "#mg-vendor"].forEach((id) => { const el = $(id); if (el) el.addEventListener(id === "#mg-q" ? "input" : "change", renderManage); });
+  $("#mg-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    try {
+      if (b.dataset.mgEdit) return editProduct(findP(b.dataset.mgEdit));
+      if (b.dataset.mgDel) { const p = findP(b.dataset.mgDel); if (p && confirm(`'${p.name}' 상품을 삭제할까요? (되돌릴 수 없어요)`)) { await Store.remove(T, p.id); render(); } }
+    } catch (err) { setMsg("처리 실패: " + err.message); }
+  });
 
   // 구매처 책갈피 / 사진 일괄 가져오기
   $("#stock-vendors").addEventListener("click", async (e) => {
