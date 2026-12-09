@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=193" />
+  <link rel="stylesheet" href="css/style.css?v=194" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -410,6 +410,7 @@
             <h2>컴퓨터 유지보수</h2>
             <label class="rp-only"><input type="checkbox" id="rep-only" /> 고장만 보기</label>
           </div>
+          <div class="rp-cnt"><span>🖥️ PC 대수</span><input type="number" id="rep-cnt" min="1" max="500" inputmode="numeric" /><button type="button" class="btn small" id="rep-cnt-save">저장</button><small id="rep-cnt-msg" class="muted"></small></div>
           <p id="rep-sum" class="rp-sum"></p>
           <p id="repair-msg" class="muted"></p>
           <div id="repair-grid" class="rp-grid"></div>
@@ -790,7 +791,7 @@
   <script src="js/schedule.js?v=10"></script>
   <script src="js/team.js?v=12"></script>
   <script src="js/staffmenu.js?v=2"></script>
-  <script src="js/repair.js?v=92"></script>
+  <script src="js/repair.js?v=93"></script>
   <script src="js/checklist_data.js?v=63"></script>
   <script src="js/checklist.js?v=66"></script>
   <script src="js/cost.js?v=63"></script>

@@ -33,7 +33,8 @@
     try { await load(); await signPhotos(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
     const byPc = {};
     open.forEach((r) => (byPc[r.pc] ||= []).push(r));
-    const total = Math.max(TOTAL, ...open.map((r) => r.pc), ...history.map((h) => h.pc));
+    const total = Math.max(TOTAL, ...open.map((r) => r.pc));
+    const ci = $("#rep-cnt"); if (ci && document.activeElement !== ci) ci.value = TOTAL;
     const badPcs = Object.keys(byPc).length;
     $("#rep-sum").innerHTML = `총 ${total}대 · 문제 있는 PC <b class="bad">${badPcs}대</b> · 미해결 <b class="bad">${open.length}건</b>`;
     const cards = [];
@@ -181,4 +182,21 @@
   $("#rep-hist-range").addEventListener("change", (e) => { histRange = e.target.value; renderHistory(); });
 
   window.RepairModule = { render };
+
+  // PC 대수 입력 (마스터·관리자만 보임) — 입력한 대수만큼 칸이 나옵니다
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest("#rep-cnt-save")) return;
+    const msg = $("#rep-cnt-msg"), n = parseInt($("#rep-cnt").value, 10);
+    if (!(n >= 1 && n <= 500)) { msg.textContent = "1~500 사이로 입력해 주세요."; return; }
+    msg.textContent = "저장 중…";
+    try {
+      const sb2 = Store.client();
+      const { data: row } = await sb2.from("store_settings").select("user_id").maybeSingle();
+      let er;
+      if (row) ({ error: er } = await sb2.from("store_settings").update({ pc_count: n, updated_at: new Date().toISOString() }).eq("user_id", row.user_id));
+      else { const { data: ss } = await sb2.auth.getSession(); ({ error: er } = await sb2.from("store_settings").insert({ user_id: ss.session.user.id, pc_count: n })); }
+      if (er) throw er;
+      TOTAL = n; msg.textContent = "✅ " + n + "대로 저장했어요."; render();
+    } catch (er) { msg.textContent = "저장하지 못했어요: " + (er.message || er); }
+  });
 })();

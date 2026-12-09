@@ -1803,3 +1803,8 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 
 #sc-ok, .sc-ft #sc-ok { background: #111 !important; color: #fff !important; border: 2px solid #111 !important; font-weight: 700; min-height: 44px; padding: 0 18px; border-radius: 12px; }
 #sc-ok:active { background: #333 !important; }
+
+/* 컴퓨터 유지보수: PC 대수 입력은 마스터·관리자에게만 */
+.rp-cnt { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-weight: 600; }
+body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
+.rp-cnt input { width: 90px; padding: 8px 10px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 16px; }
