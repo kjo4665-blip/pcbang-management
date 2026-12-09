@@ -1818,4 +1818,19 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .cs-ftsum { font-weight: 600; }
 .cs-ftsum b { margin-left: 4px; }
 .cs-calc #cs-system { min-height: 76px; box-sizing: border-box; font-size: 26px; }
-body.role-owner #brand-logo, body.role-master #brand-logo { cursor: pointer; }
+#brand-logo { cursor: pointer; }
+
+/* 정산 오차 카드 (C안): 상태 배지 + 색 칸 */
+.cs-calc .fld input#cs-system { min-height: 76px; }
+.cs-calc .cs-res.main { position: relative; padding-right: 86px; }
+.cs-badge { position: absolute; top: 12px; right: 12px; font-style: normal; font-weight: 800; font-size: 14px; color: #fff; background: #8a8f98; border-radius: 999px; padding: 4px 14px; }
+.cs-res.main.is-zero { border-color: #2e9e5b; background: #e8f6ee; } .cs-res.main.is-zero b, .cs-res.main.is-zero span { color: #1d6b3d; opacity: 1; } .is-zero .cs-badge { background: #2e9e5b; }
+.cs-res.main.is-minus { border-color: #e0302c; background: #fdeceb; } .cs-res.main.is-minus b, .cs-res.main.is-minus span { color: #b3231f; opacity: 1; } .is-minus .cs-badge { background: #e0302c; }
+.cs-res.main.is-plus { border-color: #3a7bd5; background: #e8f0fb; } .cs-res.main.is-plus b, .cs-res.main.is-plus span { color: #235a9f; opacity: 1; } .is-plus .cs-badge { background: #3a7bd5; }
+.cs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.cs-tiles .t { border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.cs-tiles .t small { font-size: 12px; font-weight: 600; }
+.cs-tiles .t b { font-size: 18px; }
+.cs-tiles .t.vlt { background: #f1ebfb; color: #5b3aa8; } .cs-tiles .t.exp { background: #fdeceb; color: #b3231f; } .cs-tiles .t.inc { background: #fff5d6; color: #8a6200; }
+.cs-tiles .t.ref { background: var(--bg); color: var(--muted, #777); }
+.cs-tiles .t.wide { grid-column: 1 / -1; }

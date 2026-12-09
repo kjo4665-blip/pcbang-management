@@ -47,6 +47,7 @@
     const el = $("#r-diff");
     el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "월드클래스 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
+    const bd = $("#r-badge"); if (bd) bd.textContent = !hasSys ? "입력 대기" : diff === 0 ? "일치" : diff < 0 ? "부족" : "초과";
     $("#r-diff-note").textContent = !hasSys ? "월드클래스 시재를 입력하면 비교합니다." : diff === 0 ? "월드클래스 시재와 정확히 일치합니다." : diff < 0 ? "금고 현금이 월드클래스보다 부족합니다." : "금고 현금이 월드클래스보다 많습니다.";
     return { counter, kiosk, system, vault, diff };
   }

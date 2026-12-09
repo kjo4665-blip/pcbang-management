@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=198" />
+  <link rel="stylesheet" href="css/style.css?v=200" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -476,14 +476,14 @@
         <aside class="sh-side" id="sh-side">
           <div class="card cs-calc">
             <label class="fld"><span>월드클래스 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="전산에서 확인한 금액" /></label>
-            <div class="cs-res main"><span>정산 오차</span><b id="r-diff">월드클래스 시재 입력 필요</b><small id="r-diff-note">월드클래스 시재를 입력하면 비교합니다.</small></div>
-            <ul class="cs-lines">
-              <li><span>현재 시재 (금고)</span><b id="r-cnt">0원</b></li>
-              <li><span>＋ 카운터 현금 지출</span><b id="r-exp">0원</b></li>
-              <li><span>－ 현금 수입</span><b id="r-inc">0원</b></li>
-              <li class="ref"><span>카드 지출 (오차에 미반영)</span><b id="r-card">0원</b></li>
-              <li class="ref"><span>키오스크 현금 (별도)</span><b id="r-kiosk">0원</b></li>
-            </ul>
+            <div class="cs-res main"><em class="cs-badge" id="r-badge">입력 대기</em><span>정산 오차</span><b id="r-diff">월드클래스 시재 입력 필요</b><small id="r-diff-note">월드클래스 시재를 입력하면 비교합니다.</small></div>
+            <div class="cs-tiles">
+              <div class="t vlt"><small>금고 (현재 시재)</small><b id="r-cnt">0원</b></div>
+              <div class="t exp"><small>＋ 카운터 현금 지출</small><b id="r-exp">0원</b></div>
+              <div class="t inc"><small>－ 현금 수입</small><b id="r-inc">0원</b></div>
+              <div class="t ref"><small>카드 지출 (미반영)</small><b id="r-card">0원</b></div>
+              <div class="t ref wide"><small>키오스크 현금 (별도)</small><b id="r-kiosk">0원</b></div>
+            </div>
             <span id="r-vault" hidden>0원</span>
             <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
             <label class="fld"><span>정산 메모</span><textarea id="cs-note" rows="3" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></label>
@@ -777,7 +777,7 @@
   <script src="js/common.js?v=2"></script>
   <script src="js/store.js?v=63"></script>
   <script src="js/chatlog.js?v=1"></script>
-  <script src="js/brandset.js?v=1"></script>
+  <script src="js/brandset.js?v=2"></script>
   <script src="js/app.js?v=70"></script>
   <script src="js/attendance.js?v=95"></script>
   <script src="js/adminset.js?v=1"></script>
@@ -821,7 +821,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=97"></script>
+  <script src="js/settle.js?v=98"></script>
   <script src="js/home.js?v=70"></script>
   <script src="js/homegrid.js?v=1"></script>
   <script src="js/hometiles.js?v=1"></script>

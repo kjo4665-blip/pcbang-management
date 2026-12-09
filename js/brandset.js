@@ -81,7 +81,21 @@
     $("#bd-save").onclick = () => { const a = $("#bd-app").value.trim(), s = $("#bd-short").value.trim(); if (!a || !s) return ($("#bd-msg").textContent = "이름을 모두 입력해 주세요."); save({ appName: a, shortName: s }); };
     $("#bd-reset").onclick = () => save({ appName: DEF.appName, shortName: DEF.shortName });
   }
-  document.addEventListener("click", (e) => { if (e.target && e.target.id === "brand-logo" && isAdm()) pick(); });
+  function logoMenu() {
+    let d = $("#bd-dlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "bd-dlg"; document.body.appendChild(d); }
+    const adm = isAdm();
+    d.innerHTML = `<h3>🖼 로고</h3><div style="text-align:center;margin:10px 0"><img src="${cur.logo || "assets/logo.svg"}" alt="로고" style="width:96px;height:96px;object-fit:contain" /></div>` +
+      (adm ? `<div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn primary" id="bd-d-pick">사진 바꾸기</button><button type="button" class="btn" id="bd-d-reset">처음 로고로</button><button type="button" class="btn" id="bd-d-no">닫기</button></div><p class="muted" id="bd-d-msg" style="text-align:center"></p>`
+        : `<p class="muted" style="text-align:center">로고는 사장님·마스터 계정에서만 바꿀 수 있어요.</p><div class="row" style="justify-content:center"><button type="button" class="btn" id="bd-d-no">닫기</button></div>`);
+    $("#bd-d-no").onclick = () => d.close();
+    if (adm) {
+      $("#bd-d-pick").onclick = () => { d.close(); pick(); };
+      $("#bd-d-reset").onclick = async () => { await save({ logo: "" }, "처음 로고로 돌렸어요."); $("#brand-logo").src = "assets/logo.svg"; $("#auth-logo").src = "assets/logo.svg"; d.close(); };
+    }
+    d.showModal();
+  }
+  document.addEventListener("click", (e) => { const t = e.target; if (t && t.closest && t.closest("#brand-logo")) logoMenu(); }, true);
   applyHead();
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); load(); };
