@@ -1631,3 +1631,21 @@ body:not(.role-owner):not(.role-master) .tab[data-tab="team"]{display:none!impor
 
 /* 사장·마스터는 관리자 모드 버튼이 필요 없음(항상 전체 권한) */
 body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-relock, body.role-master #ml-relock, body.role-owner #ml-admin, body.role-master #ml-admin { display: none !important; }
+
+/* ---- 폰: 아래 탭바 + 더보기 (mnav.js) ---- */
+#mnav, #mnav-sheet, #mnav-back { display: none; }
+@media (max-width: 1099px) {
+  body.has-mnav #tabs { display: none !important; }
+  body.has-mnav { padding-bottom: 72px; }
+  body.has-mnav #mnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: var(--card, #fff); border-top: 2px solid var(--line, #ccc); padding-bottom: env(safe-area-inset-bottom); }
+  #mnav .mn { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text, #222); padding: 7px 0 6px; font-size: 12px; position: relative; opacity: .75; cursor: pointer; }
+  #mnav .mn .mi { display: block; font-size: 22px; line-height: 1.2; }
+  #mnav .mn.on { opacity: 1; font-weight: 800; color: var(--accent, #2563eb); }
+  #mnav .mb, #mnav-sheet .mb { position: absolute; top: 2px; right: 50%; margin-right: -26px; background: #e11d48; color: #fff; border-radius: 999px; font-size: 11px; padding: 0 5px; line-height: 16px; }
+  body.has-mnav #mnav-back:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 890; background: rgba(0,0,0,.35); }
+  body.has-mnav #mnav-sheet:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: fixed; left: 0; right: 0; bottom: 62px; z-index: 895; background: var(--card, #fff); border-top: 2px solid var(--line, #ccc); border-radius: 16px 16px 0 0; padding: 12px; max-height: 60vh; overflow-y: auto; }
+  #mnav-sheet .ms { position: relative; border: 2px solid var(--line, #bbb); border-radius: 10px; background: var(--card, #fff); color: var(--text, #222); padding: 10px 2px 8px; font-size: 13px; cursor: pointer; }
+  #mnav-sheet .ms .mi { display: block; font-size: 24px; margin-bottom: 2px; }
+  #mnav-sheet .ms.on { border-color: var(--accent, #2563eb); background: color-mix(in srgb, var(--accent, #2563eb) 12%, transparent); font-weight: 800; }
+  #mnav-sheet .mb { right: 6px; margin: 0; }
+}
