@@ -1,5 +1,5 @@
 // 시재 정산: 권종별 수량 계산기, 지출·수입·금고, 오차 자동 계산
-// 정산 오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입  (키오스크·카드 지출·금고는 오차에 합산하지 않음)
+// 정산 오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 + 기타지출(현금) − 현금 수입  (키오스크·카드 지출·금고는 오차에 합산하지 않음)
 (function () {
   const { $, esc } = window.UI;
   const won = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR") + "원";
@@ -36,14 +36,14 @@
     const kiosk = sumCounts(counts("k"));
     const hasSys = $("#cs-system").value !== "";
     const system = Number($("#cs-system").value) || 0;
-    const exp = listSum("expenses"), inc = listSum("income"), vault = listSum("vault");
+    const exp = listSum("expenses") + listSum("etc"), inc = listSum("income"), vault = listSum("vault");
     const diff = counter - system + exp - inc;
     $("#cs-counter-sum").textContent = won(counter);
     $("#cs-kiosk-sum").textContent = won(kiosk);
     $("#r-kiosk").textContent = won(kiosk);
     $("#r-vault").textContent = won(vault);
     KEYS.forEach((k) => ($("#xs-" + k).textContent = won(listSum(k))));
-    $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(exp); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card")); $("#r-etc").textContent = won(listSum("etc"));
+    $("#r-cnt").textContent = won(counter); $("#r-exp").textContent = won(listSum("expenses")); $("#r-inc").textContent = won(inc); $("#r-card").textContent = won(listSum("card")); $("#r-etc").textContent = won(listSum("etc"));
     const el = $("#r-diff");
     el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "월드클래스 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");

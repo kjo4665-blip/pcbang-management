@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=202" />
+  <link rel="stylesheet" href="css/style.css?v=203" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -459,8 +459,8 @@
 
         <div class="cs-three3">
           <div class="card cs-panel exp"><div class="card-head"><h3>카운터 현금 지출</h3><button class="btn small" data-xadd="expenses">＋ 추가</button></div><ul id="x-expenses" class="xl"></ul><p class="muted xe" data-empty="expenses">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-expenses">0원</b></span></div></div>
-          <div class="card cs-panel crd"><div class="card-head"><h3>카운터 카드 지출</h3><button class="btn small" data-xadd="card">＋ 추가</button></div><ul id="x-card" class="xl"></ul><p class="muted xe" data-empty="card">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-card">0원</b></span></div></div>
-          <div class="card cs-panel etc"><div class="card-head"><h3>기타 지출</h3><button class="btn small" data-xadd="etc">＋ 추가</button></div><ul id="x-etc" class="xl"></ul><p class="muted xe" data-empty="etc">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-etc">0원</b></span></div></div>
+          <div class="card cs-panel crd"><div class="card-head"><h3>카운터 카드 지출(기타)</h3><button class="btn small" data-xadd="card">＋ 추가</button></div><ul id="x-card" class="xl"></ul><p class="muted xe" data-empty="card">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-card">0원</b></span></div></div>
+          <div class="card cs-panel etc"><div class="card-head"><h3>기타지출(현금)</h3><button class="btn small" data-xadd="etc">＋ 추가</button></div><ul id="x-etc" class="xl"></ul><p class="muted xe" data-empty="etc">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-etc">0원</b></span></div></div>
           <div class="card cs-panel inc"><div class="card-head"><h3>현금 수입</h3><button class="btn small" data-xadd="income">＋ 추가</button></div><ul id="x-income" class="xl"></ul><p class="muted xe" data-empty="income">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-income">0원</b></span></div></div>
         </div>
 
@@ -481,13 +481,13 @@
             <div class="cs-tiles">
               <div class="t vlt"><small>금고 (현재 시재)</small><b id="r-cnt">0원</b></div>
               <div class="t exp"><small>＋ 카운터 현금 지출</small><b id="r-exp">0원</b></div>
+              <div class="t etc"><small>＋ 기타지출(현금)</small><b id="r-etc">0원</b></div>
               <div class="t inc"><small>－ 현금 수입</small><b id="r-inc">0원</b></div>
-              <div class="t ref"><small>카드 지출 (미반영)</small><b id="r-card">0원</b></div>
-              <div class="t etc wide"><small>기타 지출 (미반영)</small><b id="r-etc">0원</b></div>
+              <div class="t ref wide"><small>카운터 카드 지출 (미반영)</small><b id="r-card">0원</b></div>
               <span id="r-kiosk" hidden>0원</span>
             </div>
             <span id="r-vault" hidden>0원</span>
-            <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
+            <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 + 기타지출(현금) − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
             <label class="fld"><span>정산 메모</span><textarea id="cs-note" rows="3" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></label>
             <div class="cs-save"><span id="cs-msg" class="muted"></span><button id="btn-cs-add" class="btn primary big">💾 정산 저장</button></div>
             <p class="muted" style="margin:6px 0 0;font-size:12px">저장 시각은 서버 시간으로 기록합니다.</p>
@@ -614,7 +614,7 @@
 <figure class="gd-shot"><img src="img/guide/s_result.jpg" alt="카운터 정산 오차 결과" loading="lazy"><figcaption>카운터 정산 오차 (예시)</figcaption></figure>
 <ul><li><b>0원</b>이면 딱 맞아요.</li>
 <li><b>빨간색 − 금액</b>은 현금이 전산보다 <b>모자란</b> 거예요. <b>＋ 금액</b>은 <b>남는</b> 거예요.</li>
-<li>오차는 이렇게 계산돼요: <b>현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 − 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
+<li>오차는 이렇게 계산돼요: <b>현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 + 기타지출(현금) − 현금 수입</b>. 그래서 오늘 쓴 돈·받은 돈이 있으면 <b>카운터 현금 지출 / 수입</b>의 <b>＋ 추가</b>에 먼저 적어 두세요.</li>
 <li>키오스크 현금과 금고 지출은 오차에 합치지 않고 따로 보여 줘요.</li></ul></div>
 
 <div class="gd-box"><h3>5) 저장하기</h3>
@@ -823,7 +823,7 @@
   <script src="js/cart.js?v=63"></script>
   <script src="js/sales.js?v=65"></script>
   <script src="js/monthly.js?v=63"></script>
-  <script src="js/settle.js?v=99"></script>
+  <script src="js/settle.js?v=100"></script>
   <script src="js/home.js?v=70"></script>
   <script src="js/homegrid.js?v=1"></script>
   <script src="js/hometiles.js?v=1"></script>
