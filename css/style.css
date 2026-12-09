@@ -1834,3 +1834,11 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .cs-tiles .t.vlt { background: #f1ebfb; color: #5b3aa8; } .cs-tiles .t.exp { background: #fdeceb; color: #b3231f; } .cs-tiles .t.inc { background: #fff5d6; color: #8a6200; }
 .cs-tiles .t.ref { background: var(--bg); color: var(--muted, #777); }
 .cs-tiles .t.wide { grid-column: 1 / -1; }
+/* 정산 오른쪽 칸 테두리 */
+.cs-calc .fld input#cs-system { border: 2px solid #8a6d3b !important; background: #fff; }
+.cs-tiles .t { border: 2px solid transparent; }
+.cs-tiles .t.vlt { border-color: #7a4fd6; }
+.cs-tiles .t.exp { border-color: #e0302c; }
+.cs-tiles .t.inc { border-color: #e8a300; }
+.cs-tiles .t.ref { border-color: #b9b3a6; }
+.cs-calc textarea { border: 2px solid #b9b3a6 !important; }
