@@ -184,7 +184,7 @@
     $("#chat-panel-x").addEventListener("click", closePanel);
     document.querySelectorAll("[data-chat-win]").forEach((b) => b.addEventListener("click", () => { window.open(location.pathname + "?chatwin=1#chat", "pcbchat", "width=400,height=680,menubar=no,toolbar=no,location=no"); if (!panel.hidden) closePanel(); }));
     document.addEventListener("click", (e) => { if (e.target.closest('.tab[data-tab="chat"]')) setTimeout(() => { const v = $("#view-chat"); if (v && !panel.hidden) closePanel(); markRead(); scrollEnd(); }, 0); });
-    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "go" && e.data.hash === "#chat") { const t = $('.tab[data-tab="chat"]'); if (t) t.click(); } });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "go" && e.data.hash === "#chat" && !(e.data.store && window.Team && window.Team.store() && window.Team.store().id !== e.data.store)) { const t = $('.tab[data-tab="chat"]'); if (t) t.click(); } });
     if (isChatWin) { document.body.classList.add("chatwin"); const t = $('.tab[data-tab="chat"]'); if (t) t.click(); }
   }
 

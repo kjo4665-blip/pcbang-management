@@ -61,14 +61,15 @@ self.addEventListener("push", (e) => {
     }
     const name = String(d.store || "").trim();
     const img = (name && await makeBanner(name)) || "assets/push-banner.png";
-    await self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: img, tag: d.title + d.body, data: { url: d.url || "" } });
+    await self.registration.showNotification(d.title, { body: d.body, icon: "assets/logo.svg", badge: "assets/logo.svg", vibrate: [400, 150, 400, 150, 700], silent: false, renotify: true, requireInteraction: true, image: img, tag: d.title + d.body, data: { url: d.url || "", storeId: d.storeId || "" } });
   })());
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const hash = (e.notification.data && e.notification.data.url) || "";
+  const store = (e.notification.data && e.notification.data.storeId) || "";
   e.waitUntil(self.clients.matchAll({ type: "window" }).then((cs) => {
-    if (cs.length) { cs[0].focus(); if (hash) cs[0].postMessage({ type: "go", hash }); return; }
-    return self.clients.openWindow("./" + hash);
+    if (cs.length) { cs[0].focus(); if (hash || store) cs[0].postMessage({ type: "go", hash, store }); return; }
+    return self.clients.openWindow("./" + (store ? "?store=" + encodeURIComponent(store) : "") + hash);
   }));
 });

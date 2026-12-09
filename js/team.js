@@ -93,11 +93,41 @@
       brand.appendChild(s);
     }
   }
-  async function switchTo(id) {
+  async function switchTo(id, after) {
     const { error } = await sb().rpc("set_active_store", { p_store: id });
     if (error) { alert("매장을 바꾸지 못했어요: " + error.message); return; }
+    try { if (after) sessionStorage.setItem("pcb_after_switch", after); } catch (e) {}
     location.reload();
   }
+  // 알림을 눌러 들어온 경우: 그 매장으로 바꾸고 채팅을 엽니다
+  function goStore(storeId, hash) {
+    if (!storeId || !stores.some((x) => x.id === storeId)) return false;
+    if (me && me.id === storeId) return false;
+    switchTo(storeId, hash || "#chat"); return true;
+  }
+  function afterSwitch() {
+    let h = ""; try { h = sessionStorage.getItem("pcb_after_switch") || ""; sessionStorage.removeItem("pcb_after_switch"); } catch (e) {}
+    if (h) { setTimeout(() => { const n = h.replace("#", ""), tb = document.querySelector('.tab[data-tab="' + n + '"]'); if (tb) tb.click(); }, 600); }
+    try { const u = new URL(location.href), sid = u.searchParams.get("store"); if (sid) { u.searchParams.delete("store"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash); goStore(sid, u.hash || "#chat"); } } catch (e) {}
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "go" && e.data.store) goStore(e.data.store, e.data.hash || "#chat"); });
+  // 다른 매장의 새 채팅 수 (오너만): 매장 고르는 칸에 표시
+  const SEEN = "pcb.chatseen";
+  const seenMap = () => { try { return JSON.parse(localStorage.getItem(SEEN) || "{}"); } catch (e) { return {}; } };
+  const markSeen = () => { if (!me) return; const m = seenMap(); m[me.id] = new Date().toISOString(); try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch (e) {} };
+  let unreadMap = {};
+  function paintUnread() {
+    const sel = $("#store-switch"); if (!sel) return;
+    [...sel.options].forEach((o) => { const x = stores.find((s) => s.id === o.value); if (!x) return; const n = o.value !== (me && me.id) ? unreadMap[o.value] || 0 : 0; o.textContent = "🏪 " + x.name + (n ? ` (새 채팅 ${n})` : ""); });
+  }
+  async function pollUnread() {
+    if (role !== "owner" || stores.length < 2 || document.visibilityState !== "visible") return;
+    const m = seenMap(); stores.forEach((s) => { if (!m[s.id]) m[s.id] = new Date().toISOString(); });
+    try { localStorage.setItem(SEEN, JSON.stringify(m)); } catch (e) {}
+    try { const r = await sb().rpc("chat_unread_counts", { p_since: m }); if (r.data) { unreadMap = r.data; paintUnread(); } } catch (e) {}
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest('.tab[data-tab="chat"]')) { markSeen(); } });
+  setInterval(pollUnread, 60000); setTimeout(pollUnread, 4000); setTimeout(afterSwitch, 1500);
 
   // ---------- 「매장·직원」 화면 ----------
   const view = $("#view-team");
@@ -235,5 +265,5 @@
       else { started = ""; role = null; document.body.classList.remove("role-owner", "role-master", "role-staff"); const sw = $("#store-switch"); if (sw) sw.remove(); const d = $("#tm-nostore"); if (d) d.remove(); }
     });
   } catch (e) {}
-  window.Team = { role: () => role, store: () => me, stores: () => stores };
+  window.Team = { role: () => role, store: () => me, stores: () => stores, goStore };
 })();
