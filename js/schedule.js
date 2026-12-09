@@ -218,7 +218,7 @@
       <div class="sc-pl col">${allNames().map((n) => `<div class="sc-pr ${c.n === n ? "on" : ""}"><button type="button" class="sc-pi ${c.n === n ? "on" : ""}" data-n="${esc(n)}">${c.n === n ? "✔ " : ""}${esc(n)}</button>${phoneHtml(n)}</div>`).join("")}</div>
       <div class="sc-team"><button type="button" class="sc-ab kk big" data-kk="__team">👥 팀채팅방에 ${canShare ? "카톡으로 보내기" : "문구 복사"}</button></div>
       <div class="sc-add"><input id="sc-nn" placeholder="목록에 없는 사람 이름" /><input id="sc-np" placeholder="연락처 (선택)" inputmode="tel" /><button type="button" class="btn sc-b pri" id="sc-nb">＋ 추가해서 선택</button></div>
-      <div class="sc-ft"><button type="button" class="btn sc-b dng" id="sc-clr">✕ 비우기</button></div>`);
+      <div class="sc-ft"><button type="button" class="btn sc-b dng" id="sc-clr">✕ 비우기</button><button type="button" class="btn sc-b pri" id="sc-ok">✔ 확인 (시간 저장)</button></div><p class="sc-okmsg" id="sc-okmsg" style="margin:6px 0 0;color:#e0302c;font-size:13px;text-align:right"></p>`);
     const wd = DN[d], dd = addDays(ws, d);
     const fmtH = (v) => (v || "").replace(/^0/, "");
     const defMsg = () => `{이름}님, ${dd.getMonth() + 1}/${dd.getDate()}(${wd}) ${SLOTS[i].replace("오후", "오후 ")}(${fmtH($("#sc-t1", dlg).value)}~${fmtH($("#sc-t2", dlg).value)}) 근무 가능하세요?`;
@@ -252,6 +252,10 @@
       }
       const b = e.target.closest("[data-n]"); if (b) return apply(b.dataset.n);
       if (e.target.closest("#sc-clr")) return apply("");
+      if (e.target.closest("#sc-ok")) {
+        if (!c.n) { $("#sc-okmsg", dlg).textContent = "근무자를 먼저 눌러 골라 주세요."; return; }
+        apply(c.n); return void (await saveWeek(false));
+      }
       if (e.target.closest("#sc-nb")) {
         const n = $("#sc-nn", dlg).value.trim(); if (!n) return;
         const ph = $("#sc-np", dlg).value.trim();
