@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=184" />
+  <link rel="stylesheet" href="css/style.css?v=186" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -340,16 +340,28 @@
                 <button class="btn tool" id="btn-stock-csv">💾 CSV 저장</button>
               </div>
           <div id="pn-add" class="tool-panel" hidden>
+            <div class="pl-tabs"><button type="button" class="pl-tab is-active" data-pl="link">🔗 링크로 추가</button><button type="button" class="pl-tab" data-pl="manual">✍️ 직접 입력</button></div>
+            <div id="pl-link" class="pl-link">
+              <div class="row"><input id="pl-url" type="url" inputmode="url" placeholder="상품 링크를 붙여 넣으세요 (쿠팡·네이버·빅푸드…)" autocomplete="off" /><button type="button" id="pl-go" class="btn primary">정보 가져오기</button></div>
+              <p id="pl-msg" class="muted"></p>
+            </div>
+            <div id="pl-photo" class="pl-photo" hidden></div>
             <div class="row">
               <input id="prod-name" placeholder="상품명" />
-              <input id="prod-cat" placeholder="분류 (예: 음료)" />
+              <input id="prod-vendor" placeholder="구매처" />
+              <span class="pl-cat"><input id="prod-cat" placeholder="분류 (예: 음료)" /><button type="button" id="pc-pick" class="btn">🗂 분류 선택</button></span>
               <input id="prod-min" type="number" min="0" placeholder="최소수량" />
               <input id="prod-target" type="number" min="0" placeholder="목표수량" />
-              <input id="prod-vendor" placeholder="구매처" />
               <input id="prod-link" placeholder="상품 링크 (선택)" />
               <button id="btn-prod-add" class="btn primary">➕ 추가</button>
             </div>
           </div>
+          <dialog id="pc-dialog" class="rep-dlg"><div class="pc-box">
+            <div class="pc-head"><b>분류 선택</b><button type="button" class="btn small" id="pc-x" aria-label="닫기">✕</button></div>
+            <input id="pc-q" type="search" placeholder="🔍 분류 검색" autocomplete="off" />
+            <div id="pc-grid" class="pc-grid"></div>
+            <div class="row pc-foot"><button type="button" class="btn" id="pc-cancel">취소</button><button type="button" class="btn primary" id="pc-ok">선택</button></div>
+          </div></dialog>
           <div id="pn-sales" class="tool-panel" hidden>
             <p class="muted">카운터 프로그램의 판매 내역(상품명, 수량 열 포함)을 올리면 상품 재고에서 차감합니다. 원가율 탭에 메뉴와 재료를 등록해 두면, 메뉴 판매도 재료별로 차감됩니다.</p>
             <div class="row"><input id="sl-file" type="file" accept=".xlsx,.xls,.csv" /><button id="btn-sl-apply" class="btn primary" hidden>재고에 반영</button></div>
@@ -764,7 +776,7 @@
   <script src="js/punch.js?v=3"></script>
   <script src="js/auditwho.js?v=3"></script>
   <script src="js/catalog.js?v=63"></script>
-  <script src="js/stock.js?v=104"></script>
+  <script src="js/stock.js?v=106"></script>
   <script src="js/mcount.js?v=4"></script>
   <script src="js/auditlog.js?v=2"></script>
   <script src="js/auditlinks.js?v=2"></script>
@@ -787,13 +799,13 @@
   <script src="js/guide.js?v=1"></script>
   <script src="js/staff.js?v=18"></script>
   <script src="js/staffui.js?v=7"></script>
-  <script src="js/mlock.js?v=18"></script>
+  <script src="js/mlock.js?v=19"></script>
   <script src="js/staffpin.js?v=7"></script>
   <script src="js/brand.js?v=2"></script>
   <script src="js/navsort.js?v=3"></script>
   <script src="js/noticegate.js?v=4"></script>
   <script src="js/backup.js?v=1"></script>
-  <script src="js/pcmode.js?v=10"></script>
+  <script src="js/pcmode.js?v=11"></script>
   <script src="js/extra.js?v=68"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>

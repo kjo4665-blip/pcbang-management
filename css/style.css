@@ -1630,7 +1630,9 @@ body:not(.role-owner):not(.role-master) .tab[data-tab="team"]{display:none!impor
 #sm-card .sm-fixed td { color: #888; }
 
 /* 사장은 관리자 모드 버튼이 필요 없음(항상 전체 권한) · 마스터는 평소 알바 화면이라 버튼이 보임 */
-body.role-owner #pc-admin, body.role-owner #ml-relock, body.role-owner #ml-admin { display: none !important; }
+body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-relock, body.role-master #ml-relock, body.role-owner #ml-admin, body.role-master #ml-admin { display: none !important; }
+/* 마스터: 관리자 설정·관리자 비번만 빼고 모든 메뉴 */
+body.role-master .tab[data-tab="admin"], body.role-master #tab-adminpw, body.role-master #view-admin { display: none !important; }
 /* 잠긴 화면(마스터 카운터 포함)에서는 공지 수정 버튼 숨김 */
 body.pc-normal .nt-adm, body.ml-lock .nt-adm { display: none !important; }
 
@@ -1705,3 +1707,31 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .mg-main .muted, .mg-num { font-size: 13px; }
 .mg-act { display: inline-flex; gap: 6px; }
 @media (max-width: 760px) { .mg-row { grid-template-columns: 1fr auto; } .mg-num { grid-column: 1 / -1; order: 3; } }
+
+/* 링크로 상품 추가 */
+.pl-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.pl-tab { padding: 8px 14px; border-radius: 10px; border: 2px solid #e8dcc0; background: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pl-tab.is-active { background: #fff0cc; border-color: #f5a300; }
+.pl-link { margin-bottom: 10px; }
+.pl-link[hidden], .pl-photo[hidden] { display: none; }
+.pl-link .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pl-link input { flex: 1 1 260px; min-width: 0; }
+.pl-photo { margin: 0 0 10px; }
+.pl-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 2px solid #e8dcc0; }
+.pl-cat { display: inline-flex; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.pl-cat input { flex: 1; min-width: 0; }
+#pc-dialog { border: 3px solid #f5a300; border-radius: 16px; padding: 0; max-width: 440px; width: calc(100% - 24px); }
+.pc-box { padding: 14px 16px; }
+.pc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 17px; }
+#pc-q { width: 100%; box-sizing: border-box; padding: 10px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 15px; margin-bottom: 10px; }
+.pc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; }
+.pc-tile { border: 2px solid #e8dcc0; background: #fff; border-radius: 12px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.pc-tile small { color: #888; font-size: 12px; }
+.pc-tile.is-sel { border-color: #f5a300; background: #fff0cc; }
+.pc-newbtn { border-style: dashed; color: #777; font-weight: 700; }
+.pc-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+#pn-add > .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#pn-add #prod-name { flex: 2 1 240px; min-width: 0; }
+#pn-add #prod-vendor { flex: 1 1 130px; min-width: 0; }
+#pn-add #prod-min, #pn-add #prod-target { flex: 0 1 100px; min-width: 0; }
+#pn-add #prod-link { flex: 2 1 240px; min-width: 0; }

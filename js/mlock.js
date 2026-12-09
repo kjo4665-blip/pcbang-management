@@ -8,7 +8,7 @@
   let noPw = false, busy = false;
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const forever = () => { try { return localStorage.getItem(FKEY) === "1"; } catch (e) { return false; } };
-  const unlocked = () => !document.body.classList.contains("role-staff") && (noPw || forever() || /\brole-owner\b/.test(document.body.className) || Date.now() < until());
+  const unlocked = () => !document.body.classList.contains("role-staff") && (noPw || forever() || /\brole-(owner|master)\b/.test(document.body.className) || Date.now() < until());
   const cur = () => { const a = document.querySelector(".tab.is-active"); return a ? a.dataset.tab : "home"; };
   const goStock = () => { const k = (document.body.classList.contains("role-staff") && OPEN.includes("home")) ? "home" : OPEN.includes("stock") ? "stock" : (OPEN.includes("home") ? "home" : OPEN[0]); const t = document.querySelector('.tab[data-tab="' + k + '"]'); if (t) t.click(); };
 

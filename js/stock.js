@@ -98,6 +98,60 @@
   }
 
 
+  // 🔗 링크로 상품 추가: 링크만 붙여 넣으면 상품명·사진·구매처를 채워 줍니다 (분류는 팝업에서 선택)
+  let addPhoto = "";
+  function setAddPhoto(u) { addPhoto = u || ""; const b = $("#pl-photo"); b.hidden = !addPhoto; b.innerHTML = addPhoto ? `<img src="${esc(addPhoto)}" alt="" referrerpolicy="no-referrer" />` : ""; }
+  const VENDOR_BY_HOST = [[/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
+  const vendorOf = (u) => { try { const h = new URL(u).hostname; const f = VENDOR_BY_HOST.find((x) => x[0].test(h)); return f ? f[1] : ""; } catch (e) { return ""; } };
+  const cleanTitle = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s*[|:\-–]\s*(쿠팡!?|네이버.*|.*스마트스토어.*|G?마켓.*|지마켓.*)$/i, "").trim();
+  function setPlMode(m) {
+    $$("#pn-add .pl-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.pl === m));
+    $("#pl-link").hidden = m !== "link";
+    if (m !== "link") setAddPhoto("");
+  }
+  $("#pn-add .pl-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-pl]"); if (b) setPlMode(b.dataset.pl); });
+  async function fetchLink() {
+    const msg = $("#pl-msg"), url = $("#pl-url").value.trim();
+    if (!/^https?:\/\//i.test(url)) return (msg.textContent = "http로 시작하는 상품 링크를 붙여 넣어 주세요.");
+    $("#prod-link").value = url;
+    const v = vendorOf(url); if (v) { $("#prod-vendor").value = v; refreshCombo("prod-vendor"); }
+    msg.textContent = "상품 정보를 가져오는 중…";
+    try {
+      const { data, error } = await Store.client().functions.invoke("og-image", { body: { url } });
+      if (error) throw error;
+      if (data && data.error) throw new Error(data.error);
+      if (data.image) setAddPhoto(data.image);
+      const nm = cleanTitle(data.title); if (nm) $("#prod-name").value = nm;
+      msg.textContent = nm ? "가져왔어요. 분류와 수량을 정하고 추가를 눌러 주세요." : "사진은 가져왔지만 상품명을 못 찾았어요. 상품명만 직접 입력해 주세요.";
+    } catch (e) {
+      msg.textContent = "이름·사진을 못 가져왔어요. 링크는 저장해 두었으니 상품명만 직접 입력해 주세요." + (v ? " (구매처는 " + v + "로 골랐어요)" : "");
+    }
+    $("#prod-name").focus();
+  }
+  $("#pl-go").addEventListener("click", fetchLink);
+  $("#pl-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
+  $("#pl-url").addEventListener("paste", () => setTimeout(() => { if (/^https?:\/\//i.test($("#pl-url").value.trim())) fetchLink(); }, 50));
+
+  // 분류 선택 팝업: 지금 등록된 분류를 칸으로 보여 줍니다
+  let pcSel = "", pcNew = "";
+  function renderCatPick() {
+    const q = ($("#pc-q").value || "").trim().toLowerCase();
+    const cnt = new Map(); cache.forEach((p) => { if (p.cat) cnt.set(p.cat, (cnt.get(p.cat) || 0) + 1); });
+    if (pcNew && !cnt.has(pcNew)) cnt.set(pcNew, 0);
+    const cats = [...cnt.keys()].sort((a, b) => a.localeCompare(b, "ko")).filter((c) => !q || c.toLowerCase().includes(q));
+    $("#pc-grid").innerHTML = cats.map((c) => `<button type="button" class="pc-tile${c === pcSel ? " is-sel" : ""}" data-pc="${esc(c)}"><b>${esc(c)}</b><small>${cnt.get(c)}개</small></button>`).join("") + '<button type="button" class="pc-tile pc-newbtn" data-pcnew="1">＋ 새 분류</button>';
+  }
+  $("#pc-pick").addEventListener("click", () => { pcSel = $("#prod-cat").value.trim(); pcNew = ""; $("#pc-q").value = ""; renderCatPick(); $("#pc-dialog").showModal(); });
+  $("#pc-q").addEventListener("input", renderCatPick);
+  $("#pc-grid").addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.pcnew) { const n = (prompt("새 분류 이름") || "").trim(); if (n) { pcNew = n; pcSel = n; renderCatPick(); } return; }
+    if (t.dataset.pc) { pcSel = t.dataset.pc; renderCatPick(); }
+  });
+  $("#pc-ok").addEventListener("click", () => { if (pcSel) { $("#prod-cat").value = pcSel; refreshCombo("prod-cat"); } $("#pc-dialog").close(); });
+  $("#pc-cancel").addEventListener("click", () => $("#pc-dialog").close());
+  $("#pc-x").addEventListener("click", () => $("#pc-dialog").close());
+
   // 🛠️ 품목관리: 등록된 품목을 한눈에 보고 바로 수정·삭제
   function renderManage() {
     if (sub !== "manage") return;
@@ -355,9 +409,11 @@
         target_qty: Number($("#prod-target").value) || 0,
         vendor: $("#prod-vendor").value.trim(),
         link: $("#prod-link").value.trim(),
+        photo_url: addPhoto || "",
         qty: 0,
       });
-      ["#prod-name", "#prod-cat", "#prod-min", "#prod-target", "#prod-vendor", "#prod-link"].forEach((s) => ($(s).value = ""));
+      ["#prod-name", "#prod-cat", "#prod-min", "#prod-target", "#prod-vendor", "#prod-link", "#pl-url"].forEach((s) => ($(s).value = ""));
+      setAddPhoto(""); $("#pl-msg").textContent = "";
       setMsg(`'${name}' 추가됨`);
       render();
     } catch (e) { setMsg("추가 실패: " + e.message); }

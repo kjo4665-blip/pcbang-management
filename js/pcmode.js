@@ -7,7 +7,7 @@
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
   const ALLOW = ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"], STOCK_OK = ["audit", "paid", "unpaid"];
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
-  const full = () => /\brole-owner\b/.test(document.body.className);   // 사장만 이메일 로그인으로 전체 권한 · 마스터는 평소 알바 화면(카운터용), 관리자 비밀번호로 30분 열기
+  const full = () => /\brole-(owner|master)\b/.test(document.body.className);   // 사장·마스터는 이메일 로그인만으로 전체 권한 (마스터는 관리자 설정·관리자 비번만 숨김)
   const admin = () => !document.body.classList.contains("role-staff") && (full() || Date.now() < until());
   const tab = (n) => document.querySelector(`.tab[data-tab="${n}"]`);
   const curTab = () => { const a = [...nav.querySelectorAll(".tab.is-active")].find((x) => x.dataset.tab); return a ? a.dataset.tab : "home"; };
