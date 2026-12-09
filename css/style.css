@@ -1808,3 +1808,7 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .rp-cnt { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-weight: 600; }
 body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .rp-cnt input { width: 90px; padding: 8px 10px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 16px; }
+
+/* 정산: 왼쪽 아래에도 저장 버튼 */
+.cs-save2 { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.cs-save2 .big { min-height: 48px; padding: 0 22px; font-size: 16px; }

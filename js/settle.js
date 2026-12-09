@@ -149,7 +149,7 @@
   }
 
   $("#btn-cs-add").addEventListener("click", async () => {
-    const msg = (t) => ($("#cs-msg").textContent = t);
+    const msg = (t) => { $("#cs-msg").textContent = t; const m2 = $("#cs-msg2"); if (m2) m2.textContent = t; };
     const actor = $("#cs-actor").value;
     const now = new Date(), pad = (n) => String(n).padStart(2, "0");
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -166,14 +166,20 @@
         difference: r.diff, vault_total: r.vault, note: $("#cs-note").value.trim(), voided: false, payload,
       });
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
-      document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
+      // 입력한 숫자(권종 수량·전산 시재·지출·수입)는 저장 뒤에도 그대로 남겨 둡니다. 새로 시작할 때는 「입력 모두 지우기」.
       $("#cs-note").value = "";
-      extra = { expenses: [], card: [], income: [], vault: [] };
-      renderExtra(); loadLast();
+      loadLast();
       window.ExtraModule && window.ExtraModule.render();
     } catch (e) { msg("저장 실패: " + e.message); }
   });
 
+  $("#btn-cs-add2").addEventListener("click", () => $("#btn-cs-add").click());
+  $("#btn-cs-clear").addEventListener("click", () => {
+    if (!confirm("입력한 숫자(권종 수량, 전산 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
+    document.querySelectorAll("#view-settle input[type=number]").forEach((i) => (i.value = ""));
+    $("#cs-note").value = ""; extra = { expenses: [], card: [], income: [], vault: [] }; renderExtra();
+    $("#cs-msg").textContent = ""; $("#cs-msg2").textContent = "";
+  });
   build();
   paintClockBox();
   $("#settle-month").value = new Date().toISOString().slice(0, 7);
