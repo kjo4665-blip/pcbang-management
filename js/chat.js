@@ -31,18 +31,23 @@
   }
   let myCounter = false;   // 이 화면이 매장 카운터(고정 IP)인지 — 서버가 판단
   const isMine = (m) => m.device === DEVICE && !!m.from_counter === myCounter;
+  const storeBase = () => String(window.StoreName || (window.Team && window.Team.store() && window.Team.store().name) || "").trim();
+  const defPc = () => (storeBase() ? storeBase() + " PC" : "까치산 레벨업PC");
+  let savedPc = "";
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
   const who = (d, sender, ctr) => { if (ctr) return { name: sender && sender !== "카운터" ? "카운터 · " + sender : "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
   async function loadNames() {
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
-    if (data) { names.pc = data.pc_name || names.pc; names.phone = data.phone_name || names.phone; }
+    if (data) { savedPc = data.pc_name || ""; names.phone = data.phone_name || names.phone; }
+    names.pc = savedPc || defPc();
     document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev, el.dataset.sender, el.dataset.ctr); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
   }
+  setTimeout(() => { Promise.resolve().then(loadNames).catch(() => {}); }, 2500); setTimeout(() => { Promise.resolve().then(loadNames).catch(() => {}); }, 6000);
   async function renameDevices() {
-    const a = prompt("💻 PC 이름 (채팅에 표시됩니다)", names.pc); if (a === null) return;
+    const a = prompt("💻 PC 이름 (채팅에 표시됩니다. 비우면 매장 이름으로 자동)", names.pc); if (a === null) return;
     const b = prompt("📱 폰 이름 (채팅에 표시됩니다)", names.phone); if (b === null) return;
-    names.pc = a.trim() || names.pc; names.phone = b.trim() || names.phone;
-    const { error } = await sb().from("chat_settings").upsert({ user_id: uid, pc_name: names.pc, phone_name: names.phone, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    savedPc = a.trim(); names.pc = savedPc || defPc(); names.phone = b.trim() || names.phone;
+    const { error } = await sb().from("chat_settings").upsert({ user_id: uid, pc_name: savedPc, phone_name: names.phone, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     if (error) alert("이름을 저장하지 못했습니다: " + error.message);
     loadNames();
   }
