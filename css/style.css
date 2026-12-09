@@ -1817,3 +1817,4 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .cs-ftsave { background: #111 !important; color: #fff !important; border-color: #111 !important; font-weight: 700; min-height: 36px; padding: 0 14px; }
 .cs-ftsum { font-weight: 600; }
 .cs-ftsum b { margin-left: 4px; }
+.cs-calc #cs-system { min-height: 76px; box-sizing: border-box; font-size: 26px; }
