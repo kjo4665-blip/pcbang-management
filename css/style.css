@@ -1735,3 +1735,35 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 #pn-add #prod-vendor { flex: 1 1 130px; min-width: 0; }
 #pn-add #prod-min, #pn-add #prod-target { flex: 0 1 100px; min-width: 0; }
 #pn-add #prod-link { flex: 2 1 240px; min-width: 0; }
+
+/* 모바일 재고조사: 분류 보기 선택(버튼형/세로바형) */
+.mc-lay { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; font-size: 12px; opacity: .9; }
+.mc-seg { flex: 1; display: flex; background: rgba(128,128,128,.14); border-radius: 10px; padding: 3px; }
+.mc-seg button { flex: 1; height: 34px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 13px; opacity: .7; }
+.mc-seg button.on { background: var(--bg, #fff); opacity: 1; font-weight: 700; box-shadow: 0 0 0 1px rgba(128,128,128,.3); }
+.mc-srch { display: flex; gap: 8px; }
+.mc-srch input { flex: 1; min-width: 0; }
+.mc-catbtn { flex: none; height: 42px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #2f7de1; background: rgba(47,125,225,.1); color: #1d5fb8; font-size: 14px; font-weight: 700; white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.mc-body { flex: 1; display: flex; min-height: 0; border-top: 1px solid rgba(128,128,128,.2); }
+.mc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mc-lay-btn .mc-cats { display: none; }
+.mc-lay-rail .mc-catbtn { display: none; }
+.mc-lay-rail .mc-cats { flex: none; width: 96px; flex-direction: column; overflow-x: hidden; overflow-y: auto; white-space: normal; gap: 0; padding: 0; background: rgba(128,128,128,.1); border-right: 1px solid rgba(128,128,128,.2); }
+.mc-lay-rail .mc-cat { height: auto; min-height: 48px; border: 0; border-radius: 0; border-left: 3px solid transparent; text-align: left; padding: 8px 8px; font-size: 13px; line-height: 1.25; word-break: keep-all; }
+.mc-lay-rail .mc-cat i { display: block; margin: 2px 0 0; }
+.mc-lay-rail .mc-cat.on { background: var(--bg, #fff); border-left-color: #f5a600; color: inherit; }
+.mc-lay-rail .mc-cols, .mc-lay-rail .mc-row { grid-template-columns: 1fr; }
+.mc-lay-rail .mc-cols { display: none; }
+.mc-lay-rail .mc-prow { grid-template-columns: 56px 1fr; }
+.mc-lay-rail .mc-ph { width: 56px; height: 56px; }
+.mc-lay-rail .mc-photo .mc-nm b, .mc-lay-rail.mc-photo .mc-nm b { font-size: 16px; }
+.mc-lay-rail .mc-q button { width: 34px; } .mc-lay-rail .mc-q input { width: 44px; }
+.mc-lay-rail .mc-pl .mc-sv { min-width: 44px; }
+.mc-sheet { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; }
+.mc-sheet[hidden] { display: none; }
+.mc-sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.4); }
+.mc-sheet-box { position: relative; background: var(--bg, #fff); border-radius: 16px 16px 0 0; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); max-height: 70%; overflow-y: auto; }
+.mc-sheet-box b { display: block; font-size: 16px; margin: 4px 0 10px; }
+.mc-grip { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(128,128,128,.5); margin: 0 auto 6px; }
+.mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.mc-grid .mc-cat { height: 44px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; }
