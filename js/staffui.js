@@ -38,13 +38,21 @@
     cards.hidden = view !== "card"; tbl.hidden = view !== "tbl";
     const empty = '<p class="muted" style="padding:16px">조건에 맞는 직원이 없습니다.</p>';
     if (view === "card") {
-      cards.innerHTML = list.length ? list.map((e) => { const n = nKinds(e); return `<div class="stf-card ${e.active ? "" : "off"} ${cur === e.id ? "sel" : ""}" data-stfopen="${e.id}">
-        <div class="stf-card-top"><span class="stf-av" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span><span class="stf-card-who"><span class="stf-nm"><b>${esc(e.name)}</b>${ageP(e)}</span><small class="stf-ph">${esc(e.phone ? fmtPh(e.phone) : "연락처 없음")}</small></span>${e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>'}</div>
-        <div class="stf-meta">${hireTag(e)} ${healthTag(e)}</div>
-        <div class="stf-bar-l">서류 ${n}/4</div><div class="stf-bar"><i class="${n >= 4 ? "g" : n ? "y" : "r"}" style="width:${n * 25}%"></i></div>${acts(e)}</div>`; }).join("") : empty;
+      cards.innerHTML = list.length ? list.map(cardHtml).join("") : empty;
     } else {
       tbl.innerHTML = list.length ? `<table class="stf-t"><thead><tr><th>이름</th><th>입사</th><th>보건증</th><th>서류</th><th>연락처</th></tr></thead><tbody>${list.map((e) => `<tr class="${cur === e.id ? "sel" : ""} ${e.active ? "" : "off"}" data-stfopen="${e.id}"><td><span class="stf-av sm" style="--c:${color(e)}">${esc(e.name.slice(0, 1))}</span> <b>${esc(e.name)}</b>${ageP(e)}</td><td>${hireTag(e)}</td><td>${healthTag(e)}</td><td>${docsTag(e)}</td><td class="muted">${esc(e.phone || "")}</td></tr>`).join("")}</tbody></table>` : empty;
     }
+  }
+  let cardStyle = "A";   // 관리자 설정에서 고르는 직원 카드 모양 (A: 위 색띠+아래 큰 버튼 / B: 왼쪽 색띠+번호 옆 작은 버튼)
+  function cardHtml(e) {
+    const n = nKinds(e), cur = U() && U().cur(), c = color(e);
+    const tag = e.active ? '<span class="stf-tag good">재직</span>' : '<span class="stf-tag mute">퇴사</span>';
+    const ph = `<small class="stf-ph">${esc(e.phone ? fmtPh(e.phone) : "연락처 없음")}</small>`;
+    const nm = `<span class="stf-nm"><b>${esc(e.name)}</b>${ageP(e)}</span>`;
+    const tail = `<div class="stf-meta">${hireTag(e)} ${healthTag(e)}</div><div class="stf-bar-l">서류 ${n}/4</div><div class="stf-bar"><i class="${n >= 4 ? "g" : n ? "y" : "r"}" style="width:${n * 25}%"></i></div>`;
+    const cls = `stf-card sc-${cardStyle} ${e.active ? "" : "off"} ${cur === e.id ? "sel" : ""}`;
+    if (cardStyle === "B") return `<div class="${cls}" style="--c:${c}" data-stfopen="${e.id}"><div class="stf-b-top">${nm}${tag}</div><div class="stf-b-ph">${ph}${acts(e)}</div>${tail}</div>`;
+    return `<div class="${cls}" style="--c:${c}" data-stfopen="${e.id}"><i class="stf-band"></i><div class="stf-a-top">${nm}${tag}</div>${ph}${tail}${acts(e)}</div>`;
   }
   const MOB = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const digits = (v) => String(v || "").replace(/\D/g, "");
@@ -54,7 +62,7 @@
       (MOB ? `<a class="stf-ab sms" href="sms:${d}" aria-label="문자" onclick="event.stopPropagation()">` : `<button type="button" class="stf-ab sms" data-stfgm="${d}" aria-label="문자(구글 메시지)">`) + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l1.3 -3.9a9 8 0 1 1 3.4 2.9l-4.7 1"/></svg>' + (MOB ? "</a>" : "</button>") + "</span>"; };
   async function load() {
     if (busy) return; busy = true;
-    try { emps = await window.StaffUtil.list(); paint(); } catch (e) { /* 잠금 전·오프라인이면 다음 갱신 때 */ } finally { busy = false; }
+    try { try { const { data } = await window.Store.client().from("store_settings").select("staffcard_style").maybeSingle(); cardStyle = data && data.staffcard_style === "B" ? "B" : "A"; } catch (x) {} emps = await window.StaffUtil.list(); paint(); } catch (e) { /* 잠금 전·오프라인이면 다음 갱신 때 */ } finally { busy = false; }
   }
   document.addEventListener("staff:rendered", () => setTimeout(load, 0));
   window.addEventListener("load", () => setTimeout(load, 800));
@@ -172,4 +180,26 @@
       await load(); await U().open(e.id); paint();
     } catch (err) { btn.disabled = false; msg("등록 실패: " + (err.message || err)); }
   }
+
+  // ---- 관리자 설정: 직원 카드 모양 A/B ----
+  function renderAdmin() {
+    const box = $("#sc-card"); if (!box) return;
+    box.innerHTML = `<h3>🪪 직원 카드 모양</h3><p class="muted">직원관리 화면의 카드 모양을 골라요. 기본은 A예요.</p>
+      <div class="row"><button type="button" class="btn ${cardStyle === "A" ? "primary" : ""}" data-scs="A">A · 위 색띠 + 큰 버튼</button><button type="button" class="btn ${cardStyle === "B" ? "primary" : ""}" data-scs="B">B · 옆 색띠 + 작은 버튼</button></div><p class="muted" id="sc-msg"></p>`;
+  }
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-scs]"); if (!b) return;
+    const v = b.dataset.scs, m = $("#sc-msg"); if (m) m.textContent = "저장 중…";
+    try {
+      const sb = window.Store.client();
+      const { data: row } = await sb.from("store_settings").select("user_id").maybeSingle();
+      let er;
+      if (row) ({ error: er } = await sb.from("store_settings").update({ staffcard_style: v, updated_at: new Date().toISOString() }).eq("user_id", row.user_id));
+      else { const { data: ss } = await sb.auth.getSession(); ({ error: er } = await sb.from("store_settings").insert({ user_id: ss.session.user.id, staffcard_style: v })); }
+      if (er) throw er;
+      cardStyle = v; renderAdmin(); paint(); const m2 = $("#sc-msg"); if (m2) m2.textContent = "✅ 저장했어요.";
+    } catch (e) { if (m) m.textContent = "저장하지 못했어요: " + (e.message || e); }
+  });
+  const admView = document.getElementById("view-admin");
+  if (admView) new MutationObserver(() => { if (admView.classList.contains("is-active")) { load().then(renderAdmin); } }).observe(admView, { attributes: true, attributeFilter: ["class"] });
 })();

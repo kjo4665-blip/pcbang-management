@@ -1775,3 +1775,22 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .stf-card > .stf-act { margin-top: 12px; gap: 8px; }
 .stf-card > .stf-act .stf-ab { flex: 1; width: auto; height: 42px; border-radius: 12px; }
 .stf-card-who small.stf-ph { overflow: visible; }
+
+/* 직원 카드 A/B (동그란 이름 아이콘 없음) */
+.stf-card.sc-A { padding: 0 0 14px; overflow: hidden; }
+.stf-card.sc-A > *:not(.stf-band) { margin-left: 14px; margin-right: 14px; }
+.stf-band { display: block; height: 5px; background: var(--c); margin: 0 0 12px !important; }
+.stf-a-top, .stf-b-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stf-card.sc-A .stf-ph, .stf-card.sc-B .stf-ph { display: block; margin: 2px 0 10px; font-size: 14px; opacity: .65; }
+.stf-card.sc-A .stf-ph { margin: 2px 14px 10px; }
+.stf-card.sc-A .stf-meta, .stf-card.sc-B .stf-meta { margin-bottom: 8px; }
+.stf-card.sc-A .stf-bar { margin-bottom: 0; }
+.stf-card.sc-A > .stf-act { margin-top: 12px; }
+.stf-card.sc-A .stf-ab { gap: 6px; font-size: 14px; font-weight: 600; }
+.stf-card.sc-A .stf-ab.call::after { content: "전화"; } .stf-card.sc-A .stf-ab.sms::after { content: "문자"; }
+.stf-card.sc-B { border-left: 5px solid var(--c); }
+.stf-b-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; }
+.stf-b-ph .stf-ph { margin: 0 !important; font-size: 15px !important; }
+.stf-card.sc-B > .stf-act, .stf-b-ph .stf-act { margin-top: 0; }
+.stf-card.sc-B .stf-ab { width: 40px; height: 40px; flex: none; }
+.stf-card-who b, .stf-nm b { font-size: 19px; white-space: nowrap; }
