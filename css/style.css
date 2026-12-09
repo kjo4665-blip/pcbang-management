@@ -1661,3 +1661,18 @@ body.role-owner #pc-admin, body.role-master #pc-admin, body.role-owner #ml-reloc
 .stf-card-top { gap: 8px; }
 .stf-card-who b { white-space: nowrap; }
 @media (max-width: 360px) { .stf-ab { width: 34px; height: 34px; font-size: 18px; } .stf-act { gap: 4px; } }
+
+/* 매장·직원 탭: 칸 줄이기 */
+.tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; margin: 8px 0; }
+.tm-sc { border: 2px solid #e8dcc0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #fff; min-width: 0; }
+.tm-sc.cur { border-color: #f5a300; background: #fff6e0; }
+.tm-sc b { font-size: 15px; } .tm-sc .muted { font-size: 12px; overflow-wrap: anywhere; }
+.tm-sc .tm-acts { flex-direction: column; } .tm-sc .tm-acts .btn { width: 100%; }
+.btn.small.hi { border-color: #f5a300; background: #fff0cc; font-weight: 800; }
+.tm-ib { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #e8dcc0; background: #fff; font-size: 16px; cursor: pointer; flex: none; }
+.tm-ib.dg { color: #c0392b; border-color: #e8b4ae; }
+#tm-root .tm-row { flex-wrap: nowrap; padding: 7px 10px; }
+#tm-root .tm-row .tm-main { min-width: 0; flex: 1; } #tm-root .tm-row .tm-main .muted { font-size: 12px; }
+.tm-impbox { border: 2px solid #f5a300; border-radius: 14px; padding: 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; background: #fffaf0; }
+.tm-impbox select { padding: 10px; border: 2px solid #e8dcc0; border-radius: 10px; font-size: 15px; }
+.tm-ck { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .tm-ck label { border: 2px solid #e8dcc0; border-radius: 10px; padding: 8px; font-size: 14px; background: #fff; }

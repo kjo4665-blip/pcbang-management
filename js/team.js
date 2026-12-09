@@ -113,8 +113,9 @@
       <p class="tm-me">지금 매장 <b>${esc(me.name)}</b> · 내 역할 <span class="tm-badge">${esc(ROLE[role] || role)}</span></p></div>`;
     if (role === "owner") {
       html += `<div class="card"><div class="card-head"><h3>매장 목록</h3></div>
-        <div class="tm-list">${stores.map((s) => `<div class="tm-row${s.is_active ? " cur" : ""}"><div class="tm-main"><b>${esc(s.name)}</b>${s.is_active ? '<span class="tm-badge on">보는 중</span>' : ""}<div class="muted">마스터: ${s.master_email ? esc(s.master_email) : "<i>미지정</i>"}</div></div>
-          <div class="tm-acts">${s.is_active ? "" : `<button class="btn small" data-sw="${esc(s.id)}">이 매장 보기</button>`}<button class="btn small" data-ed="${esc(s.id)}">✏️ 이름·마스터</button></div></div>`).join("")}</div>
+        <div class="tm-grid">${stores.map((s) => `<div class="tm-sc${s.is_active ? " cur" : ""}"><b>${esc(s.name)}</b>${s.is_active ? '<span class="tm-badge on">보는 중</span>' : ""}<span class="muted">마스터: ${s.master_email ? esc(s.master_email) : "<i>미지정</i>"}</span>
+          <div class="tm-acts">${s.is_active ? `<button class="btn small hi" data-imp="${esc(s.id)}">⬇ 상품 가져오기</button>` : `<button class="btn small" data-sw="${esc(s.id)}">이 매장 보기</button>`}<button class="btn small" data-ed="${esc(s.id)}">✏️ 이름·마스터</button></div></div>`).join("")}</div>
+        <div id="tm-imp"></div>
         <div class="tm-add"><b>＋ 매장 추가</b>
           <input id="tm-nn" placeholder="매장 이름 (예: 2호점)" maxlength="30" />
           <input id="tm-nm" type="email" placeholder="마스터 이메일 (나중에 지정해도 돼요)" />
@@ -139,11 +140,11 @@
         <div class="tm-list">${(ov.codes || []).length ? ov.codes.map((c) => {
           const exp = new Date(c.expires_at).getTime() < Date.now();
           const st = c.revoked ? "취소됨" : c.used ? "사용됨 (" + esc(c.used_name || "") + ")" : exp ? "만료" : "대기 중 · " + fdt(c.expires_at) + "까지";
-          return `<div class="tm-row"><div class="tm-main"><b>${esc(c.for_name || "(이름 없음)")}</b> <span class="tm-code">${esc(fcode(c.code))}</span> <span class="muted">${st}</span></div>${!c.revoked && !c.used && !exp ? `<div class="tm-acts"><button class="btn small" data-rv="${esc(c.code)}">취소</button></div>` : ""}</div>`;
+          return `<div class="tm-row"><div class="tm-main"><b>${esc(c.for_name || "(이름 없음)")}</b> <span class="tm-code">${esc(fcode(c.code))}</span><div class="muted">${st}</div></div>${!c.revoked && !c.used && !exp ? `<div class="tm-acts"><button class="tm-ib dg" data-rv="${esc(c.code)}" aria-label="코드 취소" title="코드 취소">✕</button></div>` : ""}</div>`;
         }).join("") : '<p class="muted">아직 만든 코드가 없어요.</p>'}</div>
         <div class="tm-sub">입장한 직원 (${mem.length}명)</div>
-        <div class="tm-list">${mem.length ? mem.map((m) => `<div class="tm-row${m.active ? "" : " off"}"><div class="tm-main"><b>${esc(m.name || "이름 없음")}</b> <span class="muted">${fdt(m.since)} 입장 ${m.active ? "" : "· 차단됨"}</span></div>
-          <div class="tm-acts"><button class="btn small ${m.active ? "danger" : ""}" data-bl="${esc(m.user_id)}" data-on="${m.active ? "0" : "1"}">${m.active ? "⛔ 차단" : "차단 해제"}</button></div></div>`).join("") : '<p class="muted">아직 없어요. 코드를 만들어 알바에게 보내 주세요.</p>'}</div></div>`;
+        <div class="tm-list">${mem.length ? mem.map((m) => `<div class="tm-row${m.active ? "" : " off"}"><div class="tm-main"><b>${esc(m.name || "이름 없음")}</b><div class="muted">${fdt(m.since)} 입장 ${m.active ? "" : "· 차단됨"}</div></div>
+          <div class="tm-acts"><button class="tm-ib ${m.active ? "dg" : ""}" data-bl="${esc(m.user_id)}" data-on="${m.active ? "0" : "1"}" aria-label="${m.active ? "차단" : "차단 해제"}" title="${m.active ? "차단" : "차단 해제"}">${m.active ? "⛔" : "↩"}</button></div></div>`).join("") : '<p class="muted">아직 없어요. 코드를 만들어 알바에게 보내 주세요.</p>'}</div></div>`;
     }
     root.innerHTML = html;
   }
@@ -158,6 +159,30 @@
           const { error } = await sb().rpc("create_store", { p_name: n, p_master_email: m || null });
           if (error) return alert("만들지 못했어요: " + error.message);
           const r = await sb().rpc("my_stores"); stores = r.data || stores; render(); return;
+        }
+        if (t.dataset.imp) {
+          const others = stores.filter((x) => !x.is_active);
+          const box = $("#tm-imp");
+          if (!others.length) { box.innerHTML = '<p class="muted">가져올 다른 매장이 없어요.</p>'; return; }
+          box.innerHTML = `<div class="tm-impbox"><b>어느 매장에서 가져올까요?</b>
+            <select id="tm-from">${others.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select>
+            <div class="tm-ck"><label><input type="checkbox" value="products" checked /> 상품</label><label><input type="checkbox" value="ingredients" checked /> 재료 원가</label><label><input type="checkbox" value="recipes" checked /> 레시피</label><label><input type="checkbox" value="checklist" /> 업무리스트</label></div>
+            <p class="muted">이미 있는 항목은 건너뛰어요. 재고 수량·발주·직원·정산은 가져오지 않아요.</p>
+            <div class="tm-acts"><button class="btn small" id="tm-imp-x">취소</button><button class="btn primary" id="tm-imp-go">가져오기</button></div><div id="tm-imp-r" class="muted"></div></div>`;
+          box.scrollIntoView({ block: "center", behavior: "smooth" }); return;
+        }
+        if (t.id === "tm-imp-x") { $("#tm-imp").innerHTML = ""; return; }
+        if (t.id === "tm-imp-go") {
+          const kinds = [...document.querySelectorAll(".tm-ck input:checked")].map((x) => x.value);
+          if (!kinds.length) return alert("가져올 항목을 하나 이상 골라 주세요.");
+          const from = $("#tm-from").value, nm = (stores.find((x) => x.id === from) || {}).name || "";
+          if (!confirm(`'${nm}' 매장의 정보를 지금 보고 있는 '${me.name}' 매장으로 복사할까요?`)) return;
+          t.disabled = true; t.textContent = "가져오는 중…";
+          const { data, error } = await sb().rpc("copy_store_data", { p_from: from, p_kinds: kinds });
+          t.disabled = false; t.textContent = "가져오기";
+          if (error) return alert("가져오지 못했어요: " + error.message);
+          $("#tm-imp-r").textContent = `✔ 상품 ${data.products}개 · 재료 원가 ${data.ingredients}개 · 레시피 ${data.recipes}개 · 업무리스트 ${data.checklist}개를 가져왔어요. 화면을 새로고침하면 보여요.`;
+          return;
         }
         if (t.dataset.ed) {
           const s = stores.find((x) => x.id === t.dataset.ed); if (!s) return;
