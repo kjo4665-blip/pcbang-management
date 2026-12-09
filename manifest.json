@@ -1,6 +1,6 @@
 {
-  "name": "팝콘 PC CAFE 까치산점 관리",
-  "short_name": "까치산 관리",
+  "name": "PC방 통합관리",
+  "short_name": "PC방관리",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#fff7ea",

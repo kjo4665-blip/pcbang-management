@@ -1818,3 +1818,4 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 .cs-ftsum { font-weight: 600; }
 .cs-ftsum b { margin-left: 4px; }
 .cs-calc #cs-system { min-height: 76px; box-sizing: border-box; font-size: 26px; }
+body.role-owner #brand-logo, body.role-master #brand-logo { cursor: pointer; }
