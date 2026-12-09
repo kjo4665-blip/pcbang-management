@@ -1852,3 +1852,6 @@ body.role-owner .rp-cnt, body.role-master .rp-cnt { display: flex; }
 #btn-cs-add, #btn-cs-add2 { background: #111 !important; color: #fff !important; border: 2px solid #111 !important; font-weight: 800; }
 #btn-cs-add:hover, #btn-cs-add2:hover { background: #333 !important; border-color: #333 !important; }
 #cs-system::placeholder { color: #e0302c; opacity: 1; font-weight: 700; }
+/* 로고 사진 둥근 테두리 */
+#brand-logo, #auth-logo { border-radius: 22%; }
+#bd-card img, #bd-dlg img { border-radius: 22%; }
