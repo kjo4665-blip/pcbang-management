@@ -31,10 +31,10 @@
     if (!v || !m || document.getElementById("pn-ip")) return;
     const box = document.createElement("div"); box.id = "pn-ip"; box.className = "pn-ip";
     box.innerHTML = `<b>🌐 매장 인터넷 주소 (출퇴근 허용)</b><p class="muted" id="pn-st">확인 중…</p>
-      <div class="row"><button type="button" class="btn small" id="pn-add">지금 접속을 매장 주소로 등록</button><button type="button" class="btn small" id="pn-clr">등록 모두 지우기</button></div><p class="muted" id="pn-m"></p>`;
+      <div class="row"><button type="button" class="btn small" id="pn-ip-add">지금 접속을 매장 주소로 등록</button><button type="button" class="btn small" id="pn-ip-clr">등록 모두 지우기</button></div><p class="muted" id="pn-m"></p>`;
     m.after(box); paint();
     box.addEventListener("click", async (e) => {
-      const add = e.target.closest("#pn-add"), clr = e.target.closest("#pn-clr"); if (!add && !clr) return;
+      const add = e.target.closest("#pn-ip-add"), clr = e.target.closest("#pn-ip-clr"); if (!add && !clr) return;
       if (clr && !confirm("등록된 매장 주소를 모두 지울까요? 지우면 어디서든 PC로 출퇴근이 돼요.")) return;
       if (!(await askAdmin())) return;
       try { const r = await call({ action: "register", mode: add ? "add" : "clear" }); box.querySelector("#pn-m").textContent = r.ok ? (add ? "✅ 등록했어요." : "지웠어요.") : "실패: " + (r.error || ""); paint(); }
