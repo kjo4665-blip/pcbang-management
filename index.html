@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=180" />
+  <link rel="stylesheet" href="css/style.css?v=181" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -669,12 +669,16 @@
       <section id="view-notice" class="view">
         <div class="card">
           <h2>공지</h2>
+          <div id="nt-form" class="nt-adm">
           <div class="row">
             <input id="nt-title" placeholder="제목" />
             <label class="muted"><input type="checkbox" id="nt-pin" style="flex:0" /> 고정</label>
             <button id="btn-nt-add" class="btn primary">➕ 등록</button>
           </div>
           <textarea id="nt-body" placeholder="내용" rows="2"></textarea>
+          <div class="row"><label class="btn small">📷 사진 넣기<input id="nt-files" type="file" accept="image/*" multiple hidden /></label><span class="muted">최대 4장</span></div>
+          <div id="nt-prev" class="rp-ph"></div>
+          </div>
           <p id="nt-msg" class="muted"></p>
           <ul id="nt-list" class="list"></ul>
           <div id="nt-status" class="nt-status"></div>
@@ -782,10 +786,10 @@
   <script src="js/staffpin.js?v=7"></script>
   <script src="js/brand.js?v=1"></script>
   <script src="js/navsort.js?v=3"></script>
-  <script src="js/noticegate.js?v=3"></script>
+  <script src="js/noticegate.js?v=4"></script>
   <script src="js/backup.js?v=1"></script>
   <script src="js/pcmode.js?v=9"></script>
-  <script src="js/extra.js?v=67"></script>
+  <script src="js/extra.js?v=68"></script>
   <script src="js/alerts.js?v=65"></script>
   <script src="js/order.js?v=63"></script>
   <script src="js/cart.js?v=63"></script>

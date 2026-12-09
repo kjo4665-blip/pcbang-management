@@ -25,10 +25,13 @@
     try { list = await unread(worker); } catch (e) { return; }
     if (!list.length) { try { localStorage.removeItem(KEY); } catch (e) {} return; }
     open = true;
+    const urls = {}; const ps = [...new Set(list.flatMap((n) => (Array.isArray(n.photos) ? n.photos : [])))];
+    if (ps.length) { try { const r = await sb().storage.from("chat").createSignedUrls(ps, 3600); (r.data || []).forEach((x) => { if (x.signedUrl) urls[x.path] = x.signedUrl; }); } catch (e) {} }
+    const ph = (n) => (Array.isArray(n.photos) && n.photos.length ? '<span class="ng-ph">' + n.photos.map((p) => (urls[p] ? `<img src="${esc(urls[p])}" alt="공지 사진" loading="lazy" />` : "")).join("") + "</span>" : "");
     try { localStorage.setItem(KEY, worker); } catch (e) {}
     const ov = document.createElement("div"); ov.id = "ng-ov";
     ov.innerHTML = `<div class="ng-box"><h2>📢 공지사항을 확인해 주세요</h2><p class="muted"><b>${esc(worker)}</b>님, 아래 공지를 읽고 칸마다 체크해야 화면을 쓸 수 있어요.</p>
-      <ul class="ng-list">${list.map((n) => `<li><label><input type="checkbox" data-id="${n.id}" /><span><b>${n.pinned ? "📌 " : ""}${esc(n.title)}</b> <span class="muted">· ${fmt(n.created_at)}</span>${n.body ? '<br /><span class="ng-body">' + esc(n.body).replace(/\n/g, "<br />") + "</span>" : ""}</span></label></li>`).join("")}</ul>
+      <ul class="ng-list">${list.map((n) => `<li><label><input type="checkbox" data-id="${n.id}" /><span><b>${n.pinned ? "📌 " : ""}${esc(n.title)}</b> <span class="muted">· ${fmt(n.created_at)}</span>${n.body ? '<br /><span class="ng-body">' + esc(n.body).replace(/\n/g, "<br />") + "</span>" : ""}${ph(n)}</span></label></li>`).join("")}</ul>
       <p id="ng-msg" class="muted"></p><button class="btn primary big" id="ng-ok" disabled>✔ 모두 확인했어요</button></div>`;
     document.body.appendChild(ov);
     document.body.classList.add("ng-lock");

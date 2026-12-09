@@ -77,31 +77,90 @@
     if (t.dataset.hoDone || t.dataset.hoDel || t.dataset.hoRestore) renderHandover();
   });
 
-  // ---- 공지: 고정 공지 먼저 ----
+  // ---- 공지: 고정 공지 먼저 / 수정·사진 (관리자·마스터만) ----
+  const ntSb = () => window.Store.client();
+  let ntFiles = [], ntUrls = {};
+  async function ntShrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function ntUpload(files) {
+    const uid = await Store.uid(), out = [];
+    for (const f of files) {
+      const blob = await ntShrink(f), path = `${uid}/notice/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const { error } = await ntSb().storage.from("chat").upload(path, blob, { contentType: "image/jpeg" }); if (error) throw error; out.push(path);
+    }
+    return out;
+  }
+  const ntThumbs = (n) => (Array.isArray(n.photos) && n.photos.length ? `<div class="rp-ph">${n.photos.map((p) => ntUrls[p] ? `<img src="${esc(ntUrls[p])}" data-nt-view="${esc(p)}" alt="공지 사진" loading="lazy" />` : "").join("")}</div>` : "");
+  const ntPrev = () => { $("#nt-prev").innerHTML = ntFiles.map((f) => `<img src="${URL.createObjectURL(f)}" alt="" />`).join(""); };
   async function renderNotice() {
     try {
       const rows = await Store.list("notices", { order: "created_at", ascending: false, limit: 100 });
       rows.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+      const paths = [...new Set(rows.flatMap((n) => (Array.isArray(n.photos) ? n.photos : [])))]; ntUrls = {};
+      if (paths.length) { try { const r = await ntSb().storage.from("chat").createSignedUrls(paths, 3600); (r.data || []).forEach((x) => { if (x.signedUrl) ntUrls[x.path] = x.signedUrl; }); } catch (e) {} }
+      window.__ntRows = rows;
       $("#nt-list").innerHTML = rows.length ? rows.map((n) => `
         <li class="prod"><span>${n.pinned ? '<span class="badge ok">고정</span> ' : ""}<b>${esc(n.title)}</b> <span class="muted">· ${fmt(n.created_at)}</span>
-          ${n.body ? '<br /><span class="muted">' + esc(n.body).replace(/\n/g, "<br />") + "</span>" : ""}</span>
-          <span class="prod-actions">
+          ${n.body ? '<br /><span class="muted">' + esc(n.body).replace(/\n/g, "<br />") + "</span>" : ""}${ntThumbs(n)}</span>
+          <span class="prod-actions nt-adm">
+            <button class="btn small" data-nt-edit="${n.id}">✏️ 수정</button>
             <button class="btn small" data-nt-pin="${n.id}" data-val="${n.pinned ? 0 : 1}">${n.pinned ? "고정 해제" : "고정"}</button>
             <button class="btn small" data-nt-del="${n.id}">삭제</button></span></li>`).join("")
         : '<li class="muted">공지가 없습니다.</li>';
     } catch (e) { $("#nt-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
+  $("#nt-files").addEventListener("change", (e) => { ntFiles = ntFiles.concat([...e.target.files]).slice(0, 4); e.target.value = ""; ntPrev(); });
   $("#btn-nt-add").addEventListener("click", async () => {
     const title = $("#nt-title").value.trim();
     if (!title) return;
-    try { await Store.insert("notices", { title, body: $("#nt-body").value.trim(), pinned: $("#nt-pin").checked }); }
-    catch (e) { return ($("#nt-msg").textContent = "등록 실패: " + e.message); }
+    const btn = $("#btn-nt-add"); btn.disabled = true;
+    try { const photos = ntFiles.length ? await ntUpload(ntFiles) : []; await Store.insert("notices", { title, body: $("#nt-body").value.trim(), pinned: $("#nt-pin").checked, photos }); }
+    catch (e) { btn.disabled = false; return ($("#nt-msg").textContent = "등록 실패: " + e.message); }
+    btn.disabled = false; ntFiles = []; ntPrev();
     $("#nt-title").value = ""; $("#nt-body").value = ""; $("#nt-pin").checked = false; $("#nt-msg").textContent = "";
     renderNotice();
   });
+  function ntEditDlg(n) {
+    let keep = [...(n.photos || [])], add = [];
+    const d = document.createElement("dialog"); d.className = "rep-dlg";
+    d.innerHTML = `<form method="dialog"><h3>✏️ 공지 수정</h3>
+      <input id="ne-t" placeholder="제목" /><textarea id="ne-b" rows="5" placeholder="내용"></textarea>
+      <label class="muted"><input type="checkbox" id="ne-p" style="flex:0" /> 고정</label>
+      <div id="ne-ph" class="rp-ph"></div>
+      <div class="row"><label class="btn small">📷 사진 추가<input id="ne-f" type="file" accept="image/*" multiple hidden /></label><span class="muted">최대 4장</span></div>
+      <p id="ne-m" class="muted"></p>
+      <div class="row"><button type="button" class="btn" id="ne-x">취소</button><button type="button" class="btn primary" id="ne-ok">저장</button></div></form>`;
+    document.body.appendChild(d); d.showModal();
+    d.querySelector("#ne-t").value = n.title || ""; d.querySelector("#ne-b").value = n.body || ""; d.querySelector("#ne-p").checked = !!n.pinned;
+    const paint = () => { d.querySelector("#ne-ph").innerHTML = keep.map((p) => `<span class="ck-th">${ntUrls[p] ? `<img src="${esc(ntUrls[p])}" alt="" />` : ""}<button type="button" class="ck-rm" data-k="${esc(p)}" aria-label="사진 지우기">✕</button></span>`).join("") + add.map((f, i) => `<span class="ck-th"><img src="${URL.createObjectURL(f)}" alt="" /><button type="button" class="ck-rm" data-a="${i}" aria-label="사진 빼기">✕</button></span>`).join(""); };
+    paint();
+    d.addEventListener("click", (e) => { const k = e.target.closest("[data-k]"), a = e.target.closest("[data-a]"); if (k) { keep = keep.filter((p) => p !== k.dataset.k); paint(); } if (a) { add.splice(Number(a.dataset.a), 1); paint(); } });
+    d.querySelector("#ne-f").onchange = (e) => { add = add.concat([...e.target.files]).slice(0, Math.max(0, 4 - keep.length)); e.target.value = ""; paint(); };
+    d.querySelector("#ne-x").onclick = () => { d.close(); d.remove(); };
+    d.querySelector("#ne-ok").onclick = async () => {
+      const title = d.querySelector("#ne-t").value.trim(), m = d.querySelector("#ne-m"); if (!title) { m.textContent = "제목을 써 주세요."; return; }
+      d.querySelector("#ne-ok").disabled = true; m.textContent = "저장 중…";
+      try {
+        const up = add.length ? await ntUpload(add) : [];
+        await Store.update("notices", n.id, { title, body: d.querySelector("#ne-b").value.trim(), pinned: d.querySelector("#ne-p").checked, photos: keep.concat(up) });
+        const gone = (n.photos || []).filter((p) => !keep.includes(p)); if (gone.length) { try { await ntSb().storage.from("chat").remove(gone); } catch (er) {} }
+        d.close(); d.remove(); renderNotice();
+      } catch (er) { m.textContent = "저장 실패: " + (er.message || er); d.querySelector("#ne-ok").disabled = false; }
+    };
+  }
   $("#nt-list").addEventListener("click", async (e) => {
     const t = e.target;
+    const v = t.closest && t.closest("[data-nt-view]");
+    if (v) { const d = document.createElement("dialog"); d.className = "rep-dlg"; d.innerHTML = `<form method="dialog"><img class="rp-big-img" src="${esc(ntUrls[v.dataset.ntView] || v.src)}" alt="" /><div class="row"><button type="button" class="btn" id="nv-x">닫기</button></div></form>`; document.body.appendChild(d); d.showModal(); d.querySelector("#nv-x").onclick = () => { d.close(); d.remove(); }; return; }
     try {
+      if (t.dataset.ntEdit) { const n = (window.__ntRows || []).find((x) => x.id === t.dataset.ntEdit); if (n) ntEditDlg(n); return; }
       if (t.dataset.ntPin) await Store.update("notices", t.dataset.ntPin, { pinned: t.dataset.val === "1" });
       if (t.dataset.ntDel) { if (!confirm("삭제할까요?")) return; await Store.remove("notices", t.dataset.ntDel); }
     } catch (err) { $("#nt-msg").textContent = "처리 실패: " + err.message; }
