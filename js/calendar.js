@@ -341,7 +341,7 @@
       const f = readForm(); if (!f) return;
       const repeating = ev && ev.repeat && ev.repeat.type && ev.repeat.type !== "none";
       let scope = "all";
-      if (repeating) { scope = await askScope("수정"); if (!scope) return; }
+      if (repeating) { const changed = JSON.stringify(f.repeat || null) !== JSON.stringify(ev.repeat || null); scope = await askScope(changed ? "수정 (반복 설정을 바꿨어요)" : "수정", changed ? "all" : "one"); if (!scope) return; }
       msg("저장 중…");
       try { await persist(ev, f, scope, occS, len); d.close(); toast("저장했어요."); await load(); } catch (e) { msg("저장하지 못했어요: " + (e.message || e)); }
     };
@@ -349,16 +349,16 @@
     if (del) del.onclick = async () => {
       const repeating = ev.repeat && ev.repeat.type && ev.repeat.type !== "none";
       let scope = "all";
-      if (repeating) { scope = await askScope("삭제"); if (!scope) return; } else if (!confirm("이 일정을 삭제할까요?")) return;
+      if (repeating) { scope = await askScope("삭제", "one"); if (!scope) return; } else if (!confirm("이 일정을 삭제할까요?")) return;
       try { await removeEv(ev, scope, occS); d.close(); toast("삭제했어요."); await load(); } catch (e) { msg("삭제하지 못했어요: " + (e.message || e)); }
     };
     d.showModal();
   }
 
-  function askScope(verb) {
+  function askScope(verb, def) {
     return new Promise((res) => {
       const d = document.createElement("dialog"); d.className = "cl-dlg cl-scope";
-      d.innerHTML = `<h3>반복 일정 ${verb}</h3><div class="cl-rad"><label><input type="radio" name="sc" value="one" checked /> 이 일정만</label><label><input type="radio" name="sc" value="future" /> 이 일정 및 이후 일정</label><label><input type="radio" name="sc" value="all" /> 모든 일정</label></div>
+      d.innerHTML = `<h3>반복 일정 ${verb}</h3><div class="cl-rad"><label><input type="radio" name="sc" value="one" ${def === "one" ? "checked" : ""} /> 이 일정만</label><label><input type="radio" name="sc" value="future" /> 이 일정 및 이후 일정</label><label><input type="radio" name="sc" value="all" ${def === "all" ? "checked" : ""} /> 모든 일정</label></div>
         <div class="cl-row cl-btns"><button class="btn primary" id="sc-ok">확인</button><button class="btn" id="sc-no">취소</button></div>`;
       document.body.appendChild(d); d.showModal();
       const done = (v) => { d.close(); d.remove(); res(v); };
