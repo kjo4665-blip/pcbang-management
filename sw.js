@@ -47,7 +47,7 @@ self.addEventListener("push", (e) => {
   try { d = Object.assign(d, e.data.json()); } catch (err) {}
   e.waitUntil((async () => {
     // PC에서는 채팅 알림창(💬)을 한 번 띄운 뒤 10분 동안은 새로 띄우지 않음 (폰은 그대로)
-    if (/^💬/.test(d.title || "") && !/Mobi|Android|iPhone|iPad/i.test(self.navigator.userAgent || "")) {
+    if (/💬/.test(d.title || "") && !/Mobi|Android|iPhone|iPad/i.test(self.navigator.userAgent || "")) {
       try {
         const c = await caches.open("pcb-meta"), k = new Request("/__chat_last__");
         const r = await c.match(k), last = r ? Number(await r.text()) : 0;
