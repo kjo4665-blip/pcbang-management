@@ -88,6 +88,7 @@
   function onIncoming(m) {
     const wasSeen = seen.has(m.id);
     add(m);
+    if (isNotice(m) && myCounter) setTimeout(recheckCutoff, 1500);   // 출근 공지가 오면 카운터 화면을 새 근무자 기준으로 다시 불러옴
     if (wasSeen || isNotice(m) || isMine(m) || sentIds.has(m.id)) return;
     if (!isChatWin && !isMobile && winAlive()) return;   // 별도 채팅창이 열려 있으면 그 창이 소리·알림을 담당
     if (myCounter && !m.from_counter) { counterAlert(m); } else if (!(myCounter && m.from_counter) && !(isChatWin || chatVisible())) chime();
@@ -95,8 +96,18 @@
   }
   function markRead() { unread = 0; badge(); }
 
+  // 카운터 PC는 "가장 최근 출근" 이후의 글만 보여줍니다(근무자가 바뀌면 전 근무자 대화는 화면에서만 숨김 — 기록은 사장님 '전체 기록'에 그대로 남음).
+  let cutoff = null;
+  async function fetchCutoff() {
+    if (!myCounter) return null;
+    try { const { data } = await sb().from("attendance").select("at").eq("type", "in").order("at", { ascending: false }).limit(1); return data && data[0] ? data[0].at : null; } catch (e) { return cutoff; }
+  }
+  async function recheckCutoff() { if (!myCounter || !started) return; const c = await fetchCutoff(); if (c !== cutoff) load(); }
   async function load() {
-    const { data, error } = await sb().from("chat_messages").select("*").order("created_at", { ascending: false }).limit(200);
+    cutoff = await fetchCutoff();
+    let qy = sb().from("chat_messages").select("*").is("deleted_at", null);
+    if (cutoff) qy = qy.gte("created_at", cutoff);
+    const { data, error } = await qy.order("created_at", { ascending: false }).limit(200);
     if (error) { const l = listEl(); if (l) l.innerHTML = `<div class="chat-empty">채팅을 불러오지 못했습니다: ${esc(error.message)}</div>`; return; }
     const l = listEl(); l.innerHTML = ""; seen.clear();
     (data || []).reverse().forEach((m) => add(m, { initial: true }));
@@ -106,11 +117,12 @@
   async function catchUp() {
     loadNames();
     if (!lastAt) return load();
-    const { data } = await sb().from("chat_messages").select("*").gt("created_at", lastAt).order("created_at");
+    const { data } = await sb().from("chat_messages").select("*").is("deleted_at", null).gt("created_at", lastAt).order("created_at");
     (data || []).forEach(onIncoming);
   }
   function subscribe() {
     sb().channel("chat-" + uid).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (p) => onIncoming(p.new))   // 매장 데이터 키로 걸러지는 건 DB 권한(RLS)이 처리 — 마스터·사장 계정은 계정 id 와 매장 데이터 키가 달라 예전 필터로는 실시간 메시지가 안 왔음
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages" }, (p) => { const m = p.new; if (!m || !m.deleted_at) return; const el = $(`.cm[data-id="${m.id}"]`, listEl()); if (el) el.remove(); })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" }, (p) => { const id = p.old && p.old.id; if (!id) return; const el = $(`.cm[data-id="${id}"]`, listEl()); if (el) el.remove(); })
       .subscribe();
   }
@@ -175,8 +187,8 @@
     $("#chat-camfile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { setPending(f); setTimeout(() => $("#chat-input").focus(), 0); } e.target.value = ""; });
     listEl().addEventListener("click", async (e) => {
       const b = e.target.closest("[data-del]"); if (!b) return;
-      if (!confirm("이 메시지를 지울까요? (PC와 폰 모두에서 지워집니다)")) return;
-      const { error } = await sb().from("chat_messages").delete().eq("id", b.dataset.del);
+      if (!confirm("이 메시지를 지울까요? (채팅창에서는 사라지지만 '전체 기록'에는 남습니다)")) return;
+      const { error } = await sb().from("chat_messages").update({ deleted_at: new Date().toISOString(), deleted_by: (window.Staff && window.Staff.name) || "사장" }).eq("id", b.dataset.del);
       if (!error) { const el = b.closest(".cm"); if (el) el.remove(); }
     });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && started) { catchUp(); if (chatVisible()) markRead(); } });
@@ -328,7 +340,7 @@
 
   async function start() {
     if (started) return; const s = await Store.session(); if (!s) return;
-    uid = s.user.id; started = true; wire(); for (let i = 0; i < 3; i++) { try { const r = await sb().rpc("my_ip_is_counter"); if (!r.error) { myCounter = r.data === true; break; } } catch (e) {} await new Promise((z) => setTimeout(z, 600)); } markMySub(); await load(); await loadNames(); subscribe();
+    uid = s.user.id; started = true; wire(); for (let i = 0; i < 3; i++) { try { const r = await sb().rpc("my_ip_is_counter"); if (!r.error) { myCounter = r.data === true; document.body.classList.toggle("is-counter", myCounter); break; } } catch (e) {} await new Promise((z) => setTimeout(z, 600)); } markMySub(); await load(); await loadNames(); subscribe(); setInterval(recheckCutoff, 60000);
     $("#chat-fab").hidden = isChatWin;
     if (isChatWin) chatWinSetup(); else if (!isMobile) { lockWatcher(); autoToggle(); }
   }

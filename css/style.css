@@ -2302,3 +2302,24 @@ dialog.cr-dlg::backdrop { background:rgba(0,0,0,.45); }
 .st2-ec li > input[data-xl] { flex: 1 1 100%; }
 .st2-ec li > input[data-xa] { flex: 1 1 0; min-width: 90px; max-width: none !important; }
 .st2-ec li .st2-sv { padding: 6px 10px; font-size: 12px; }
+/* 채팅: 삭제 버튼과 전체 기록은 사장·마스터 계정(카운터 PC 제외)에서만 */
+.cm-del, .chat-arch-btn { display: none !important; }
+body.role-owner:not(.is-counter) .cm-del, body.role-master:not(.is-counter) .cm-del { display: inline !important; }
+body.role-owner:not(.is-counter) .chat-arch-btn, body.role-master:not(.is-counter) .chat-arch-btn { display: inline-block !important; }
+.ca-dlg { border: 0; border-radius: 16px; padding: 0; width: min(760px, 94vw); height: min(80vh, 760px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.ca-dlg[open] { display: flex; flex-direction: column; }
+.ca-dlg::backdrop { background: rgba(0,0,0,.45); }
+.ca-top { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+.ca-top .muted { flex: 1; font-size: 12px; }
+.ca-f { display: flex; gap: 6px; align-items: center; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1px solid #eee; }
+.ca-f input[type=text] { flex: 1; min-width: 140px; }
+.ca-list { flex: 1; overflow: auto; padding: 8px 16px; background: #fbf8f2; }
+.ca-day { position: sticky; top: 0; background: #efe7d8; border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 800; margin: 10px 0 6px; width: fit-content; }
+.ca-row { background: #fff; border-radius: 10px; padding: 8px 12px; margin: 5px 0; border-left: 4px solid #9aa3b5; }
+.ca-row.ctr { border-left-color: #2f9e6e; }
+.ca-row.del { background: #fdeeee; border-left-color: #e05555; }
+.ca-m { display: flex; gap: 8px; font-size: 12px; color: #666; align-items: center; flex-wrap: wrap; }
+.ca-m b { color: #222; }
+.ca-m em { color: #c0392b; font-style: normal; font-weight: 700; }
+.ca-b { margin-top: 3px; font-size: 14px; word-break: break-word; }
+.ca-more { padding: 8px 16px; display: flex; gap: 10px; align-items: center; border-top: 1px solid #eee; }
