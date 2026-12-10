@@ -56,8 +56,10 @@
   // 같은 메뉴(HOT/ICE)는 한 묶음
   function groups() {
     const m = new Map();
+    const seen = new Set();
     menus.forEach((r) => {
-      const k = r.cat + "|" + r.name;
+      const k = r.cat + "|" + r.name, vk = k + "|" + (r.variant || "");
+      if (seen.has(vk)) return; seen.add(vk);   // 같은 메뉴가 겹쳐 들어가 있어도 한 번만
       if (!m.has(k)) m.set(k, { key: k, cat: r.cat, name: r.name, items: [], isNew: false, sort: r.sort, photo: "" });
       const g = m.get(k); g.items.push(r); g.isNew = g.isNew || r.is_new; g.sort = Math.min(g.sort, r.sort); if (r.photo_path && !g.photo) g.photo = r.photo_path;
     });
@@ -198,7 +200,9 @@
   }
 
   // ---- 시트 내용 불러오기(시드) ----
+  let seeding = false;
   async function seed(replace) {
+    if (seeding) return; seeding = true;
     const msg = (t) => { const b = $(".rb-empty"); if (b) b.insertAdjacentHTML("beforeend", `<p class="muted">${esc(t)}</p>`); };
     try {
       const r = await fetch("data/recipe_seed.json?v=" + Date.now()); if (!r.ok) throw new Error("파일을 못 읽었어요");
@@ -214,6 +218,7 @@
       for (const e of d.extras) await Store.insert("recipe_extras", { user_id: uid, kind: e.kind, cat: e.cat, title: e.title, data: e.data, sort: e.sort });
       await load();
     } catch (e) { msg("불러오기 실패: " + (e.message || e)); alert("불러오기 실패: " + (e.message || e)); }
+    seeding = false;
   }
 
   // ---- 클릭 처리 ----
