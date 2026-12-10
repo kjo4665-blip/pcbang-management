@@ -6,8 +6,12 @@
   const go = (tab, sub) => { const t = document.querySelector(`.tab[data-tab="${tab}"]`); if (t) t.click(); if (sub) setTimeout(() => window.StockModule && window.StockModule.setSub && window.StockModule.setSub(sub), 60); };
   const empty = (t) => `<li class="hm-empty">${t}</li>`;
 
+  const QUOTES = ["오늘 한 걸음이 내일의 큰 차이를 만듭니다.", "작은 친절 하나가 단골 한 명을 만듭니다.", "꾸준함은 재능을 이기는 가장 조용한 힘입니다.", "어제보다 조금만 더, 그걸로 충분합니다.", "시작이 반이라면, 오늘 이미 절반은 해냈습니다.", "손님의 \"또 올게요\"는 우리가 쌓은 신뢰의 이름입니다.", "급할수록 기본에 충실하면 길이 보입니다.", "힘든 날도 지나가고, 해낸 하루는 남습니다.", "좋은 하루는 좋은 마무리에서 완성됩니다.", "할 수 있다고 믿는 순간 절반은 이미 이루어집니다.", "정리된 매장은 정리된 마음에서 나옵니다.", "실수는 배움의 다른 이름입니다. 다시 한 번 가봅시다.", "오늘의 수고는 반드시 내일의 여유가 됩니다.", "작은 습관이 큰 매장을 만듭니다.", "웃는 얼굴은 가장 값싸고 가장 강력한 서비스입니다.", "한 번 더 확인하는 습관이 큰 사고를 막습니다.", "함께 일하면 무거운 짐도 가벼워집니다.", "포기하지 않는 사람에게 기회는 늦게라도 옵니다.", "오늘 할 일을 오늘 끝내면 내일이 가벼워집니다.", "지금 이 순간에 집중하는 것이 최고의 준비입니다.", "천천히 가도 멈추지만 않으면 닿습니다.", "감사하는 마음은 하루를 두 배로 길게 만듭니다.", "불평 한 번 줄이고 칭찬 한 번 늘려 봅시다.", "성공은 매일 반복한 작은 노력의 합입니다.", "어려운 일일수록 작게 쪼개면 쉬워집니다.", "잘 쉬는 것도 일의 일부입니다. 오늘도 충전하세요.", "내가 먼저 인사하면 하루가 먼저 밝아집니다.", "깨끗한 자리는 손님이 가장 먼저 알아봅니다.", "목표가 있는 사람은 피곤해도 방향을 잃지 않습니다.", "오늘의 나는 어제의 나보다 한 뼘 더 자랐습니다.", "기본을 지키는 것이 가장 어려운 일이고 가장 큰 경쟁력입니다.", "걱정은 줄이고 준비는 늘리면 두려움이 작아집니다.", "좋은 팀은 서로의 빈틈을 말없이 채워 줍니다.", "끝까지 해낸 일은 자신감이라는 선물을 남깁니다.", "바쁜 날일수록 한 호흡 쉬고 시작해 봅시다.", "작은 개선 하나가 매출 한 칸을 올립니다.", "어제의 실패는 오늘의 지름길이 됩니다.", "마음이 단단한 사람은 흔들려도 쓰러지지 않습니다.", "오늘 만난 모든 손님이 우리의 내일을 만듭니다.", "지치면 잠깐 멈추세요. 그래도 당신은 잘하고 있습니다.", "수고했다는 말 한마디가 하루의 피로를 덜어 줍니다.", "변화는 작은 시도에서 시작됩니다. 오늘 하나만 바꿔 봅시다.", "일은 몸으로, 성장은 마음으로 합니다.", "숫자 뒤에는 늘 사람이 있습니다. 사람을 먼저 생각합시다.", "꾸준히 쌓은 하루하루가 가장 든든한 자산입니다.", "할까 말까 망설여질 땐, 해보는 쪽이 늘 남는 장사입니다.", "완벽보다 완료, 그리고 조금씩 더 나아지기.", "오늘도 문을 여는 용기가 매장을 살아있게 합니다.", "당신이 지킨 시간만큼 매장은 단단해집니다.", "어두운 밤이 지나야 아침이 더 밝게 느껴집니다."];
+  let lastQ = -1; window.__pickQuote = () => pickQuote();
+  function pickQuote() { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === lastQ && QUOTES.length > 1); lastQ = i; const el = document.getElementById("hm-quote"); if (el) el.textContent = "“" + QUOTES[i] + "”"; }
   async function renderHome() {
     const now = new Date(), h = now.getHours();
+    if (!document.getElementById("hm-quote")) { const d = document.createElement("div"); d.id = "hm-quote"; d.className = "hm-quote"; $("#hm-date").after(d); pickQuote(); }
     $("#hm-hi").textContent = (h < 6 ? "늦은 시간까지 수고 많으세요 🌙" : h < 12 ? "좋은 아침입니다 ☀️" : h < 18 ? "오늘도 수고 많으세요 🍿" : "저녁 영업 화이팅 🌆");
     $("#hm-date").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }) + " · " + (window.StoreName || "팝콘 PC CAFE 까치산점");
     try {
@@ -117,3 +121,5 @@
   window.loadAllModules = function () { prev && prev(); renderHome(); };
   window.HomeModule = { render: renderHome };
 })();
+
+;(function () { const v = document.getElementById("view-home"); if (!v) return; let was = v.classList.contains("is-active"); new MutationObserver(() => { const now = v.classList.contains("is-active"); if (now && !was) window.__pickQuote && window.__pickQuote(); was = now; }).observe(v, { attributes: true, attributeFilter: ["class"] }); document.addEventListener("visibilitychange", () => { if (!document.hidden && v.classList.contains("is-active")) window.__pickQuote && window.__pickQuote(); }); })();
