@@ -84,7 +84,7 @@
     }
     return out;
   }
-  const baseMs = (ev, s) => { const [h, m] = String(ev.all_day ? "09:00" : ev.start_time || "09:00").split(":").map(Number); const d = pd(s); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); };
+  const baseMs = (ev, s) => { const [h, m] = String(ev.start_time || "09:00").split(":").map(Number); const d = pd(s); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); };
   const repeatText = (ev) => {
     const r = ev.repeat; if (!r || !r.type || r.type === "none") return "";
     const n = +r.interval || 1, st = pd(ev.start_date), p = n > 1 ? `${n}` : "";
@@ -206,7 +206,7 @@
     let h = "";
     if (hol) h += `<div class="cl-it"><i style="background:#e0302c"></i><div><b>🇰🇷 ${esc(hol)}</b><small>공휴일</small></div></div>`;
     its.forEach((i) => {
-      if (i.k === "ev") { const ev = i.ev; h += `<div class="cl-it" data-open="ev:${ev.id}:${i.s}"><i style="background:${ev.color}"></i><div><b>${esc(ev.title)}</b>${i.rep ? " 🔁" : ""}<small>${ev.all_day ? (i.s !== i.e ? `${md(i.s)}~${md(i.e)} · ${Math.round(dayDiff(pd(i.s), pd(i.e))) + 1}일` : "종일") : `${String(ev.start_time || "").slice(0, 5)}${ev.end_time ? "~" + String(ev.end_time).slice(0, 5) : ""}`} · ${ev.created_by_role === "owner" ? "사장" : ev.created_by_role === "master" ? "마스터" : ""}${ev.visibility === "private" ? " 🔒" : ""}${ev.assignee ? " · 담당 " + esc(ev.assignee) : ""}</small>${ev.remind && ev.remind.length ? `<small>🔔 ${ev.remind.slice().sort((a, b) => b - a).map(remindLabel).join(" · ")}</small>` : ""}${ev.place ? `<small>📍 ${esc(ev.place)}</small>` : ""}</div></div>`; }
+      if (i.k === "ev") { const ev = i.ev; h += `<div class="cl-it" data-open="ev:${ev.id}:${i.s}"><i style="background:${ev.color}"></i><div><b>${esc(ev.title)}</b>${i.rep ? " 🔁" : ""}<small>${ev.all_day ? (i.s !== i.e ? `${md(i.s)}~${md(i.e)} · ${Math.round(dayDiff(pd(i.s), pd(i.e))) + 1}일` : "종일") : `${String(ev.start_time || "").slice(0, 5)}${ev.end_time ? "~" + String(ev.end_time).slice(0, 5) : ""}`} · ${ev.created_by_role === "owner" ? "사장" : ev.created_by_role === "master" ? "마스터" : ""}${ev.visibility === "private" ? " 🔒" : ""}${ev.assignee ? " · 담당 " + esc(ev.assignee) : ""}</small>${ev.remind && ev.remind.length ? `<small>🔔 ${ev.remind.slice().sort((a, b) => b - a).map(remindLabel).join(" · ")}${ev.all_day ? " (기준 " + String(ev.start_time || "09:00").slice(0, 5) + ")" : ""}</small>` : ""}${ev.place ? `<small>📍 ${esc(ev.place)}</small>` : ""}</div></div>`; }
       else h += `<div class="cl-it" data-open="bd:${i.b.id}:${i.s}"><i style="background:#e8a300"></i><div><b>${esc(i.title)}</b><small>이번 주 보드 · ${i.s !== i.e ? md(i.s) + "~" : ""}${md(i.e)} 마감${i.b.who ? " · 담당 " + esc(i.b.who) : ""}</small></div></div>`;
     });
     if (sc.length) h += `<div class="cl-it"><i style="background:#5d6b82"></i><div><b>👥 근무표</b>${sc.map((x) => `<small>${x.slot} · ${esc(x.n)} ${esc(x.t)}</small>`).join("")}</div></div>`;
@@ -283,11 +283,11 @@
     const customs = [...st.remind].filter((m) => !REMINDS.some((r) => r[0] === m));
     d.innerHTML = `<form method="dialog" class="cl-form" id="cl-form"><h3>${isNew ? "일정 만들기" : "일정 수정"}</h3>
       <label class="fld"><span>제목</span><input id="cf-title" maxlength="80" value="${esc(base.title)}" placeholder="예: 신규 PC 교체 공사" /></label>
-      <div class="cl-row"><label class="cl-ck"><input type="checkbox" id="cf-all" ${base.all_day ? "checked" : ""} /> 종일</label></div>
+      <div class="cl-row"><label class="cl-ck"><input type="checkbox" id="cf-all" ${base.all_day ? "checked" : ""} /> 종일</label><label class="fld cf-a" style="flex:0 0 auto"><span>알림 기준 시각 (알림이 이 시각 기준으로 울려요)</span><input type="time" id="cf-at" value="${String(base.start_time || "09:00").slice(0, 5)}" /></label></div>
       <div class="cl-row"><label class="fld"><span>시작</span><input type="date" id="cf-sd" value="${base.start_date}" /></label><label class="fld cf-t"><span>시간</span><input type="time" id="cf-st" value="${String(base.start_time || "10:00").slice(0, 5)}" /></label>
         <label class="fld"><span>끝</span><input type="date" id="cf-ed" value="${base.end_date}" /></label><label class="fld cf-t"><span>시간</span><input type="time" id="cf-et" value="${String(base.end_time || "11:00").slice(0, 5)}" /></label></div>
       <div class="fld"><span>색 · 프로젝트</span><div class="cl-row" id="cf-colors">${COLORS.map((c) => `<button type="button" class="cl-sw ${c === st.color ? "on" : ""}" style="background:${c}" data-c="${c}" aria-label="색"></button>`).join("")}<input id="cf-proj" maxlength="40" placeholder="프로젝트 이름(선택, 타임라인에서 묶여요)" value="${esc(base.project)}" style="flex:1;min-width:150px" /></div></div>
-      <div class="fld"><span>알림 (여러 개 선택 · 종일 일정은 오전 9시 기준)</span><div class="cl-row" id="cf-rem">${REMINDS.map((r) => `<button type="button" class="cl-chip ${st.remind.has(r[0]) ? "on" : ""}" data-m="${r[0]}">${r[1]}</button>`).join("")}${customs.map((m) => `<button type="button" class="cl-chip on" data-m="${m}">${remindLabel(m)}</button>`).join("")}
+      <div class="fld"><span>알림 (여러 개 선택 · 위의 시작 시각 또는 알림 기준 시각 기준)</span><div class="cl-row" id="cf-rem">${REMINDS.map((r) => `<button type="button" class="cl-chip ${st.remind.has(r[0]) ? "on" : ""}" data-m="${r[0]}">${r[1]}</button>`).join("")}${customs.map((m) => `<button type="button" class="cl-chip on" data-m="${m}">${remindLabel(m)}</button>`).join("")}
         <span class="cl-cust"><input id="cf-cm" type="number" min="1" placeholder="직접(분)" style="width:84px" /><button type="button" class="btn small" id="cf-cm-ok">추가</button></span></div></div>
       <div class="fld"><span>반복</span><select id="cf-rt">${[["none", "반복 안 함"], ["daily", "매일"], ["weekly", "매주"], ["monthly_day", "매월 같은 날"], ["monthly_nth", "매월 N번째 요일"], ["monthly_last", "매월 마지막 날"], ["yearly", "매년"]].map((o) => `<option value="${o[0]}" ${st.rtype === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>
         <div id="cf-rsub" class="cl-rsub"></div></div>
@@ -298,7 +298,7 @@
       <p class="muted" id="cf-msg"></p>
       <div class="cl-row cl-btns"><button type="button" class="btn primary" id="cf-save">저장</button>${isNew ? "" : '<button type="button" class="btn danger" id="cf-del">삭제</button>'}<button type="button" class="btn" id="cf-no">취소</button></div></form>`;
     const q = (s) => $(s, d), msg = (t) => (q("#cf-msg").textContent = t);
-    const syncAll = () => { $$(".cf-t", d).forEach((x) => (x.hidden = q("#cf-all").checked)); };
+    const syncAll = () => { $$(".cf-t", d).forEach((x) => (x.hidden = q("#cf-all").checked)); $$(".cf-a", d).forEach((x) => (x.hidden = !q("#cf-all").checked)); };
     q("#cf-all").onchange = syncAll; syncAll();
     q("#cf-colors").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; st.color = b.dataset.c; $$(".cl-sw", d).forEach((x) => x.classList.toggle("on", x === b)); };
     q("#cf-rem").onclick = (e) => { const b = e.target.closest("[data-m]"); if (!b) return; const m = +b.dataset.m; if (st.remind.has(m)) st.remind.delete(m); else st.remind.add(m); b.classList.toggle("on", st.remind.has(m)); };
@@ -321,7 +321,7 @@
     q("#cf-rt").onchange = sub; q("#cf-sd").onchange = sub; sub();
     q("#cf-no").onclick = () => d.close();
     const readForm = () => {
-      const f = { title: q("#cf-title").value.trim(), all_day: q("#cf-all").checked, start_date: q("#cf-sd").value, end_date: q("#cf-ed").value || q("#cf-sd").value, start_time: q("#cf-all").checked ? null : q("#cf-st").value, end_time: q("#cf-all").checked ? null : q("#cf-et").value, color: st.color, project: q("#cf-proj").value.trim(), remind: [...st.remind].sort((a, b) => b - a), visibility: q("#cf-vis").value, assignee: q("#cf-as").value, place: q("#cf-place").value.trim(), memo: q("#cf-memo").value.trim() };
+      const f = { title: q("#cf-title").value.trim(), all_day: q("#cf-all").checked, start_date: q("#cf-sd").value, end_date: q("#cf-ed").value || q("#cf-sd").value, start_time: q("#cf-all").checked ? (q("#cf-at").value || "09:00") : q("#cf-st").value, end_time: q("#cf-all").checked ? null : q("#cf-et").value, color: st.color, project: q("#cf-proj").value.trim(), remind: [...st.remind].sort((a, b) => b - a), visibility: q("#cf-vis").value, assignee: q("#cf-as").value, place: q("#cf-place").value.trim(), memo: q("#cf-memo").value.trim() };
       if (!f.title) return msg("제목을 입력해 주세요.") || null;
       if (!f.start_date) return msg("시작 날짜를 골라 주세요.") || null;
       if (f.end_date < f.start_date) return msg("끝 날짜가 시작보다 빨라요.") || null;
