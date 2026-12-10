@@ -85,7 +85,7 @@
   function paintHeader() {
     const nm = $("#store-name");
     if (me && nm && (stores.length > 1 || role !== "owner") && me.name) nm.textContent = me.name;
-    if (me && me.name && !window.StoreName) { document.title = me.name + " 관리"; try { if (window.__paintChatWinBar) window.__paintChatWinBar(); } catch (e) {} }
+    if (me && me.name && !window.StoreName) { document.title = document.documentElement.classList.contains("chatwin") ? "채팅창 - " + me.name : me.name + " 관리"; try { if (window.__paintChatWinBar) window.__paintChatWinBar(); } catch (e) {} }
     const brand = $(".brand-name");
     if (brand && stores.length > 1 && !$("#store-switch")) {
       const s = document.createElement("select"); s.id = "store-switch"; s.title = "매장 바꾸기";

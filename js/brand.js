@@ -7,7 +7,7 @@
     window.StoreName = name || "";
     const show = name || (window.Team && window.Team.store() && window.Team.store().name) || DEFAULT;
     $("#store-name").textContent = show;
-    document.title = show + " 관리";
+    document.title = document.documentElement.classList.contains("chatwin") ? "채팅창 - " + show : show + " 관리";
     const d = $("#hm-date"); if (d && d.textContent.includes(" · ")) d.textContent = d.textContent.replace(/ · [^·]*$/, " · " + (name || "팝콘 PC CAFE 까치산점"));
   }
   async function load() {
