@@ -267,7 +267,7 @@
     const guard = (on) => { try { window.postMessage({ src: "pcb-app", type: on ? "guard-on" : "guard-off", kind: "chat" }, location.origin); } catch (e) {} };
     const guardTick = () => { let lk = false; try { lk = localStorage.getItem(LOCK) === "1"; } catch (e) {} if (lk && !closeOK) guard(true); }; guardTick(); setInterval(guardTick, 20000);
     try { if (navigator.locks) navigator.locks.request(LOCKNAME, () => new Promise(() => {})); } catch (e) {}   // 이 창이 살아 있는 동안 잠금을 쥐고 있음
-    setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
+    setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
     window.addEventListener("beforeunload", (e) => { if (closeOK) return; try { if (localStorage.getItem(LOCK) !== "1") return; } catch (x) {} e.preventDefault(); e.returnValue = ""; });
     window.addEventListener("pagehide", () => { if (closeOK) { try { localStorage.removeItem(ALIVE); localStorage.removeItem(LOCK); } catch (e) {} } });
     const dlg = document.createElement("dialog"); dlg.id = "chat-close-dlg";
