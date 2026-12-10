@@ -2296,3 +2296,5 @@ dialog.cr-dlg::backdrop { background:rgba(0,0,0,.45); }
 .st2-ecrow .st2-ecs { margin-top: 0; }
 .st2-sv { border: 0; background: #171717; color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .st2-sv:active { transform: scale(.95); }
+.st2-load { margin: 10px 0 4px; width: 100%; border: 0; background: #2f9e6e; color: #fff; border-radius: 10px; padding: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
+.st2-load:active { transform: scale(.98); }

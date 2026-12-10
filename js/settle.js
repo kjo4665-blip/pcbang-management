@@ -200,6 +200,26 @@
     $("#cs-note").value = ""; extra = { expenses: [], card: [], etc: [], income: [], vault: [] }; renderExtra();
     $("#cs-msg").textContent = ""; $("#cs-msg2").textContent = "";
   });
+  // 교대별 정산 기록에서 "왼쪽에 불러오기" — 그 정산의 입력값을 입력칸에 채웁니다(정산자는 바꾸지 않음).
+  window.SettleLoad = function (c) {
+    const pl = c.payload || {};
+    if (!pl.counter && !pl.kiosk && !pl.expenses) return false;
+    const rd = document.querySelector(`input[name="csmode"][value="${pl.counterMode === "direct" ? "direct" : "counts"}"]`);
+    if (rd) { rd.checked = true; rd.dispatchEvent(new Event("change", { bubbles: true })); }
+    DENOMS.forEach((_, i) => {
+      q("c", i).value = pl.counterMode === "direct" ? "" : (Number((pl.counter || [])[i]) || "");
+      q("k", i).value = Number((pl.kiosk || [])[i]) || "";
+    });
+    if (pl.counterMode === "direct") $("#cs-counter-direct").value = pl.counterDirect || "";
+    $("#cs-system").value = c.system_cash != null ? c.system_cash : "";
+    $("#cs-note").value = c.note || "";
+    extra = { expenses: [], card: [], etc: [], income: [], vault: [] };
+    for (const k of Object.keys(extra)) extra[k] = (pl[k] || []).map((x) => ({ label: x.label || "", amount: Number(x.amount) || 0 }));
+    renderExtra();
+    const m = `${String(c.date).slice(5)} ${c.actor} 정산 내용을 불러왔어요. 저장하면 새 기록으로 추가됩니다.`;
+    $("#cs-msg").textContent = m; if ($("#cs-msg2")) $("#cs-msg2").textContent = m;
+    return true;
+  };
   build();
   paintClockBox();
   $("#settle-month").value = new Date().toISOString().slice(0, 7);

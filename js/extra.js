@@ -197,6 +197,7 @@
     try {
       const month = $("#settle-month") ? $("#settle-month").value : "";
       const rows = (await Store.list("cash_settlements", { order: "date", ascending: false, limit: 300 })).filter((c) => !month || String(c.date).startsWith(month));
+      window.__csRows = rows;
       const SH = { morning: "오전", afternoon: "오후", night: "야간" };
       const DN = [["50,000원권", "장"], ["10,000원권", "장"], ["5,000원권", "장"], ["1,000원권", "장"], ["500원", "개"], ["100원", "개"], ["50원", "개"], ["10원", "개"], ["500원 묶음", "개"], ["100원 묶음", "개"]];
       const cnt = (arr) => (Array.isArray(arr) ? arr : []).map((n, i) => (Number(n) ? `<li><span>${DN[i] ? DN[i][0] : "권종 " + (i + 1)}</span><b>${Number(n).toLocaleString("ko-KR")}${DN[i] ? DN[i][1] : ""}</b></li>` : "")).join("");
@@ -216,6 +217,7 @@
           h += sec("💸 카운터 현금 지출", lst(pl.expenses)) + sec("💳 카운터 카드 지출", lst(pl.card)) + sec("👛 기타지출(현금)", lst(pl.etc)) + sec("📥 현금 수입", lst(pl.income));
         }
         h += `<h5>📝 메모</h5><p class="${c.note ? "" : "muted"}">${c.note ? esc(c.note) : "메모 없음"}</p>`;
+        if (hasPl) h += `<button type="button" class="st2-load" data-cs-load="${c.id}">⬅ 왼쪽 입력칸에 불러오기</button>`;
         return h;
       };
       $("#settle-list").innerHTML = rows.length ? rows.map((c) => {
@@ -230,6 +232,14 @@
   }
   $("#settle-list").addEventListener("click", async (e) => {
     const t = e.target;
+    if (t.dataset.csLoad) {
+      const row = (window.__csRows || []).find((x) => String(x.id) === t.dataset.csLoad);
+      if (!row || !window.SettleLoad) return;
+      const dirty = [...document.querySelectorAll("#view-settle input[type=number]")].some((i) => Number(i.value));
+      if (dirty && !confirm("지금 입력칸에 있는 값이 이 정산 내용으로 바뀝니다. 불러올까요?")) return;
+      if (window.SettleLoad(row)) window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (!t.dataset.csVoid) {
       const li = t.closest("[data-cs-row]"); if (!li || t.closest(".st2-det")) return;
       const d = li.querySelector(".st2-det"); d.hidden = !d.hidden;
