@@ -23,8 +23,8 @@
     return b;
   }
   function paint() {
-    if (!MQ.matches || !tabs()) { document.body.classList.remove("has-mnav"); return; }
-    document.body.classList.add("has-mnav");
+    if (!MQ.matches || !tabs()) { if (document.body.classList.contains("has-mnav")) document.body.classList.remove("has-mnav"); return; }
+    if (!document.body.classList.contains("has-mnav")) document.body.classList.add("has-mnav");
     const main = MAIN.map(m => m[0]), shown = MAIN.map(m => tabEl(m[0])).filter(ok);
     bar.textContent = ""; sheet.textContent = "";
     shown.forEach(el => bar.appendChild(item(el, "mn")));
