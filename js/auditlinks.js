@@ -8,11 +8,20 @@
     d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><p class="muted">${note}</p>
       <input id="al-url" readonly value="${esc(url)}" style="width:100%" />
       <p id="al-cm" class="muted"></p>
-      <div class="row"><button type="button" class="btn" id="al-close">닫기</button><button type="button" class="btn" id="al-copy">링크 복사</button><a class="btn primary" id="al-open" href="${esc(url)}" target="_blank" rel="noopener">${esc(openLabel)}</a></div></form>`;
+      <div class="row"><button type="button" class="btn" id="al-close">닫기</button><button type="button" class="btn" id="al-copy">링크 복사</button><button type="button" class="btn" id="al-sms">💬 문자 보내기</button><a class="btn primary" id="al-open" href="${esc(url)}" target="_blank" rel="noopener">${esc(openLabel)}</a></div></form>`;
     document.body.appendChild(d); d.showModal();
     const inp = d.querySelector("#al-url"); inp.select();
     d.querySelector("#al-close").onclick = () => { d.close(); d.remove(); };
     d.addEventListener("cancel", () => d.remove());
+    d.querySelector("#al-sms").onclick = async () => {
+      const text = `${title.replace(/^\S+\s*/, "")}\n${url}`;
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        location.href = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "sms:&body=" + encodeURIComponent(text) : "sms:?body=" + encodeURIComponent(text);
+      } else {
+        try { await navigator.clipboard.writeText(text); } catch (e) { inp.select(); document.execCommand && document.execCommand("copy"); }
+        d.querySelector("#al-cm").textContent = "PC에서는 문자 앱을 열 수 없어요. 문자 내용을 복사했으니 붙여넣어 보내세요.";
+      }
+    };
     d.querySelector("#al-copy").onclick = async () => {
       try { await navigator.clipboard.writeText(url); d.querySelector("#al-cm").textContent = "✅ 복사했어요. 카톡에 붙여넣기 하세요."; }
       catch (e) { inp.select(); document.execCommand && document.execCommand("copy"); d.querySelector("#al-cm").textContent = "복사했어요. (안 되면 위 주소를 길게 눌러 복사해 주세요)"; }
