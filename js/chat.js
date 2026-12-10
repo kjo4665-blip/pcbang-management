@@ -263,6 +263,9 @@
     window.__paintChatWinBar = () => { const nm = (window.StoreName || (window.Team && window.Team.store() && window.Team.store().name) || "").trim(); const b = bar.querySelector("b"); if (b) b.textContent = "💬 채팅" + (nm ? " · " + nm : ""); };
     window.__paintChatWinBar(); setTimeout(window.__paintChatWinBar, 1500); setTimeout(window.__paintChatWinBar, 4000);
     const beat = () => { try { localStorage.setItem(ALIVE, String(Date.now())); } catch (e) {} }; beat(); setInterval(beat, 2000);
+    // 크롬 확장 프로그램이 있으면 이 창을 지켜 달라고 알림 (X 로 닫히면 확장이 바로 다시 엽니다 — 비밀번호로 끄면 해제)
+    const guard = (on) => { try { window.postMessage({ src: "pcb-app", type: on ? "guard-on" : "guard-off", kind: "chat" }, location.origin); } catch (e) {} };
+    const guardTick = () => { let lk = false; try { lk = localStorage.getItem(LOCK) === "1"; } catch (e) {} if (lk && !closeOK) guard(true); }; guardTick(); setInterval(guardTick, 20000);
     try { if (navigator.locks) navigator.locks.request(LOCKNAME, () => new Promise(() => {})); } catch (e) {}   // 이 창이 살아 있는 동안 잠금을 쥐고 있음
     setInterval(() => { const on = actx && actx.state === "running"; $("#chatwin-snd").textContent = on ? "🔔 알림음 켜짐" : "🔕 이 창을 한 번 클릭하면 알림음이 켜져요"; }, 800);
     window.addEventListener("beforeunload", (e) => { if (closeOK) return; try { if (localStorage.getItem(LOCK) !== "1") return; } catch (x) {} e.preventDefault(); e.returnValue = ""; });
@@ -277,7 +280,7 @@
       const r = window.AdminPw ? await window.AdminPw.check($("#chat-close-pw").value) : "none";
       if (r === "bad") { $("#chat-close-pw").value = ""; return msg("비밀번호가 맞지 않습니다."); }
       if (r === "none" && !confirm("관리자 비밀번호가 아직 정해지지 않았습니다.\n(직원관리 메뉴에서 정할 수 있어요) 그래도 끌까요?")) return;
-      closeOK = true; dlg.close(); try { localStorage.removeItem(LOCK); localStorage.removeItem(ALIVE); } catch (e) {} window.close();
+      closeOK = true; try { window.postMessage({ src: "pcb-app", type: "guard-off", kind: "chat" }, location.origin); } catch (e) {} dlg.close(); try { localStorage.removeItem(LOCK); localStorage.removeItem(ALIVE); } catch (e) {} window.close();
       setTimeout(() => { closeOK = false; }, 1500);
     };
     $("#chat-close-ok").addEventListener("click", go);
@@ -331,5 +334,5 @@
   }
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); start(); };
-  window.ChatModule = { markRead };
+  window.ChatModule = { markRead, isCounter: () => myCounter === true };
 })();

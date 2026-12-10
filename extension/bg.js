@@ -519,7 +519,38 @@ async function chatWinCheck(sender) {
     if (sender && sender.tab) chrome.tabs.sendMessage(sender.tab.id, { pcb: { type: "chatwin", alive } }).catch(() => {});
   } catch (e) {}
 }
+// ---- 창 지킴이: 카운터 PC 의 앱 창·채팅창이 비밀번호 없이 닫히면(X 버튼) 같은 창을 바로 다시 엽니다 ----
+// 앱이 "이 창을 지켜 주세요(guard-on)"를 20초마다 알려 오고, 관리자 비밀번호로 끄면 "guard-off"를 보냅니다.
+const GK = "pcbGuards";
+async function guardSet(sender, kind, on) {
+  try {
+    const tab = sender && sender.tab; if (!tab) return;
+    const all = (await chrome.storage.local.get(GK))[GK] || {};
+    if (!on) { delete all[tab.windowId]; await chrome.storage.local.set({ [GK]: all }); return; }
+    const w = await chrome.windows.get(tab.windowId);
+    all[tab.windowId] = { kind, url: tab.url, type: w.type === "normal" ? "normal" : "popup", width: w.width, height: w.height, left: w.left, top: w.top, state: w.state, at: Date.now() };
+    // 오래된 기록 정리 (창 번호는 크롬을 다시 켜면 바뀜)
+    Object.keys(all).forEach((k) => { if (Date.now() - (all[k].at || 0) > 10 * 60000) delete all[k]; });
+    await chrome.storage.local.set({ [GK]: all });
+  } catch (e) {}
+}
+chrome.windows.onRemoved.addListener(async (id) => {
+  try {
+    const all = (await chrome.storage.local.get(GK))[GK] || {};
+    const r = all[id]; if (!r) return;
+    delete all[id]; await chrome.storage.local.set({ [GK]: all });
+    if (Date.now() - (r.at || 0) > 90000) return;   // 앱이 한동안 신호를 안 보낸 창(꺼진 앱·오래된 기록)은 되살리지 않음
+    const now = Date.now(), rl = ((await chrome.storage.local.get("pcbGuardRL")).pcbGuardRL || []).filter((t) => now - t < 60000);
+    if (rl.length >= 6) return;                      // 1분에 6번 넘게 닫히면 되살리기를 멈춤(무한 반복 방지)
+    rl.push(now); await chrome.storage.local.set({ pcbGuardRL: rl });
+    const o = { url: r.url, type: r.type, focused: true };
+    if (r.width && r.height) Object.assign(o, { width: r.width, height: r.height, left: r.left, top: r.top });
+    await chrome.windows.create(o);
+  } catch (e) {}
+});
 chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === "guard-on") guardSet(sender, m.kind, true);
+  if (m.type === "guard-off") guardSet(sender, m.kind, false);
   if (m.type === "chatwin-check") chatWinCheck(sender);
   if (m.type === "raise-chat") raiseChat(sender);
   if (m.type === "gm-stash") chrome.storage.local.set({ gmPending: { n: m.n, t: m.t, s: m.s ? 1 : 0, at: Date.now() } });
