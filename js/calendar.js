@@ -94,7 +94,7 @@
 
   // ---------- 상태 ----------
   const LS = "pcbang.cal.ui";
-  let events = [], board = [], sched = new Map(), emps = [], loaded = false, busy = false;
+  let me = null, events = [], board = [], sched = new Map(), emps = [], loaded = false, busy = false;
   let cfg = { holidays: true, sound: true, popup: true, defRemind: [30] }, cfgRow = null;
   let ui = { mode: "month", layers: { owner: true, master: true, hol: true, board: true, sched: false } };
   try { Object.assign(ui, JSON.parse(localStorage.getItem(LS) || "{}")); ui.layers = Object.assign({ owner: true, master: true, hol: true, board: true, sched: false }, ui.layers); } catch (e) {}
@@ -107,7 +107,7 @@
   async function load() {
     if (busy) return; busy = true;
     try {
-      const ses = window.Store && (await window.Store.session()); if (!ses || !canUse()) return;
+      const ses = window.Store && (await window.Store.session()); if (!ses || !canUse()) return; me = ses.user.id;
       const [ev, bd, wk, em, st] = await Promise.all([
         sb().from(T).select("*").order("start_date", { ascending: true }).limit(3000),
         sb().from("board_tasks").select("id,title,cat,who,due,start_on,done").eq("done", false).limit(500),
@@ -131,7 +131,7 @@
   }
 
   // ---------- 보기용 항목 만들기 ----------
-  const showEv = (ev) => (ev.created_by_role === "owner" ? ui.layers.owner : ev.created_by_role === "master" ? ui.layers.master : true);
+  const showEv = (ev) => role() !== "owner" ? true : (ev.created_by_role === "owner" ? ui.layers.owner : ev.created_by_role === "master" ? ui.layers.master : true);
   function itemsFor(from, to) {
     const out = [];
     events.filter(showEv).forEach((ev) => occurrences(ev, from, to).forEach((o) => out.push({ k: "ev", ev, s: o.s, e: o.e, title: ev.title, color: ev.color, time: ev.all_day ? "" : String(ev.start_time || "").slice(0, 5), rep: !!(ev.repeat && ev.repeat.type && ev.repeat.type !== "none") })));
@@ -162,7 +162,7 @@
       <span class="cl-seg">${modes.map((m) => `<button type="button" class="${ui.mode === m[0] ? "on" : ""}" data-mode="${m[0]}">${m[1]}</button>`).join("")}</span>
       <button type="button" class="btn small" data-act="search">🔍</button><button type="button" class="btn small" data-act="cfg">⚙ 일정 설정</button>
       <button type="button" class="btn primary cl-add" data-act="new">＋ 일정 만들기</button></div>
-      <div class="cl-lay"><span class="muted">보기</span>${lay("owner", "사장")}${lay("master", "마스터")}${lay("hol", "🇰🇷 공휴일")}${lay("board", "📋 이번 주 보드")}${lay("sched", "👥 근무표")}</div>
+      <div class="cl-lay"><span class="muted">보기</span>${role() === "owner" ? lay("owner", "사장") + lay("master", "마스터") : ""}${lay("hol", "🇰🇷 공휴일")}${lay("board", "📋 이번 주 보드")}${lay("sched", "👥 근무표")}</div>
       <div class="cl-body cl-${ui.mode}">${ui.mode === "month" ? monthHtml() : ui.mode === "week" ? weekHtml() : ui.mode === "proj" ? projHtml() : listHtml()}</div>
       <div class="cl-bell" id="cl-bell"></div>`;
     paintBell();
@@ -274,7 +274,7 @@
 
   function openForm(ev, occ, presetDate) {
     const isNew = !ev, d = dlg();
-    const base = ev ? JSON.parse(JSON.stringify(ev)) : { title: "", memo: "", place: "", start_date: presetDate || sel, end_date: presetDate || sel, all_day: true, start_time: "10:00", end_time: "11:00", color: COLORS[0], project: "", remind: (cfg.defRemind || [30]).slice(), repeat: null, visibility: "all", assignee: "" };
+    const base = ev ? JSON.parse(JSON.stringify(ev)) : { title: "", memo: "", place: "", start_date: presetDate || sel, end_date: presetDate || sel, all_day: true, start_time: "10:00", end_time: "11:00", color: COLORS[0], project: "", remind: (cfg.defRemind || [30]).slice(), repeat: null, visibility: "private", assignee: "" };
     let occS = occ || base.start_date; const len = dayDiff(pd(base.start_date), pd(base.end_date));
     if (ev && occ) { base.start_date = occ; base.end_date = ymd(addDays(pd(occ), len)); }
     const rp = base.repeat && base.repeat.type ? base.repeat : { type: "none", interval: 1, days: [], nth: 0, until: null, count: null };
@@ -291,7 +291,7 @@
         <span class="cl-cust"><input id="cf-cm" type="number" min="1" placeholder="직접(분)" style="width:84px" /><button type="button" class="btn small" id="cf-cm-ok">추가</button></span></div></div>
       <div class="fld"><span>반복</span><select id="cf-rt">${[["none", "반복 안 함"], ["daily", "매일"], ["weekly", "매주"], ["monthly_day", "매월 같은 날"], ["monthly_nth", "매월 N번째 요일"], ["monthly_last", "매월 마지막 날"], ["yearly", "매년"]].map((o) => `<option value="${o[0]}" ${st.rtype === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>
         <div id="cf-rsub" class="cl-rsub"></div></div>
-      <div class="cl-row"><label class="fld"><span>공개 범위</span><select id="cf-vis"><option value="all" ${base.visibility === "all" ? "selected" : ""}>사장·마스터 모두 보기</option><option value="private" ${base.visibility === "private" ? "selected" : ""}>나만 보기 🔒</option></select></label>
+      <div class="cl-row">${role() === "master" ? `<label class="fld"><span>공개 범위</span><select id="cf-vis"><option value="private" ${base.visibility !== "all" ? "selected" : ""}>나만 보기 🔒</option><option value="all" ${base.visibility === "all" ? "selected" : ""}>사장님과 공유</option></select></label>` : ""}
         <label class="fld"><span>담당자</span><select id="cf-as"><option value="">없음</option>${emp}</select></label></div>
       <label class="fld"><span>장소</span><input id="cf-place" maxlength="80" value="${esc(base.place)}" /></label>
       <label class="fld"><span>메모</span><textarea id="cf-memo" rows="3">${esc(base.memo)}</textarea></label>
@@ -321,7 +321,7 @@
     q("#cf-rt").onchange = sub; q("#cf-sd").onchange = sub; sub();
     q("#cf-no").onclick = () => d.close();
     const readForm = () => {
-      const f = { title: q("#cf-title").value.trim(), all_day: q("#cf-all").checked, start_date: q("#cf-sd").value, end_date: q("#cf-ed").value || q("#cf-sd").value, start_time: q("#cf-all").checked ? (q("#cf-at").value || "09:00") : q("#cf-st").value, end_time: q("#cf-all").checked ? null : q("#cf-et").value, color: st.color, project: q("#cf-proj").value.trim(), remind: [...st.remind].sort((a, b) => b - a), visibility: q("#cf-vis").value, assignee: q("#cf-as").value, place: q("#cf-place").value.trim(), memo: q("#cf-memo").value.trim() };
+      const f = { title: q("#cf-title").value.trim(), all_day: q("#cf-all").checked, start_date: q("#cf-sd").value, end_date: q("#cf-ed").value || q("#cf-sd").value, start_time: q("#cf-all").checked ? (q("#cf-at").value || "09:00") : q("#cf-st").value, end_time: q("#cf-all").checked ? null : q("#cf-et").value, color: st.color, project: q("#cf-proj").value.trim(), remind: [...st.remind].sort((a, b) => b - a), visibility: q("#cf-vis") ? q("#cf-vis").value : "private", assignee: q("#cf-as").value, place: q("#cf-place").value.trim(), memo: q("#cf-memo").value.trim() };
       if (!f.title) return msg("제목을 입력해 주세요.") || null;
       if (!f.start_date) return msg("시작 날짜를 골라 주세요.") || null;
       if (f.end_date < f.start_date) return msg("끝 날짜가 시작보다 빨라요.") || null;
@@ -487,7 +487,7 @@
     if (!loaded || now - lastFetch > 120000) { lastFetch = now; if (!loaded) { await load(); return; } else load(); }
     const from = ymd(addDays(todayD(), -1)), to = ymd(addDays(todayD(), 2)), f = fired();
     events.forEach((ev) => {
-      if (!ev.remind || !ev.remind.length) return;
+      if (!ev.remind || !ev.remind.length || (ev.created_by && me && ev.created_by !== me)) return;
       occurrences(ev, from, to).forEach((o) => ev.remind.forEach((m) => {
         const fire = baseMs(ev, o.s) - m * 60000, k = `c:${ev.id}:${o.s}:${m}`;
         if (f[k] || now < fire || now - fire > 30 * 60000) return;
