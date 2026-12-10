@@ -5,7 +5,7 @@
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) { window.PcMode = { unlock() {}, lock() {}, setAllow() {}, refresh() {} }; return; }
   const nav = document.getElementById("tabs"); if (!nav) return;
   const KEY = "pcbang.pcadmin.until", LIMIT = 30 * 60 * 1000;
-  const ALLOW = ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"], STOCK_OK = ["audit", "paid", "unpaid"];
+  const ALLOW = ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide", "recipebook"], STOCK_OK = ["audit", "paid", "unpaid"];
   const until = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return 0; } };
   const full = () => /\brole-(owner|master)\b/.test(document.body.className);   // 사장·마스터는 이메일 로그인만으로 전체 권한 (마스터는 관리자 설정·관리자 비번만 숨김)
   const admin = () => !document.body.classList.contains("role-staff") && (full() || Date.now() < until());

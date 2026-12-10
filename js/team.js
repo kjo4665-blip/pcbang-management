@@ -64,7 +64,7 @@
   }
   // 알바 첫 화면: 처음 입장하면 홈, 이후에도 알바가 못 쓰는 메뉴 주소로 열리면 홈으로 보냅니다
   function landStaff() {
-    const ok = isMob ? ["home", "board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"] : ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"];
+    const ok = isMob ? ["home", "board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide", "recipebook"] : ["board", "schedule", "home", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide", "recipebook"];
     const first = "home";
     let flag = false; try { flag = localStorage.getItem("pcb_land") === "1"; localStorage.removeItem("pcb_land"); } catch (e) {}
     const cur = (location.hash || "#home").slice(1);

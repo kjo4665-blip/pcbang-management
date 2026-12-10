@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=218" />
+  <link rel="stylesheet" href="css/style.css?v=219" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -144,6 +144,7 @@
       <button data-tab="monthly" class="tab" style="--o:42"><span class="ti">📅</span><span class="tl">월 정산</span></button>
       <button data-tab="notice" class="tab" style="--o:13"><span class="ti">📢</span><span class="tl">공지</span></button>
       <button data-tab="checklist" class="tab" style="--o:23"><span class="ti">📝</span><span class="tl">업무리스트</span></button>
+      <button data-tab="recipebook" class="tab" style="--o:50"><span class="ti">📖</span><span class="tl">레시피 북</span></button>
       <button data-tab="recipe" class="tab" style="--o:51"><span class="ti">🍳</span><span class="tl">레시피</span></button>
       <button data-tab="cost" class="tab" style="--o:52"><span class="ti">🧮</span><span class="tl">원가율</span></button>
       <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
@@ -770,6 +771,7 @@
         </div>
       </section>
 
+      <section id="view-recipebook" class="view"><div id="rb-root"></div></section>
       <section id="view-recipe" class="view">
         <div class="card">
           <h2>레시피</h2>
@@ -800,12 +802,13 @@
   <script defer src="js/suggest.js?v=3"></script>
   <script defer src="js/board.js?v=4"></script>
   <script defer src="js/calendar.js?v=6"></script>
+  <script defer src="js/recipebook.js?v=1"></script>
   <script defer src="js/pclogout.js?v=1"></script>
   <script defer src="js/notifyforce.js?v=2"></script>
   <script defer src="js/appguard.js?v=1"></script>
   <script defer src="js/schedule.js?v=10"></script>
-  <script defer src="js/team.js?v=12"></script>
-  <script defer src="js/staffmenu.js?v=2"></script>
+  <script defer src="js/team.js?v=13"></script>
+  <script defer src="js/staffmenu.js?v=3"></script>
   <script defer src="js/repair.js?v=93"></script>
   <script defer src="js/checklist_data.js?v=63"></script>
   <script defer src="js/checklist.js?v=67"></script>
@@ -818,14 +821,14 @@
   <script defer src="js/guide.js?v=1"></script>
   <script defer src="js/staff.js?v=18"></script>
   <script defer src="js/staffui.js?v=9"></script>
-  <script defer src="js/mlock.js?v=19"></script>
+  <script defer src="js/mlock.js?v=20"></script>
   <script defer src="js/staffpin.js?v=8"></script>
   <script defer src="js/brand.js?v=2"></script>
   <script defer src="js/brandset.js?v=3"></script>
   <script defer src="js/navsort.js?v=3"></script>
   <script defer src="js/noticegate.js?v=4"></script>
   <script defer src="js/backup.js?v=1"></script>
-  <script defer src="js/pcmode.js?v=11"></script>
+  <script defer src="js/pcmode.js?v=12"></script>
   <script defer src="js/stafflock.js?v=1"></script>
   <script defer src="js/extra.js?v=68"></script>
   <script defer src="js/alerts.js?v=65"></script>

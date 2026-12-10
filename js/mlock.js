@@ -1,7 +1,7 @@
 // 모바일 잠금: 폰에서는 관리자 비밀번호를 입력하기 전까지 재고·채팅만 쓸 수 있습니다 (잠금 해제 후 15분 뒤 자동 잠금).
 (function () {
   if (!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return;
-  const OPEN0 = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"], LIMIT = 30 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
+  const OPEN0 = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide", "recipebook"], LIMIT = 30 * 60 * 1000, KEY = "pcbang.mlock.until", FKEY = "pcbang.mlock.forever";
   const OPEN = OPEN0.slice(), base = { list: OPEN0.slice() }; // 매장이 정한 폰 허용 메뉴(base) + 알바 계정은 홈도 열어 둡니다
   const syncOpen = () => { const st = document.body.classList.contains("role-staff"), before = OPEN.join(","); OPEN.splice(0, OPEN.length, ...base.list.filter((x) => x !== "home"), ...(st || base.list.includes("home") ? ["home"] : [])); return before !== OPEN.join(","); };
   new MutationObserver(() => { if (syncOpen() && window.MLock) { window.MLock.syncOpen(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); syncOpen();

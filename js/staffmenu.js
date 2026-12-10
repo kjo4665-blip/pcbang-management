@@ -3,8 +3,8 @@
 (function () {
   const sb = () => window.Store.client();
   const NEVER = ["home", "team", "admin", "staff"];                       // 항상 사장·마스터 전용 (홈은 항상 허용)
-  const DEF_PC = ["board", "schedule", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide"];
-  const DEF_MOB = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide"];
+  const DEF_PC = ["board", "schedule", "settle", "order", "notice", "chat", "attendance", "checklist", "repair", "suggest", "guide", "recipebook"];
+  const DEF_MOB = ["board", "schedule", "stock", "chat", "repair", "checklist", "suggest", "guide", "recipebook"];
   let cfg = { pc: DEF_PC.slice(), mobile: DEF_MOB.slice() };
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
