@@ -110,7 +110,7 @@
     (data || []).forEach(onIncoming);
   }
   function subscribe() {
-    sb().channel("chat-" + uid).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: "user_id=eq." + uid }, (p) => onIncoming(p.new))
+    sb().channel("chat-" + uid).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (p) => onIncoming(p.new))   // 매장 데이터 키로 걸러지는 건 DB 권한(RLS)이 처리 — 마스터·사장 계정은 계정 id 와 매장 데이터 키가 달라 예전 필터로는 실시간 메시지가 안 왔음
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" }, (p) => { const id = p.old && p.old.id; if (!id) return; const el = $(`.cm[data-id="${id}"]`, listEl()); if (el) el.remove(); })
       .subscribe();
   }
