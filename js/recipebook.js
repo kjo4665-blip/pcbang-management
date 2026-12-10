@@ -17,6 +17,29 @@
   const url = (p) => (p ? sb().storage.from("recipes").getPublicUrl(p).data.publicUrl : "");
   const hl = (s) => esc(s).replace(/(\d+(?:\.\d+)?\s?(?:펌프|스푼|샷|ml|g|개|봉|캔|병|분|초|바퀴|조각|큰술|인분)|\d\/\d)/g, "<b>$1</b>");
 
+  // 시트 사진 일괄 가져오기: 크롬 창 이름(window.name)에 실려 온 사진을 한 번만 올림
+  async function importPhotos() {
+    if (!isAdmin() || !menus.length || String(window.name).indexOf("RBIMG:") !== 0) return;
+    let arr; try { arr = JSON.parse(window.name.slice(6)); } catch (e) { return; }
+    window.name = "";
+    const nk = (x) => String(x || "").replace(/\s+/g, ""), done = new Set(); let ok = 0, miss = [];
+    for (const it of arr) {
+      const rows = menus.filter((r) => r.cat === it.cat && nk(r.name) === nk(it.name));
+      if (!rows.length) { miss.push(it.cat + "/" + it.name); continue; }
+      if (done.has(rows[0].id)) continue;
+      try {
+        const blob = await (await fetch(it.d)).blob(), path = `${rows[0].user_id}/${rows[0].id}-${Date.now()}.jpg`;
+        const { error } = await sb().storage.from("recipes").upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        for (const r of rows) { await Store.update("recipe_menus", r.id, { photo_path: path }); done.add(r.id); }
+        ok++;
+      } catch (e) { miss.push(it.name + "(" + (e.message || e) + ")"); }
+    }
+    console.log("[recipebook] photos", ok, "miss", miss);
+    window.__rbImport = { ok, miss };
+    await load();
+  }
+
   async function load() {
     try {
       menus = await Store.list("recipe_menus", { order: "sort" });
@@ -24,6 +47,7 @@
       loaded = true;
     } catch (e) { root.innerHTML = `<div class="card"><p class="muted">불러오기 실패: ${esc(e.message || e)}</p></div>`; return; }
     render();
+    importPhotos();
   }
   // 같은 메뉴(HOT/ICE)는 한 묶음
   function groups() {
@@ -65,6 +89,14 @@
       return `<div class="rb-tbl"><h3>${esc(e.title)}</h3><div class="rb-tw"><table><thead><tr>${(e.data.header || []).map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="9" class="muted">없음</td></tr>`}</tbody></table></div></div>`;
     }).join("") || `<p class="muted">표가 없어요.</p>`;
   }
+  const DEF_SRC = "https://docs.google.com/spreadsheets/d/1UinVILtYQ2M2DKktHiDOHyehsfdiIBysASkDx8nfYEA/edit";
+  const srcRow = () => extras.find((e) => e.kind === "link");
+  const srcUrl = () => { const r = srcRow(); return (r && r.data && r.data.url) || DEF_SRC; };
+  async function editSrc() {
+    const v = prompt("레시피 원본(구글 시트 등) 주소를 넣어 주세요", srcUrl()); if (v === null) return;
+    const url = v.trim(); if (!/^https?:\/\//i.test(url)) return alert("https:// 로 시작하는 주소를 넣어 주세요.");
+    try { const r = srcRow(); if (r) await Store.update("recipe_extras", r.id, { data: { url } }); else await Store.insert("recipe_extras", { kind: "link", cat: "", title: "원본 링크", data: { url }, sort: 0 }); await load(); } catch (err) { alert("저장 실패: " + err.message); }
+  }
   function render() {
     if (!loaded) return;
     const gs = groups(), vs = visible(gs), isTbl = (cat === "소분표" || cat === "사입표") && !q.trim();
@@ -75,7 +107,7 @@
     const list = isTbl ? "" : vs.map((g) => `<div class="rb-it${g.key === openKey && !narrow() ? " sel" : ""}" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${g.items.length > 1 ? "HOT · ICE" : "조리 " + (g.items[0].steps || []).length + "단계"}${g.isNew ? " · NEW" : ""}</small></div><span>›</span></div>`).join("") || `<p class="muted" style="padding:14px">${menus.length ? "찾는 메뉴가 없어요." : "아직 레시피가 없어요."}</p>`;
     const empty = !menus.length && isAdmin() ? `<div class="rb-empty">📥 시트에서 가져온 레시피를 처음 한 번 넣어야 해요.<br><button class="btn" data-act="seed">시트 내용 불러오기 (192개)</button></div>` : "";
     root.className = "rb" + (big ? " big" : "");
-    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
+    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="srclink" title="원본 시트 열기">🔗 원본 링크</button>${isAdmin() ? `<button class="btn small" data-act="srcedit" title="원본 링크 주소 바꾸기">✎ 주소</button>` : ""}<button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
       <div class="rb-tabs">${tabs}</div>
       <button type="button" class="rb-pill" data-act="grid"><span>${ICON[cat]} <b>${cat}</b> <i>${countOf(cat, gs)}개</i></span><em>${gridOpen ? "▴ 접기" : "▾ 바꾸기"}</em></button>
       ${gridOpen ? `<div class="rb-grid">${grid}</div>` : ""}
@@ -174,7 +206,7 @@
         else await Store.insert("recipe_menus", { user_id: uid, cat: m.cat, name: m.name, variant: m.variant || "", steps: m.steps, is_new: m.is_new, sort: m.sort });
       }
       if (replace) for (const x of have.values()) await Store.remove("recipe_menus", x.id);
-      for (const e of extras) await Store.remove("recipe_extras", e.id);
+      for (const e of extras.filter((x) => x.kind !== "link")) await Store.remove("recipe_extras", e.id);
       for (const e of d.extras) await Store.insert("recipe_extras", { user_id: uid, kind: e.kind, cat: e.cat, title: e.title, data: e.data, sort: e.sort });
       await load();
     } catch (e) { msg("불러오기 실패: " + (e.message || e)); alert("불러오기 실패: " + (e.message || e)); }
@@ -194,6 +226,8 @@
     if (act === "grid") { gridOpen = !gridOpen; return render(); }
     if (act === "big") { big = !big; try { localStorage.setItem(LS_BIG, big ? "1" : "0"); } catch (x) {} const dd = document.getElementById("rb-dlg"); if (dd) dd.classList.toggle("big", big); return render(); }
     if (act === "full") { const el = document.getElementById("view-recipebook"); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); return; }
+    if (act === "srclink") return void window.open(srcUrl(), "_blank", "noopener");
+    if (act === "srcedit") return editSrc();
     if (act === "reload") return load();
     if (act === "photo" && g) return pickPhoto(g);
     if (act === "photo-del" && g) return delPhoto(g);
