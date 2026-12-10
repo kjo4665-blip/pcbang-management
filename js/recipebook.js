@@ -16,8 +16,8 @@
   const narrow = () => window.matchMedia("(max-width: 899px)").matches;
   const LS_STY = "pcbang.rb.style";
   let sty = "A"; try { sty = localStorage.getItem(LS_STY) || "A"; } catch (e) {}
-  if (!["A", "B", "C"].includes(sty)) sty = "A";
-  const pop = () => narrow() || sty === "B";   // B(카드 갤러리)는 PC에서도 누르면 팝업
+  if (!["A", "B", "C", "T"].includes(sty)) sty = "A";
+  const pop = () => narrow() || sty === "B" || sty === "T";   // B(카드 갤러리)는 PC에서도 누르면 팝업
   const url = (p) => (p ? sb().storage.from("recipes").getPublicUrl(p).data.publicUrl : "");
   const hl = (s) => esc(s).replace(/(\d+(?:\.\d+)?\s?(?:펌프|스푼|샷|ml|g|개|봉|캔|병|분|초|바퀴|조각|큰술|인분)|\d\/\d)/g, "<b>$1</b>");
 
@@ -88,6 +88,39 @@
       <h3>👨‍🍳 조리 순서</h3>${steps || `<p class="muted">등록된 조리 순서가 없어요.</p>`}
       ${note ? `<div class="rb-note"><h4>${esc(note.title)}</h4><ol>${(note.data.lines || []).map((l) => `<li>${hl(l)}</li>`).join("")}</ol></div>` : ""}${adm}${inPop ? `<button class="rb-close" data-act="close">닫기</button>` : ""}</div>`;
   }
+  // ---- 태블릿 모드: A~Z → ㄱㄴㄷ 순, 누르면 꽉 찬 전체화면 ----
+  const J19 = ["ㄱ", "ㄱ", "ㄴ", "ㄷ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅂ", "ㅅ", "ㅅ", "ㅇ", "ㅈ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+  function initial(n) {
+    const c = String(n).trim().charAt(0), u = c.toUpperCase(), code = c.charCodeAt(0);
+    if (/[A-Z]/.test(u)) return u;
+    if (/[0-9]/.test(c)) return "0-9";
+    if (code >= 0xAC00 && code <= 0xD7A3) return J19[Math.floor((code - 0xAC00) / 588)];
+    return "#";
+  }
+  const irank = (i) => /^[A-Z]$/.test(i) ? 0 : i === "0-9" ? 1 : i === "#" ? 3 : 2;
+  const ordered = (vs) => [...vs].sort((a, b) => { const ia = initial(a.name), ib = initial(b.name), ra = irank(ia), rb = irank(ib); return ra !== rb ? ra - rb : a.name.localeCompare(b.name, ra === 0 ? "en" : "ko"); });
+  function tabletList(vs) {
+    const secs = []; ordered(vs).forEach((g) => { const i = initial(g.name); let sc = secs[secs.length - 1]; if (!sc || sc.i !== i) { sc = { i, items: [] }; secs.push(sc); } sc.items.push(g); });
+    if (!secs.length) return `<p class="muted" style="padding:18px">메뉴가 없어요.</p>`;
+    return `<div class="rb-tw2"><div class="rb-tlist">${secs.map((sc) => `<div class="rb-sec" id="rb-s-${esc(sc.i)}">${esc(sc.i)}</div><div class="rb-cards">${sc.items.map((g) => `<div class="rb-it" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${esc(g.cat)}${g.items.length > 1 ? " · HOT/ICE" : ""}${g.isNew ? " · NEW" : ""}</small></div></div>`).join("")}</div>`).join("")}</div><div class="rb-idx">${secs.map((sc) => `<i data-act="jump" data-id="rb-s-${esc(sc.i)}">${esc(sc.i)}</i>`).join("")}</div></div>`;
+  }
+  function fullDetail(g) {
+    const r = g.items[Math.min(vIdx, g.items.length - 1)], note = extras.find((e) => e.kind === "note" && e.cat === g.cat);
+    const steps = (r.steps || []).map((x, i) => `<div class="rbf-st"><span>${i + 1}</span><p>${hl(x)}</p></div>`).join("");
+    const vt = g.items.length > 1 ? `<div class="rbf-var">${g.items.map((x, i) => `<button type="button" class="rbf-vb${i === vIdx ? " on" : ""}" data-v="${i}">${x.variant === "HOT" ? "🔥 HOT" : x.variant === "ICE" ? "🧊 ICE" : esc(x.variant || "기본")}</button>`).join("")}</div>` : "";
+    const photo = g.photo ? `<img src="${url(g.photo)}" alt="${esc(g.name)}">` : `<div class="rbf-no"${isAdmin() ? ` data-act="photo"` : ""}>${isAdmin() ? "📷 사진 올리기" : "🍽"}</div>`;
+    const adm = isAdmin() ? `<div class="rbf-adm"><button data-act="photo">📷 사진 ${g.photo ? "바꾸기" : "올리기"}</button><button data-act="edit">✎ 수정</button></div>` : "";
+    return `<div class="rbf"><div class="rbf-l"><div class="rbf-ph">${photo}</div><div class="rbf-nm">${esc(g.name)}</div><div class="rbf-tg"><span>${esc(g.cat)}</span>${g.isNew ? `<span class="n">NEW</span>` : ""}</div>${vt}${adm}</div>
+      <div class="rbf-r"><div class="rbf-h">👨‍🍳 조리 순서</div>${steps || `<p class="rbf-mu">등록된 조리 순서가 없어요.</p>`}${note ? `<div class="rbf-note"><b>⚠ ${esc(note.title)}</b><ol>${(note.data.lines || []).map((l) => `<li>${hl(l)}</li>`).join("")}</ol></div>` : ""}</div>
+      <button class="rbf-x" data-act="close">✕</button><button class="rbf-a pv" data-act="prev">‹</button><button class="rbf-a nx" data-act="next">›</button></div>`;
+  }
+  const popHtml = (g) => sty === "T" ? fullDetail(g) : detail(g, true);
+  function stepMenu(dir) {
+    const o = ordered(visible(groups())), i = o.findIndex((x) => x.key === openKey); if (!o.length) return;
+    openKey = o[(i + dir + o.length) % o.length].key; vIdx = 0;
+    const g = groups().find((x) => x.key === openKey), d = document.getElementById("rb-dlg"); if (d && g) { d.innerHTML = popHtml(g); const r = d.querySelector(".rbf-r"); if (r) r.scrollTop = 0; }
+  }
+
   function tables() {
     const s = q.trim().toLowerCase();
     return extras.filter((e) => e.kind === "table" && e.cat === cat).map((e) => {
@@ -110,10 +143,10 @@
     const cur = gs.find((g) => g.key === openKey);
     const tabs = CATS.map((c) => `<button type="button" class="rb-tab${c === cat ? " on" : ""}" data-cat="${c}">${ICON[c]} ${c}<i>${countOf(c, gs)}</i></button>`).join("");
     const grid = CATS.map((c) => `<button type="button" class="rb-gc${c === cat ? " on" : ""}" data-cat="${c}"><span>${ICON[c]}</span><b>${c}</b><i>${countOf(c, gs)}</i></button>`).join("");
-    const list = isTbl ? "" : vs.map((g) => `<div class="rb-it${g.key === openKey && !pop() ? " sel" : ""}" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${g.items.length > 1 ? "HOT · ICE" : "조리 " + (g.items[0].steps || []).length + "단계"}${g.isNew ? " · NEW" : ""}</small></div><span>›</span></div>`).join("") || `<p class="muted" style="padding:14px">${menus.length ? "찾는 메뉴가 없어요." : "아직 레시피가 없어요."}</p>`;
+    const list = isTbl ? "" : sty === "T" ? tabletList(vs) : vs.map((g) => `<div class="rb-it${g.key === openKey && !pop() ? " sel" : ""}" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${g.items.length > 1 ? "HOT · ICE" : "조리 " + (g.items[0].steps || []).length + "단계"}${g.isNew ? " · NEW" : ""}</small></div><span>›</span></div>`).join("") || `<p class="muted" style="padding:14px">${menus.length ? "찾는 메뉴가 없어요." : "아직 레시피가 없어요."}</p>`;
     const empty = !menus.length && isAdmin() ? `<div class="rb-empty">📥 시트에서 가져온 레시피를 처음 한 번 넣어야 해요.<br><button class="btn" data-act="seed">시트 내용 불러오기 (192개)</button></div>` : "";
-    root.className = "rb s" + sty + (big ? " big" : "");
-    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><span class="rb-sty" title="화면 스타일">${["A", "B", "C"].map((k) => `<button class="btn small${k === sty ? " on" : ""}" data-act="sty" data-s="${k}">${k === "A" ? "A 목록+상세" : k === "B" ? "B 카드" : "C 주방(어둡게)"}</button>`).join("")}</span><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="srclink" title="원본 시트 열기">🔗 원본 링크</button>${isAdmin() ? `<button class="btn small" data-act="srcedit" title="원본 링크 주소 바꾸기">✎ 주소</button>` : ""}<button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
+    root.className = "rb s" + sty + (sty === "T" ? " sB" : "") + (big ? " big" : "");
+    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><span class="rb-sty" title="화면 스타일">${["A", "B", "C", "T"].map((k) => `<button class="btn small${k === sty ? " on" : ""}" data-act="sty" data-s="${k}">${k === "A" ? "A 목록+상세" : k === "B" ? "B 카드" : k === "C" ? "C 주방(어둡게)" : "📱 태블릿"}</button>`).join("")}</span><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="srclink" title="원본 시트 열기">🔗 원본 링크</button>${isAdmin() ? `<button class="btn small" data-act="srcedit" title="원본 링크 주소 바꾸기">✎ 주소</button>` : ""}<button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
       <div class="rb-tabs">${tabs}</div>
       <button type="button" class="rb-pill" data-act="grid"><span>${ICON[cat]} <b>${cat}</b> <i>${countOf(cat, gs)}개</i></span><em>${gridOpen ? "▴ 접기" : "▾ 바꾸기"}</em></button>
       ${gridOpen ? `<div class="rb-grid">${grid}</div>` : ""}
@@ -128,11 +161,12 @@
   function popup(g) {
     let d = document.getElementById("rb-dlg");
     if (!d) { d = document.createElement("dialog"); d.id = "rb-dlg"; d.className = "rb-dlg"; document.body.appendChild(d); d.addEventListener("click", onClick); }
-    d.innerHTML = detail(g, true);
+    d.className = "rb-dlg" + (sty === "T" ? " rb-full" : "") + (big ? " big" : "");
+    d.innerHTML = popHtml(g);
     if (!d.open) { d.showModal(); try { history.pushState({ tab: "recipebook" }, "", "#recipebook"); } catch (e) {} }
   }
   const closePop = () => { const d = document.getElementById("rb-dlg"); if (d && d.open) d.close(); };
-  function refreshOpen() { const g = groups().find((x) => x.key === openKey); const d = document.getElementById("rb-dlg"); if (d && d.open && g) d.innerHTML = detail(g, true); render(); }
+  function refreshOpen() { const g = groups().find((x) => x.key === openKey); const d = document.getElementById("rb-dlg"); if (d && d.open && g) d.innerHTML = popHtml(g); render(); }
 
   // ---- 사진 ----
   function resize(file) {
@@ -232,6 +266,9 @@
     const a = e.target.closest("[data-act]"); if (!a) return;
     const act = a.dataset.act, g = groups().find((x) => x.key === openKey);
     if (act === "close") return closePop();
+    if (act === "prev") return stepMenu(-1);
+    if (act === "next") return stepMenu(1);
+    if (act === "jump") { const el = document.getElementById(a.dataset.id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (act === "grid") { gridOpen = !gridOpen; return render(); }
     if (act === "big") { big = !big; try { localStorage.setItem(LS_BIG, big ? "1" : "0"); } catch (x) {} const dd = document.getElementById("rb-dlg"); if (dd) dd.classList.toggle("big", big); return render(); }
     if (act === "full") { const el = document.getElementById("view-recipebook"); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); return; }
