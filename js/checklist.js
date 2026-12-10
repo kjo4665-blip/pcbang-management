@@ -194,4 +194,5 @@
   });
 
   window.ChecklistModule = { render };
+  window.LazyTab && window.LazyTab("checklist", render);
 })();

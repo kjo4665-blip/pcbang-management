@@ -47,7 +47,18 @@
     const act = document.querySelector(".tab.is-active");
     if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest", inline: "center" });
     window.scrollTo(0, 0);
+    runLazy(name);
   }
+  // 처음 열 때 한 번만 불러오는 탭들(시작 속도 개선): window.LazyTab(탭이름, 함수)
+  const lazyFns = {}, lazyDone = {};
+  let lazyReady = false;
+  function runLazy(name) {
+    if (!lazyReady || lazyDone[name] || !lazyFns[name]) return;
+    lazyDone[name] = true;
+    lazyFns[name].forEach((f) => { try { const r = f(); if (r && r.catch) r.catch(() => {}); } catch (e) {} });
+  }
+  window.LazyTab = function (name, fn) { (lazyFns[name] = lazyFns[name] || []).push(fn); if (lazyReady) { const act = document.querySelector(".tab.is-active"); if (act && act.dataset.tab === name) runLazy(name); } };
+  window.LazyTabRun = (name) => { lazyDone[name] = false; runLazy(name); };
   $$(".tab").forEach((t) =>
     t.addEventListener("click", () => {
       const name = t.dataset.tab;
@@ -77,6 +88,9 @@
     $("#auth").hidden = true;
     $("#app").hidden = false;
     window.loadAllModules && window.loadAllModules();
+    Object.keys(lazyDone).forEach((k) => delete lazyDone[k]);
+    lazyReady = true;
+    const cur = document.querySelector(".tab.is-active"); if (cur) runLazy(cur.dataset.tab);
   }
   function leave() {
     $("#app").hidden = true;
@@ -142,9 +156,7 @@
     window.AttendanceModule && window.AttendanceModule.render();
     window.StockModule && window.StockModule.render();
     window.RepairModule && window.RepairModule.render();
-    window.ChecklistModule && window.ChecklistModule.render();
-    window.CostModule && window.CostModule.render();
-    window.IngCostModule && window.IngCostModule.render();
+    // 체크리스트·원가·재료단가는 해당 탭을 처음 열 때 불러옵니다 (LazyTab)
     window.OrderModule && window.OrderModule.render();
   };
 

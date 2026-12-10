@@ -58,4 +58,5 @@
   });
 
   window.CostModule = { render };
+  window.LazyTab && window.LazyTab("cost", render);
 })();

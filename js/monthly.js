@@ -26,6 +26,5 @@
   $("#mo-month").addEventListener("change", render);
   $("#btn-mo-csv").addEventListener("click", () => window.UI.downloadCsv([["날짜", "근무", "정산자", "전산 시재", "카운터", "키오스크", "금고 지출", "오차", "메모"], ...rows.map((c) => [c.date, SH[c.shift] || c.shift, c.actor, c.system_cash, c.counter_total, c.kiosk_total, c.vault_total, c.difference, c.note])], `월정산_${$("#mo-month").value}`));
   window.MonthlyModule = { render };
-  const prev = window.loadAllModules;
-  window.loadAllModules = function () { prev && prev(); render(); };
+  window.LazyTab && window.LazyTab("monthly", render);
 })();

@@ -210,6 +210,7 @@
   $("#ic-list").addEventListener("click", (e) => { const sv = e.target.closest("[data-sumv]"); if (sv) { const v = sv.dataset.sumv; if (sumAll) { sumAll = false; localStorage.setItem("pcb_ic_sumall", "0"); rows.forEach((r) => sumV.add(r.vendor || "미지정")); } sumV.has(v) ? sumV.delete(v) : sumV.add(v); localStorage.setItem("pcb_ic_sumv", JSON.stringify([...sumV])); return render(); } const b = e.target.closest("[data-gauto]"); if (!b) return; const v = b.dataset.gauto; bulk(b.dataset.gm, rows.filter((r) => (r.vendor || "미지정") === v), v); });
   $("#ic-search").addEventListener("input", render);
   document.querySelector('.tab[data-tab="ingcost"]').addEventListener("click", () => window.IngCostModule.render());
+  window.LazyTab && window.LazyTab("ingcost", () => window.IngCostModule.render());
   $("#ic-filter").addEventListener("click", (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; $$("#ic-filter .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.f === f)); render(); });
 
   window.IngCostModule = { render: async () => { try { await load(); if (!rows.length && prods.length) await importMissing(true); else render(); } catch (e) { $("#ic-msg").textContent = "불러오기 실패: " + e.message; } } };

@@ -75,6 +75,4 @@
     } catch (e) { $("#mv-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
   window.MovesModule = { render: renderMoves };
-  const prev = window.loadAllModules;
-  window.loadAllModules = function () { prev && prev(); renderMoves(); };
 })();

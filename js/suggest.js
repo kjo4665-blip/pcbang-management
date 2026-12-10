@@ -142,6 +142,6 @@
     } catch (err) { msg("실패: " + (err.message || err)); const b = $("#sg-send"); if (b) b.disabled = false; }
   });
   document.addEventListener("click", (e) => { if (e.target.closest('.tab[data-tab="suggest"]')) setTimeout(render, 50); });
-  const prev = window.loadAllModules; window.loadAllModules = function () { prev && prev(); render(); };
+  window.LazyTab && window.LazyTab("suggest", render);
   window.SuggestModule = { render };
 })();
