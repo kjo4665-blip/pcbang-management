@@ -14,6 +14,10 @@
   let big = false; try { big = localStorage.getItem(LS_BIG) === "1"; } catch (e) {}
   const isAdmin = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
   const narrow = () => window.matchMedia("(max-width: 899px)").matches;
+  const LS_STY = "pcbang.rb.style";
+  let sty = "A"; try { sty = localStorage.getItem(LS_STY) || "A"; } catch (e) {}
+  if (!["A", "B", "C"].includes(sty)) sty = "A";
+  const pop = () => narrow() || sty === "B";   // B(카드 갤러리)는 PC에서도 누르면 팝업
   const url = (p) => (p ? sb().storage.from("recipes").getPublicUrl(p).data.publicUrl : "");
   const hl = (s) => esc(s).replace(/(\d+(?:\.\d+)?\s?(?:펌프|스푼|샷|ml|g|개|봉|캔|병|분|초|바퀴|조각|큰술|인분)|\d\/\d)/g, "<b>$1</b>");
 
@@ -100,20 +104,20 @@
   function render() {
     if (!loaded) return;
     const gs = groups(), vs = visible(gs), isTbl = (cat === "소분표" || cat === "사입표") && !q.trim();
-    if (!isTbl && !narrow() && (!openKey || !vs.some((g) => g.key === openKey))) { openKey = vs[0] ? vs[0].key : null; vIdx = 0; }
+    if (!isTbl && !pop() && (!openKey || !vs.some((g) => g.key === openKey))) { openKey = vs[0] ? vs[0].key : null; vIdx = 0; }
     const cur = gs.find((g) => g.key === openKey);
     const tabs = CATS.map((c) => `<button type="button" class="rb-tab${c === cat ? " on" : ""}" data-cat="${c}">${ICON[c]} ${c}<i>${countOf(c, gs)}</i></button>`).join("");
     const grid = CATS.map((c) => `<button type="button" class="rb-gc${c === cat ? " on" : ""}" data-cat="${c}"><span>${ICON[c]}</span><b>${c}</b><i>${countOf(c, gs)}</i></button>`).join("");
-    const list = isTbl ? "" : vs.map((g) => `<div class="rb-it${g.key === openKey && !narrow() ? " sel" : ""}" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${g.items.length > 1 ? "HOT · ICE" : "조리 " + (g.items[0].steps || []).length + "단계"}${g.isNew ? " · NEW" : ""}</small></div><span>›</span></div>`).join("") || `<p class="muted" style="padding:14px">${menus.length ? "찾는 메뉴가 없어요." : "아직 레시피가 없어요."}</p>`;
+    const list = isTbl ? "" : vs.map((g) => `<div class="rb-it${g.key === openKey && !pop() ? " sel" : ""}" data-k="${esc(g.key)}">${thumb(g, 50)}<div><b>${esc(g.name)}</b><small>${g.items.length > 1 ? "HOT · ICE" : "조리 " + (g.items[0].steps || []).length + "단계"}${g.isNew ? " · NEW" : ""}</small></div><span>›</span></div>`).join("") || `<p class="muted" style="padding:14px">${menus.length ? "찾는 메뉴가 없어요." : "아직 레시피가 없어요."}</p>`;
     const empty = !menus.length && isAdmin() ? `<div class="rb-empty">📥 시트에서 가져온 레시피를 처음 한 번 넣어야 해요.<br><button class="btn" data-act="seed">시트 내용 불러오기 (192개)</button></div>` : "";
-    root.className = "rb" + (big ? " big" : "");
-    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="srclink" title="원본 시트 열기">🔗 원본 링크</button>${isAdmin() ? `<button class="btn small" data-act="srcedit" title="원본 링크 주소 바꾸기">✎ 주소</button>` : ""}<button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
+    root.className = "rb s" + sty + (big ? " big" : "");
+    root.innerHTML = `<div class="rb-top"><div><small>LEVEL UP · RECIPE BOOK</small><h2>📖 레시피 북</h2></div><div class="rb-btns"><span class="rb-sty" title="화면 스타일">${["A", "B", "C"].map((k) => `<button class="btn small${k === sty ? " on" : ""}" data-act="sty" data-s="${k}">${k === "A" ? "A 목록+상세" : k === "B" ? "B 카드" : "C 주방(어둡게)"}</button>`).join("")}</span><button class="btn small" data-act="full">⛶ 전체화면</button><button class="btn small${big ? " on" : ""}" data-act="big">가각 · 글씨 크게</button><button class="btn small" data-act="srclink" title="원본 시트 열기">🔗 원본 링크</button>${isAdmin() ? `<button class="btn small" data-act="srcedit" title="원본 링크 주소 바꾸기">✎ 주소</button>` : ""}<button class="btn small" data-act="reload">🔄</button>${isAdmin() ? `<button class="btn small" data-act="menu">⚙ 관리</button>` : ""}</div></div>
       <div class="rb-tabs">${tabs}</div>
       <button type="button" class="rb-pill" data-act="grid"><span>${ICON[cat]} <b>${cat}</b> <i>${countOf(cat, gs)}개</i></span><em>${gridOpen ? "▴ 접기" : "▾ 바꾸기"}</em></button>
       ${gridOpen ? `<div class="rb-grid">${grid}</div>` : ""}
       ${empty}
       <div class="rb-wrap${isTbl ? " tbl" : ""}"><div class="rb-side"><input id="rb-q" class="rb-q" placeholder="🔍 메뉴 이름·재료 검색" value="${esc(q)}">${isTbl ? "" : `<div class="rb-list">${list}</div>`}</div>
-      <div class="rb-main">${isTbl ? tables() : cur && !narrow() ? detail(cur, false) : `<p class="muted" style="padding:18px">${narrow() ? "" : "왼쪽에서 메뉴를 골라 주세요."}</p>`}</div></div>`;
+      <div class="rb-main">${isTbl ? tables() : cur && !pop() ? detail(cur, false) : `<p class="muted" style="padding:18px">${pop() ? "" : "왼쪽에서 메뉴를 골라 주세요."}</p>`}</div></div>`;
     const inp = $("#rb-q"); if (inp && q) { try { inp.setSelectionRange(q.length, q.length); } catch (e) {} }
   }
   const $ = (s) => root.querySelector(s);
@@ -219,13 +223,14 @@
     const cEl = e.target.closest("[data-cat]"); if (cEl) { cat = cEl.dataset.cat; q = ""; gridOpen = false; openKey = null; vIdx = 0; return render(); }
     const vEl = e.target.closest("[data-v]"); if (vEl) { vIdx = +vEl.dataset.v; return refreshOpen(); }
     const it = e.target.closest("[data-k]");
-    if (it) { openKey = it.dataset.k; vIdx = 0; const g = groups().find((x) => x.key === openKey); render(); if (narrow() && g) popup(g); return; }
+    if (it) { openKey = it.dataset.k; vIdx = 0; const g = groups().find((x) => x.key === openKey); render(); if (pop() && g) popup(g); return; }
     const a = e.target.closest("[data-act]"); if (!a) return;
     const act = a.dataset.act, g = groups().find((x) => x.key === openKey);
     if (act === "close") return closePop();
     if (act === "grid") { gridOpen = !gridOpen; return render(); }
     if (act === "big") { big = !big; try { localStorage.setItem(LS_BIG, big ? "1" : "0"); } catch (x) {} const dd = document.getElementById("rb-dlg"); if (dd) dd.classList.toggle("big", big); return render(); }
     if (act === "full") { const el = document.getElementById("view-recipebook"); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); return; }
+    if (act === "sty") { sty = a.dataset.s; try { localStorage.setItem(LS_STY, sty); } catch (x) {} return render(); }
     if (act === "srclink") return void window.open(srcUrl(), "_blank", "noopener");
     if (act === "srcedit") return editSrc();
     if (act === "reload") return load();
