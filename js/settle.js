@@ -64,7 +64,7 @@
 
   function renderExtra() {
     for (const k of KEYS) {
-      $("#x-" + k).innerHTML = extra[k].map((x, i) => `<li><input placeholder="내역" value="${esc(x.label)}" data-xl="${k}:${i}" /><input type="number" placeholder="금액" value="${x.amount || ""}" data-xa="${k}:${i}" style="max-width:130px" /><button class="btn small" data-xrm="${k}:${i}">✕</button></li>`).join("");
+      $("#x-" + k).innerHTML = extra[k].map((x, i) => `<li><input placeholder="내역" value="${esc(x.label)}" data-xl="${k}:${i}" /><input type="number" placeholder="금액" value="${x.amount || ""}" data-xa="${k}:${i}" style="max-width:130px" /><button type="button" class="st2-sv" data-cssave title="정산 저장">💾 저장</button><button class="btn small" data-xrm="${k}:${i}">✕</button></li>`).join("");
       document.querySelector(`[data-empty="${k}"]`).hidden = extra[k].length > 0;
     }
     recalc();
@@ -192,7 +192,7 @@
     } catch (e) { msg("저장 실패: " + e.message); }
   });
 
-  document.querySelectorAll("[data-cssave]").forEach(b => b.addEventListener("click", () => $("#btn-cs-add").click()));
+  $("#view-settle").addEventListener("click", (e) => { if (e.target.closest("[data-cssave]")) $("#btn-cs-add").click(); });
   $("#btn-cs-add2").addEventListener("click", () => $("#btn-cs-add").click());
   $("#btn-cs-clear").addEventListener("click", () => {
     if (!confirm("입력한 숫자(권종 수량, 월드클래스 시재, 지출·수입)를 모두 지울까요?\n저장된 정산 기록은 그대로예요.")) return;
