@@ -115,6 +115,7 @@
       <label class="fld"><span>담당</span><select id="bd-who"><option value="">정하지 않음</option>${who.map((w) => `<option ${t && t.who === w ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label></div>
       <label class="fld"><span>마감일 <small>(비우면 날짜 미정)</small> <b id="bd-duetxt" class="bd-duetxt"></b></span><input id="bd-due" type="date" value="${t ? t.due || "" : due0 || ""}" /></label>
       <div class="row" style="gap:6px;margin:-4px 0 8px"><button type="button" class="stf-chip" data-q="0">오늘</button><button type="button" class="stf-chip" data-q="1">내일</button><button type="button" class="stf-chip" data-q="fri">이번 주 금요일</button><button type="button" class="stf-chip" data-q="mon">다음 주 월요일</button><button type="button" class="stf-chip on" data-q="cal">📅 달력에서 날짜 고르기</button><button type="button" class="stf-chip" data-q="none">날짜 없음</button></div>
+      <label class="fld"><span>시작일 <small>(선택 · 며칠에 걸친 일이면 캘린더에 시작~마감 가로바로 보여요)</small></span><input id="bd-start" type="date" value="${t && t.start_on ? t.start_on : ""}" /></label>
       <div class="fld bd-rem"><span>⏰ 알림 <small>(마감 전에 폰·PC로 알려드려요. 마감일이 있어야 해요)</small></span>
         <div class="row" style="gap:8px;align-items:center;margin:4px 0"><label style="display:flex;align-items:center;gap:6px">마감 시간 <input id="bd-time" type="time" value="${t && t.due_time ? t.due_time.slice(0, 5) : "18:00"}" style="width:auto" /></label></div>
         <div class="row" id="bd-rem" style="gap:6px">${REM.map(([m, l]) => `<button type="button" class="stf-chip ${rem0.includes(m) ? "on" : ""}" data-rem="${m}">${l}</button>`).join("")}</div></div>
@@ -133,7 +134,7 @@
     d.addEventListener("change", (e) => { if (e.target.id === "bd-due") showDue(); }); showDue();
     d.addEventListener("submit", async (e) => {
       e.preventDefault(); const title = $("#bd-title", d).value.trim(), msg = $("#bd-msg", d); if (!title) { msg.textContent = "할 일을 적어 주세요."; return; }
-      const row = { title, cat: $("#bd-cat", d).value, who: $("#bd-who", d).value, due: $("#bd-due", d).value || null, due_time: $("#bd-time", d).value || "18:00", remind: [...d.querySelectorAll("#bd-rem .on")].map((b) => +b.dataset.rem), memo: $("#bd-memo", d).value.trim() };
+      const row = { title, cat: $("#bd-cat", d).value, who: $("#bd-who", d).value, due: $("#bd-due", d).value || null, start_on: ($("#bd-start", d).value && $("#bd-due", d).value && $("#bd-start", d).value <= $("#bd-due", d).value) ? $("#bd-start", d).value : null, due_time: $("#bd-time", d).value || "18:00", remind: [...d.querySelectorAll("#bd-rem .on")].map((b) => +b.dataset.rem), memo: $("#bd-memo", d).value.trim() };
       $("#bd-go", d).disabled = true; msg.textContent = "저장 중…";
       try {
         if (t) { const u = await window.Store.update(T, t.id, row); Object.assign(t, u || row); } else { row.created_by = me(); rows.push(await window.Store.insert(T, row)); }

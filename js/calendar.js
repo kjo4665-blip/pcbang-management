@@ -471,13 +471,13 @@
     const a = queue.shift(); if (!a) { showing = false; return; }
     showing = true;
     const d = document.createElement("dialog"); d.className = "cl-dlg cl-alert";
-    d.innerHTML = `<h3>🔔 ${esc(a.when || "곧 시작해요")}</h3><div class="cl-bigt">${esc(a.title)}</div><p class="muted">${esc(a.sub || "")}</p><div class="cl-row cl-btns"><button class="btn primary" id="al-ok">확인</button><button class="btn" id="al-snz">10분 뒤 다시 알림</button></div>`;
+    d.innerHTML = `<h3>🔔 ${esc(a.when || "곧 시작해요")}</h3><div class="cl-bigt">${esc(a.title)}</div><p class="muted">${esc(a.sub || "")}</p><div class="cl-row cl-btns"><button class="btn primary" id="cal-al-ok">확인</button><button class="btn" id="cal-al-snz">10분 뒤 다시 알림</button></div>`;
     document.body.appendChild(d); d.showModal();
     if (cfg.sound !== false) beep(6);
     const stop = setInterval(() => { if (cfg.sound !== false && d.open) beep(3); }, 15000);
     const close = () => { clearInterval(stop); try { d.close(); } catch (e) {} d.remove(); next(); };
-    $("#al-ok", d).onclick = close;
-    $("#al-snz", d).onclick = () => { setTimeout(() => showAlert(Object.assign({}, a, { when: "다시 알려드려요" })), 10 * 60 * 1000); close(); };
+    $("#cal-al-ok", d).onclick = close;
+    $("#cal-al-snz", d).onclick = () => { setTimeout(() => showAlert(Object.assign({}, a, { when: "다시 알려드려요" })), 10 * 60 * 1000); close(); };
     d.addEventListener("cancel", (e) => e.preventDefault());
   }
   let lastFetch = 0;
