@@ -55,8 +55,8 @@
     const nav = document.getElementById("tabs"), s = window.Staff;
     let b = document.getElementById("sp-me");
     if (!s) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement("button"); b.id = "sp-me"; b.className = "tab"; b.style.setProperty("--o", "1000"); b.onclick = () => { if (s.id !== "admin" && confirm("비밀번호를 바꿀까요?\n(취소를 누르면 다음 단계에서 나가기를 물어봐요)")) return changeScreen({ id: s.id, name: s.name }, "", false); if (confirm("나가시겠어요? (다음 사람이 이름을 고를 수 있어요)")) logout(); }; nav.appendChild(b); }
-    b.innerHTML = `<span class="ti">👤</span><span class="tl">${esc(s.name)} · 비번/나가기</span>`;
+    if (!b) { b = document.createElement("button"); b.id = "sp-me"; b.className = "tab"; b.style.setProperty("--o", "1000"); b.onclick = async () => { const s = window.Staff; if (!s) return; if (s.id === "admin") { if (!confirm("로그아웃할까요?\n(지금 계정에서 나가고, 다른 아이디로 다시 로그인할 수 있어요)")) return; try { await window.Store.signOut(); } catch (e) {} write(null); set(null); try { sessionStorage.clear(); } catch (e) {} location.reload(); return; } if (s.id !== "admin" && confirm("비밀번호를 바꿀까요?\n(취소를 누르면 다음 단계에서 나가기를 물어봐요)")) return changeScreen({ id: s.id, name: s.name }, "", false); if (confirm("나가시겠어요? (다음 사람이 이름을 고를 수 있어요)")) logout(); }; nav.appendChild(b); }
+    b.innerHTML = `<span class="ti">👤</span><span class="tl">${esc(s.name)} · ${s.id === "admin" ? "로그아웃" : "비번/나가기"}</span>`;
   }
   function logout() { write(null); set(null); if (window.MLock) window.MLock.lock(); navBtn(); show(); }
   function done(o) {
