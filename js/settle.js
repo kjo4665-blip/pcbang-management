@@ -21,9 +21,12 @@
 
   function build() {
     const ic = (d) => icon(d[1] === 20000 ? 0 : d[1] === 5000 && d[0].includes("묶음") ? 0 : d[1], d[0]);
-    $("#cs-counts-box").innerHTML = `<thead><tr><th>권종</th><th class="ck">카운터 수량</th><th class="r ck">카운터 금액</th><th class="kk">키오스크 수량</th><th class="r kk">키오스크 금액</th></tr></thead><tbody>` +
-      DENOMS.map((d, i) => `<tr><td><span class="cs-dn">${ic(d)}<b>${d[0]}</b></span></td><td class="ck"><input type="number" min="0" inputmode="numeric" data-c="${i}" placeholder="0" /></td><td class="r ck" data-amt-c="${i}">0원</td><td class="kk"><input type="number" min="0" inputmode="numeric" data-k="${i}" placeholder="0" /></td><td class="r kk" data-amt-k="${i}">0원</td></tr>`).join("") +
-      `</tbody>`;
+    const row = (p, d, i) => {
+      const nm = p === "k" ? d[0].replace(/ \((40|50)개\)/, "") : d[0];
+      return `<div class="st2-row"><div class="cs-dn">${ic(d)}<b>${nm}</b></div><div class="st2-step"><button type="button" class="stp" data-step="${p}:${i}:-1" aria-label="줄이기">−</button><input type="number" min="0" inputmode="numeric" data-${p}="${i}" placeholder="0" /><button type="button" class="stp" data-step="${p}:${i}:1" aria-label="늘리기">＋</button></div><div class="st2-amt" data-amt-${p}="${i}">0원</div></div>`;
+    };
+    $("#cs-rows-c").innerHTML = DENOMS.map((d, i) => row("c", d, i)).join("");
+    $("#cs-rows-k").innerHTML = DENOMS.map((d, i) => row("k", d, i)).join("");
   }
   const q = (p, i) => document.querySelector(`[data-${p}="${i}"]`);
   const counts = (p) => DENOMS.map((_, i) => Number(q(p, i).value) || 0);
@@ -31,7 +34,11 @@
   const listSum = (k) => extra[k].reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
   function recalc() {
-    for (const p of ["c", "k"]) DENOMS.forEach((d, i) => { document.querySelector(`[data-amt-${p}="${i}"]`).textContent = won((Number(q(p, i).value) || 0) * d[1]); });
+    for (const p of ["c", "k"]) DENOMS.forEach((d, i) => {
+      const n = Number(q(p, i).value) || 0, a = document.querySelector(`[data-amt-${p}="${i}"]`);
+      a.textContent = won(n * d[1]); a.classList.toggle("z", !n); q(p, i).classList.toggle("has", n > 0);
+      const mi = q(p, i).parentElement.querySelector('[data-step$=":-1"]'); if (mi) mi.disabled = !n;
+    });
     const counter = mode === "counts" ? sumCounts(counts("c")) : Number($("#cs-counter-direct").value) || 0;
     const kiosk = sumCounts(counts("k"));
     const hasSys = $("#cs-system").value !== "";
@@ -47,6 +54,9 @@
     const el = $("#r-diff");
     el.textContent = hasSys ? (diff > 0 ? "+" : "") + won(diff) : "월드클래스 시재 입력 필요";
     el.parentElement.className = "cs-res main" + (!hasSys ? "" : diff < 0 ? " is-minus" : diff > 0 ? " is-plus" : " is-zero");
+    const ws = $("#wc-state"), wg = $("#wc-gap");
+    if (ws) { ws.textContent = hasSys ? "✔ 입력 완료" : "입력 대기"; ws.className = hasSys ? "ok" : "wait"; }
+    if (wg) { wg.textContent = hasSys ? (diff === 0 ? "정산 오차 0원" : "정산 오차 " + (diff > 0 ? "+" : "") + won(diff)) : "정산 오차 -"; wg.className = hasSys && diff !== 0 ? "gap" : ""; }
     const bd = $("#r-badge"); if (bd) bd.textContent = !hasSys ? "입력 대기" : diff === 0 ? "일치" : diff < 0 ? "부족" : "초과";
     $("#r-diff-note").textContent = !hasSys ? "월드클래스 시재를 입력하면 비교합니다." : diff === 0 ? "월드클래스 시재와 정확히 일치합니다." : diff < 0 ? "금고 현금이 월드클래스보다 부족합니다." : "금고 현금이 월드클래스보다 많습니다.";
     return { counter, kiosk, system, vault, diff };
@@ -70,9 +80,17 @@
     const v = e.target.dataset.xrm; if (!v) return;
     const [k, i] = v.split(":"); extra[k].splice(Number(i), 1); renderExtra();
   });
+  $("#view-settle").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-step]"); if (!b) return;
+    const [p, i, d] = b.dataset.step.split(":"), inp = q(p, i);
+    inp.value = String(Math.max(0, (Number(inp.value) || 0) + Number(d)));
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const paintAv = () => { const a = $("#cs-actor"), v = $("#cs-av"); if (a && v) v.textContent = a.value ? a.value.trim().charAt(0) : "?"; };
+  $("#cs-actor").addEventListener("change", paintAv);
   document.querySelectorAll('input[name="csmode"]').forEach((r) => r.addEventListener("change", () => {
     mode = document.querySelector('input[name="csmode"]:checked').value;
-    $("#cs-counts-box").hidden = mode !== "counts";
+    const cb = $("#cs-counts-box"); if (cb) cb.hidden = mode !== "counts";
     $("#cs-direct-box").hidden = mode !== "direct";
     recalc();
   }));
@@ -80,7 +98,7 @@
   async function loadActors() {
     try {
       const emps = (await Store.list("employees", { order: "name", ascending: true })).filter((e) => e.active);
-      $("#cs-actor").innerHTML = '<option value="">직원 선택</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join("");
+      $("#cs-actor").innerHTML = '<option value="">직원 선택</option>' + emps.map((e) => `<option>${esc(e.name)}</option>`).join(""); paintAv();
     } catch (e) {}
   }
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];

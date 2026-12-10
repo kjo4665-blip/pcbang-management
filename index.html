@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=223" />
+  <link rel="stylesheet" href="css/style.css?v=226" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -432,68 +432,75 @@
       </section>
 
       <section id="view-settle" class="view">
-        <div class="sh-cols">
-        <div class="sh-main">
-        <div class="cs-top2">
-          <div class="cs-hero2" id="cs-last"></div>
-          <div class="cs-side2">
-            <div class="card cs-who2"><label class="fld cs-actor"><span>정산자</span><select id="cs-actor"></select></label></div>
-            <div class="card cs-clockbox" id="cs-clockbox"></div>
+        <div class="st2">
+        <div class="st2-main">
+          <div class="st2-top">
+            <div class="st2-topL">
+              <div class="st2-who">
+                <div class="st2-whohd"><label class="cs-actor"><span><i class="st2-av" id="cs-av">?</i>정산자</span><select id="cs-actor"></select></label></div>
+                <div class="cs-clockbox" id="cs-clockbox"></div>
+              </div>
+              <div class="st2-wc">
+                <div class="st2-wcbg"><svg width="150" height="150" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#3b7be0" stroke="#1d4fa0" stroke-width="3"/><ellipse cx="32" cy="32" rx="11" ry="26" fill="none" stroke="#1d4fa0" stroke-width="2.5"/><path d="M6 32h52M10 18h44M10 46h44" stroke="#1d4fa0" stroke-width="2.2"/></svg></div>
+                <div class="st2-wcl"><svg width="30" height="30" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#cfe5ff" stroke="#2a62b8" stroke-width="3"/><ellipse cx="32" cy="32" rx="11" ry="26" fill="none" stroke="#2a62b8" stroke-width="2.5"/><path d="M6 32h52M10 18h44M10 46h44" stroke="#2a62b8" stroke-width="2.2"/></svg><span>월드클래스 시재</span></div>
+                <div class="st2-wcn"><input id="cs-system" type="number" inputmode="numeric" placeholder="0" /><span>원</span></div>
+                <div class="st2-wcs"><i id="wc-state" class="wait">입력 대기</i><u id="wc-gap">정산 오차 -</u></div>
+                <div class="st2-wch">프로그램 화면의 시재를 그대로 입력</div>
+              </div>
+            </div>
+            <div class="st2-hero"><span class="st2-heroic"><svg width="84" height="84" viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="46" rx="6" fill="#ffe9a8" stroke="#8a5a00" stroke-width="3"/><rect x="13" y="15" width="38" height="32" rx="3" fill="#fff3cf" stroke="#8a5a00" stroke-width="2"/><circle cx="32" cy="31" r="9" fill="#ffe9a8" stroke="#8a5a00" stroke-width="2.5"/><circle cx="32" cy="31" r="2.5" fill="#8a5a00"/><path d="M32 22v5M32 35v5M23 31h5M36 31h5" stroke="#8a5a00" stroke-width="2"/><rect x="14" y="54" width="8" height="5" rx="1" fill="#8a5a00"/><rect x="42" y="54" width="8" height="5" rx="1" fill="#8a5a00"/></svg></span><div class="st2-herobody" id="cs-last"></div></div>
           </div>
-        </div>
-
-        <div class="cs-mode" hidden>
+          <div class="cs-mode" hidden>
           <b>현재 시재 입력 방식</b>
           <label><input type="radio" name="csmode" value="counts" checked style="flex:0" /> 권종별 수량으로 계산</label>
           <label><input type="radio" name="csmode" value="direct" style="flex:0" /> 현재 시재 직접 입력</label>
           <span class="muted">현재 시재는 금고에서 실제로 확인한 현금입니다. 월드클래스 시재와 비교하며, 두 입력 방식의 금액을 합산하지 않습니다.</span>
         </div>
-
-        <div class="card cs-panel counter cs-denoms">
-          <div id="cs-direct-box" hidden><input id="cs-counter-direct" type="number" inputmode="numeric" placeholder="카운터에서 확인한 현금 합계 (원)" class="direct" /></div>
-          <h3>💵 권종별 수량 <small class="muted">카운터와 키오스크를 한 표에서 입력</small></h3>
-          <table class="dt" id="cs-counts-box"></table>
-        </div>
-
-        <div class="cs-sums">
-          <div class="cs-sum ck"><span>카운터 합계</span><b id="cs-counter-sum">0원</b></div>
-          <div class="cs-sum kk"><span>키오스크 합계</span><b id="cs-kiosk-sum">0원</b></div>
-        </div>
-
-        <div class="cs-three3">
-          <div class="card cs-panel exp"><div class="card-head"><h3>카운터 현금 지출</h3><button class="btn small" data-xadd="expenses">＋ 추가</button></div><ul id="x-expenses" class="xl"></ul><p class="muted xe" data-empty="expenses">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-expenses">0원</b></span></div></div>
-          <div class="card cs-panel crd"><div class="card-head"><h3>카운터 카드 지출(기타)</h3><button class="btn small" data-xadd="card">＋ 추가</button></div><ul id="x-card" class="xl"></ul><p class="muted xe" data-empty="card">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-card">0원</b></span></div></div>
-          <div class="card cs-panel etc"><div class="card-head"><h3>기타지출(현금)</h3><button class="btn small" data-xadd="etc">＋ 추가</button></div><ul id="x-etc" class="xl"></ul><p class="muted xe" data-empty="etc">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-etc">0원</b></span></div></div>
-          <div class="card cs-panel inc"><div class="card-head"><h3>현금 수입</h3><button class="btn small" data-xadd="income">＋ 추가</button></div><ul id="x-income" class="xl"></ul><p class="muted xe" data-empty="income">해당 내역이 있을 때만 추가해주세요.</p><div class="dt-total cs-ft"><button type="button" class="btn cs-ftsave" data-cssave>💾 저장</button><span class="cs-ftsum">합계 <b id="xs-income">0원</b></span></div></div>
-        </div>
-
-        <div class="cs-save2"><span id="cs-msg2" class="muted"></span><button type="button" id="btn-cs-clear" class="btn">🧹 입력 모두 지우기</button><button type="button" id="btn-cs-add2" class="btn primary big">💾 정산 저장</button></div>
-
-        <div class="card sh-hist collapsed" id="settle-hist">
-          <div class="card-head"><h3 class="sh-hist-t" id="settle-toggle" role="button" tabindex="0">교대별 정산 기록 <span class="sh-hist-arrow">▸ 펼치기</span></h3><span class="sh-hist-ctl"><input id="settle-month" type="month" class="narrow" style="max-width:180px" /> <button id="btn-settle-csv" class="btn small">CSV 저장</button></span></div>
-          <div class="sh-hist-body">
-          <p class="muted">원본을 보관합니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
-          <ul id="settle-list" class="list"></ul>
-          </div>
-        </div>
-        </div>
-        <aside class="sh-side" id="sh-side">
-          <div class="card cs-calc">
-            <label class="fld"><span>월드클래스 시재 (원)</span><input id="cs-system" type="number" inputmode="numeric" placeholder="월드클래스 시재 금액" /></label>
-            <div class="cs-res main"><em class="cs-badge" id="r-badge">입력 대기</em><span>정산 오차</span><b id="r-diff">월드클래스 시재 입력 필요</b><small id="r-diff-note">월드클래스 시재를 입력하면 비교합니다.</small></div>
-            <div class="cs-tiles">
-              <div class="t vlt"><small>금고 (현재 시재)</small><b id="r-cnt">0원</b></div>
-              <div class="t exp"><small>＋ 카운터 현금 지출</small><b id="r-exp">0원</b></div>
-              <div class="t etc"><small>＋ 기타지출(현금)</small><b id="r-etc">0원</b></div>
-              <div class="t inc"><small>－ 현금 수입</small><b id="r-inc">0원</b></div>
-              <div class="t ref wide"><small>카운터 카드 지출 (미반영)</small><b id="r-card">0원</b></div>
-              <span id="r-kiosk" hidden>0원</span>
+          <div class="st2-two">
+            <div class="st2-pn c">
+              <div class="st2-ph"><svg width="38" height="38" viewBox="0 0 64 64"><rect x="10" y="6" width="30" height="16" rx="3" fill="#fff" stroke="#13804f" stroke-width="3"/><path d="M15 12h20M15 17h12" stroke="#13804f" stroke-width="2" stroke-linecap="round"/><path d="M6 28h52l-4 22H10z" fill="#cdeedd" stroke="#13804f" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="50" width="48" height="9" rx="2" fill="#cdeedd" stroke="#13804f" stroke-width="3"/><circle cx="20" cy="38" r="2.5" fill="#13804f"/><circle cx="32" cy="38" r="2.5" fill="#13804f"/><circle cx="44" cy="38" r="2.5" fill="#13804f"/></svg><span>카운터<small>계산대 현금</small></span></div>
+              <div id="cs-direct-box" hidden><input id="cs-counter-direct" type="number" inputmode="numeric" placeholder="카운터에서 확인한 현금 합계 (원)" class="direct" /></div>
+              <div id="cs-rows-c"></div>
+              <div class="st2-pf"><span>카운터 합계</span><b id="cs-counter-sum">0원</b></div>
             </div>
-            <span id="r-vault" hidden>0원</span>
-            <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 + 기타지출(현금) − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
-            <label class="fld"><span>정산 메모</span><textarea id="cs-note" rows="3" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></label>
-            <div class="cs-save"><span id="cs-msg" class="muted"></span><button id="btn-cs-add" class="btn primary big">💾 정산 저장</button></div>
-            <p class="muted" style="margin:6px 0 0;font-size:12px">저장 시각은 서버 시간으로 기록합니다.</p>
+            <div class="st2-dcard">
+              <div class="cs-res main"><em class="cs-badge" id="r-badge">입력 대기</em><span>정산 오차</span><b id="r-diff">월드클래스 시재 입력 필요</b><small id="r-diff-note">월드클래스 시재를 입력하면 비교합니다.</small>
+                <div class="cs-tiles">
+                  <div class="t vlt"><small><svg width="22" height="22" viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="46" rx="6" fill="#e2d7ff" stroke="#5a37b8" stroke-width="3"/><rect x="13" y="15" width="38" height="32" rx="3" fill="#f3eeff" stroke="#5a37b8" stroke-width="2"/><circle cx="32" cy="31" r="9" fill="#e2d7ff" stroke="#5a37b8" stroke-width="2.5"/><circle cx="32" cy="31" r="2.5" fill="#5a37b8"/><path d="M32 22v5M32 35v5M23 31h5M36 31h5" stroke="#5a37b8" stroke-width="2"/><rect x="14" y="54" width="8" height="5" rx="1" fill="#5a37b8"/><rect x="42" y="54" width="8" height="5" rx="1" fill="#5a37b8"/></svg> 금고 (현재 시재)</small><b id="r-cnt">0원</b></div>
+                  <div class="t exp"><small>＋ 카운터 현금 지출</small><b id="r-exp">0원</b></div>
+                  <div class="t etc"><small>＋ 기타지출(현금)</small><b id="r-etc">0원</b></div>
+                  <div class="t inc"><small>－ 현금 수입</small><b id="r-inc">0원</b></div>
+                  <div class="t ref wide"><small>카운터 카드 지출 (미반영)</small><b id="r-card">0원</b></div>
+                  <span id="r-kiosk" hidden>0원</span>
+                </div>
+                <span id="r-vault" hidden>0원</span>
+                <p class="cs-formula-s">오차 = 현재 시재(금고) − 월드클래스 시재 + 카운터 현금 지출 + 기타지출(현금) − 현금 수입<br />500원 묶음 40개 · 100원 묶음 50개 기준</p>
+              </div>
+              <div class="st2-memo"><b>📝 정산 메모</b><textarea id="cs-note" placeholder="차액 사유·특이사항·인수인계할 내용"></textarea></div>
+            </div>
+          </div>
+          <span id="cs-counts-box" hidden></span>
+          <div class="st2-exp">
+            <div class="st2-ec e1"><div class="st2-ech"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="6" y="30" width="52" height="26" rx="4" fill="#ffd4d1" stroke="#e4574f" stroke-width="3"/><circle cx="32" cy="43" r="7" fill="#fff" stroke="#e4574f" stroke-width="2.5"/><path d="M32 26V4M23 13l9-9 9 9" fill="none" stroke="#e4574f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="st2-ect">카운터 현금 지출</div></div><b class="st2-ecs" id="xs-expenses">0원</b><button type="button" class="st2-add" data-xadd="expenses">＋ 추가</button><ul id="x-expenses" class="xl"></ul><p class="muted xe" data-empty="expenses">해당 내역이 있을 때만 추가해주세요.</p></div>
+            <div class="st2-ec e2"><div class="st2-ech"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="5" y="14" width="54" height="36" rx="5" fill="#bfe9ef" stroke="#1b93a4" stroke-width="3"/><rect x="5" y="22" width="54" height="8" fill="#1b93a4"/><rect x="12" y="38" width="16" height="5" rx="1.5" fill="#fff" stroke="#1b93a4"/></svg><div class="st2-ect">카운터 카드 지출(기타)</div></div><b class="st2-ecs" id="xs-card">0원</b><button type="button" class="st2-add" data-xadd="card">＋ 추가</button><ul id="x-card" class="xl"></ul><p class="muted xe" data-empty="card">해당 내역이 있을 때만 추가해주세요.</p></div>
+            <div class="st2-ec e3"><div class="st2-ech"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="38" rx="6" fill="#d6dbe8" stroke="#5a6485" stroke-width="3"/><path d="M6 24h52" stroke="#5a6485" stroke-width="3"/><rect x="40" y="31" width="18" height="12" rx="4" fill="#fff" stroke="#5a6485" stroke-width="3"/><circle cx="46" cy="37" r="2" fill="#5a6485"/></svg><div class="st2-ect">기타지출(현금)</div></div><b class="st2-ecs" id="xs-etc">0원</b><button type="button" class="st2-add" data-xadd="etc">＋ 추가</button><ul id="x-etc" class="xl"></ul><p class="muted xe" data-empty="etc">해당 내역이 있을 때만 추가해주세요.</p></div>
+            <div class="st2-ec e4"><div class="st2-ech"><svg width="44" height="44" viewBox="0 0 64 64"><rect x="6" y="30" width="52" height="26" rx="4" fill="#fbe3a0" stroke="#c58a06" stroke-width="3"/><circle cx="32" cy="43" r="7" fill="#fff" stroke="#c58a06" stroke-width="2.5"/><path d="M32 4v22M23 17l9 9 9-9" fill="none" stroke="#c58a06" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="st2-ect">현금 수입</div></div><b class="st2-ecs" id="xs-income">0원</b><button type="button" class="st2-add" data-xadd="income">＋ 추가</button><ul id="x-income" class="xl"></ul><p class="muted xe" data-empty="income">해당 내역이 있을 때만 추가해주세요.</p></div>
+          </div>
+          <div class="st2-save"><span id="cs-msg2" class="muted"></span><span id="cs-msg" hidden></span><button type="button" id="btn-cs-clear" class="btn">🧹 입력 모두 지우기</button><button type="button" id="btn-cs-add2" class="st2-savebtn">💾 정산 저장</button><button type="button" id="btn-cs-add" hidden></button></div>
+          <p class="muted" style="margin:6px 4px 0;font-size:12px">저장 시각은 서버 시간으로 기록합니다.</p>
+        </div>
+        <aside class="st2-side" id="sh-side">
+          <div class="st2-pn k">
+            <div class="st2-ph"><svg width="34" height="34" viewBox="0 0 64 64"><rect x="14" y="4" width="36" height="42" rx="5" fill="#dbe7ff" stroke="#1d4fa0" stroke-width="3"/><rect x="19" y="10" width="26" height="22" rx="2" fill="#fff" stroke="#1d4fa0" stroke-width="2"/><path d="M24 17h16M24 22h10M24 27h13" stroke="#1d4fa0" stroke-width="2" stroke-linecap="round"/><rect x="22" y="37" width="20" height="4" rx="1" fill="#1d4fa0"/><rect x="29" y="46" width="6" height="10" fill="#1d4fa0"/><rect x="18" y="56" width="28" height="5" rx="2" fill="#1d4fa0"/></svg><span>키오스크<small>키오스크 현금</small></span></div>
+            <div id="cs-rows-k"></div>
+            <div class="st2-pf"><span>키오스크 합계</span><b id="cs-kiosk-sum">0원</b></div>
+          </div>
+          <div class="card sh-hist collapsed" id="settle-hist">
+            <div class="card-head"><h3 class="sh-hist-t" id="settle-toggle" role="button" tabindex="0">📒 교대별 정산 기록 <span class="sh-hist-arrow">▸ 펼치기</span></h3><span class="sh-hist-ctl"><input id="settle-month" type="month" class="narrow" style="max-width:150px" /> <button id="btn-settle-csv" class="btn small">CSV</button></span></div>
+            <div class="sh-hist-body">
+            <p class="muted">줄을 누르면 그 사람이 입력한 내역이 펼쳐집니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
+            <ul id="settle-list" class="list"></ul>
+            </div>
           </div>
           <div class="card">
           <div class="card-head">
@@ -818,13 +825,13 @@
   <script defer src="js/backup.js?v=1"></script>
   <script defer src="js/pcmode.js?v=12"></script>
   <script defer src="js/stafflock.js?v=1"></script>
-  <script defer src="js/extra.js?v=68"></script>
+  <script defer src="js/extra.js?v=69"></script>
   <script defer src="js/alerts.js?v=65"></script>
   <script defer src="js/order.js?v=63"></script>
   <script defer src="js/cart.js?v=63"></script>
   <script defer src="js/sales.js?v=66"></script>
   <script defer src="js/monthly.js?v=64"></script>
-  <script defer src="js/settle.js?v=100"></script>
+  <script defer src="js/settle.js?v=101"></script>
   <script defer src="js/home.js?v=72"></script>
   <script defer src="js/homegrid.js?v=1"></script>
   <script defer src="js/hometiles.js?v=1"></script>

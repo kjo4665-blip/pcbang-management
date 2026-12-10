@@ -197,20 +197,45 @@
     try {
       const month = $("#settle-month") ? $("#settle-month").value : "";
       const rows = (await Store.list("cash_settlements", { order: "date", ascending: false, limit: 300 })).filter((c) => !month || String(c.date).startsWith(month));
+      const SH = { morning: "오전", afternoon: "오후", night: "야간" };
+      const DN = [["50,000원권", "장"], ["10,000원권", "장"], ["5,000원권", "장"], ["1,000원권", "장"], ["500원", "개"], ["100원", "개"], ["50원", "개"], ["10원", "개"], ["500원 묶음", "개"], ["100원 묶음", "개"]];
+      const cnt = (arr) => (Array.isArray(arr) ? arr : []).map((n, i) => (Number(n) ? `<li><span>${DN[i] ? DN[i][0] : "권종 " + (i + 1)}</span><b>${Number(n).toLocaleString("ko-KR")}${DN[i] ? DN[i][1] : ""}</b></li>` : "")).join("");
+      const lst = (arr) => (Array.isArray(arr) ? arr : []).filter((x) => Number(x.amount)).map((x) => `<li><span>${esc(x.label || "(내역 없음)")}</span><b>${won(x.amount)}</b></li>`).join("");
+      const sec = (t, inner, none) => `<h5>${t}</h5>` + (inner ? `<ul>${inner}</ul>` : `<p class="muted">${none || "입력 없음"}</p>`);
+      const detail = (c) => {
+        const pl = c.payload || {};
+        const hasPl = c.payload && (pl.counter || pl.kiosk || pl.expenses);
+        let h = "";
+        if (!hasPl) h += '<p class="muted">이 정산은 권종별 입력 내역이 저장되어 있지 않습니다.</p>';
+        else {
+          h += sec("🏧 카운터 수량", pl.counterMode === "direct" ? `<li><span>직접 입력</span><b>${won(pl.counterDirect)}</b></li>` : cnt(pl.counter));
+          h += sec("🖥️ 키오스크 수량", cnt(pl.kiosk));
+        }
+        h += `<h5>🌐 월드클래스 시재</h5><p><b>${won(c.system_cash)}</b></p><h5>🧮 정산 오차</h5><p><b>${won(c.difference)}</b></p>`;
+        if (hasPl) {
+          h += sec("💸 카운터 현금 지출", lst(pl.expenses)) + sec("💳 카운터 카드 지출", lst(pl.card)) + sec("👛 기타지출(현금)", lst(pl.etc)) + sec("📥 현금 수입", lst(pl.income));
+        }
+        h += `<h5>📝 메모</h5><p class="${c.note ? "" : "muted"}">${c.note ? esc(c.note) : "메모 없음"}</p>`;
+        return h;
+      };
       $("#settle-list").innerHTML = rows.length ? rows.map((c) => {
         const diff = Number(c.difference || 0);
         const cls = c.voided ? "muted" : diff < 0 ? "is-minus" : diff > 0 ? "is-plus" : "";
-        return `<li class="prod ${cls}"><span><b>${esc(c.date)}</b> · ${esc({ morning: "오전", afternoon: "오후", night: "야간" }[c.shift] || c.shift)} · ${esc(c.actor)}
-          <span class="muted">· 시스템 ${won(c.system_cash)} / 계수 ${won(c.counter_total)} / 키오스크 ${won(c.kiosk_total)}</span>
-          <b class="diff">차이 ${won(diff)}</b>${c.voided ? ' <span class="badge">취소됨</span>' : ""}
-          ${c.note ? '<br /><span class="muted">' + esc(c.note) + "</span>" : ""}</span>
-          <span class="prod-actions"><button class="btn small" data-cs-void="${c.id}" data-val="${c.voided ? 0 : 1}">${c.voided ? "취소 해제" : "기록 취소"}</button></span></li>`;
+        const dcls = diff < 0 ? "bad" : diff > 0 ? "up" : "okc";
+        return `<li class="st2-log ${cls}" data-cs-row="${c.id}"><div class="l1"><span class="tg">${esc(SH[c.shift] || c.shift)}</span><b>${esc(String(c.date).slice(5))}</b><span>👤 ${esc(c.actor)}</span><span class="ar">▸</span></div>
+          <div class="l2"><span>카운터 ${won(c.counter_total)}</span><span class="${dcls}">오차 ${won(diff)}</span>${c.voided ? '<span class="badge">취소됨</span>' : ""}<button class="btn small" data-cs-void="${c.id}" data-val="${c.voided ? 0 : 1}">${c.voided ? "취소 해제" : "기록 취소"}</button></div>
+          <div class="st2-det" hidden>${detail(c)}</div></li>`;
       }).join("") : '<li class="muted">정산 기록이 없습니다.</li>';
     } catch (e) { $("#settle-list").innerHTML = `<li class="muted">불러오기 실패: ${esc(e.message)}</li>`; }
   }
   $("#settle-list").addEventListener("click", async (e) => {
     const t = e.target;
-    if (!t.dataset.csVoid) return;
+    if (!t.dataset.csVoid) {
+      const li = t.closest("[data-cs-row]"); if (!li || t.closest(".st2-det")) return;
+      const d = li.querySelector(".st2-det"); d.hidden = !d.hidden;
+      li.classList.toggle("open", !d.hidden); li.querySelector(".ar").textContent = d.hidden ? "▸" : "▾";
+      return;
+    }
     if (!confirm(t.dataset.val === "1" ? "이 정산 기록을 취소 처리할까요? (삭제는 되지 않고 취소 표시만 됩니다)" : "취소를 해제할까요?")) return;
     try { await Store.update("cash_settlements", t.dataset.csVoid, { voided: t.dataset.val === "1" }); }
     catch (err) { return alert("처리 실패: " + err.message); }
