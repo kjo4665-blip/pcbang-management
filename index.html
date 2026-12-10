@@ -6,7 +6,7 @@
   <title>팝콘 PC CAFE · 까치산점 관리</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=212" />
+  <link rel="stylesheet" href="css/style.css?v=213" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 </head>
@@ -129,6 +129,7 @@
       <span class="tab-grp" style="--o:50">원가 · 레시피</span>
       <span class="tab-grp" style="--o:60">매장 관리</span>
       <button data-tab="board" class="tab" style="--o:1"><span class="ti">📋</span><span class="tl">이번 주 보드</span></button>
+      <button data-tab="calendar" class="tab" style="--o:3"><span class="ti">🗓</span><span class="tl">캘린더</span></button>
       <button data-tab="schedule" class="tab" style="--o:2"><span class="ti">📅</span><span class="tl">근무 스케줄</span></button>
       <button data-tab="team" class="tab" style="--o:61"><span class="ti">🏪</span><span class="tl">매장·직원</span></button>
       <button data-tab="home" class="tab is-active" style="--o:11"><span class="ti">🏠</span><span class="tl">홈</span></button>
@@ -542,6 +543,10 @@
         <div id="tm-root"><p class="muted">불러오는 중…</p></div>
       </section>
 
+      <section id="view-calendar" class="view">
+        <div id="cal-root"><p class="muted">불러오는 중…</p></div>
+      </section>
+
       <section id="view-board" class="view">
         <div id="bd-root"><p class="muted">불러오는 중…</p></div>
       </section>
@@ -793,6 +798,7 @@
   <script src="js/complaints.js?v=3"></script>
   <script src="js/suggest.js?v=2"></script>
   <script src="js/board.js?v=3"></script>
+  <script src="js/calendar.js?v=1"></script>
   <script src="js/schedule.js?v=10"></script>
   <script src="js/team.js?v=12"></script>
   <script src="js/staffmenu.js?v=2"></script>
