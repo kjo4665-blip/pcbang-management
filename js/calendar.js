@@ -142,7 +142,7 @@
     if (!ui.layers.sched) return [];
     const d = pd(ds), mon = addDays(d, -((d.getDay() + 6) % 7)), cells = sched.get(ymd(mon)); if (!cells) return [];
     const di = (d.getDay() + 6) % 7, out = [];
-    ["오전", "오후A", "오후B", "오후C", "야간"].forEach((s) => { const c = cells[s + "_" + di]; if (c && c.n) out.push({ slot: s, n: c.n, t: c.t || "" }); });
+    ["오전", "오후A", "오후B", "오후C", "야간"].forEach((s, i) => { const c = cells[i + "_" + di]; if (c && c.n) out.push({ slot: s, n: c.n, t: c.t || "" }); });
     return out;
   }
   const dayItems = (ds) => itemsFor(ds, ds).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
@@ -194,7 +194,7 @@
       h += `<div class="cl-wk" style="grid-template-rows:auto repeat(${maxL + 1},19px)">`;
       for (let c = 0; c < 7; c++) {
         const d = addDays(ws, c), ds = ymd(d), hol = ui.layers.hol && cfg.holidays !== false ? holiday(ds) : "", sc = schedDay(ds);
-        h += `<div class="cl-d ${d.getMonth() !== first.getMonth() ? "o" : ""} ${hol || c === 0 ? "red" : ""} ${c === 6 ? "sat" : ""} ${ds === sel ? "s" : ""} ${ds === td ? "t" : ""}" style="grid-column:${c + 1};grid-row:1" data-day="${ds}"><span>${d.getDate()}</span>${hol ? `<small>${esc(hol)}</small>` : ""}${sc.length ? `<small class="sc">👥${sc.length}</small>` : ""}</div>`;
+        h += `<div class="cl-d ${d.getMonth() !== first.getMonth() ? "o" : ""} ${hol || c === 0 ? "red" : ""} ${c === 6 ? "sat" : ""} ${ds === sel ? "s" : ""} ${ds === td ? "t" : ""}" style="grid-column:${c + 1};grid-row:1" data-day="${ds}"><span>${d.getDate()}</span>${hol ? `<small>${esc(hol)}</small>` : ""}${sc.length ? `<small class="sc">👥 ${esc([...new Set(sc.map((x) => x.n))].join("·"))}</small>` : ""}</div>`;
       }
       h += bars(ws, items, maxL) + "</div>";
     }

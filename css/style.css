@@ -1948,3 +1948,5 @@ dialog.cl-dlg::backdrop { background: rgba(0,0,0,.45); }
 #nf-bar button { margin-left: 8px; background: #e0302c; color: #fff; border: 0; border-radius: 8px; padding: 5px 12px; font-weight: 800; cursor: pointer; }
 .hm-quote { margin-top: 10px; max-width: 560px; font-size: 1rem; font-weight: 700; line-height: 1.5; opacity: .95; }
 .hm-qa { display: block; margin-top: 3px; font-size: .82rem; font-weight: 600; opacity: .85; }
+.cl-d small.sc { color: #4b5870; font-weight: 700; background: #eef1f6; border-radius: 4px; padding: 0 3px; margin-top: 1px; }
+@media (max-width: 1099px) { .cl-d small.sc { display: block; font-size: .62rem; } }
