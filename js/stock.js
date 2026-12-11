@@ -54,7 +54,7 @@
     return `<div class="scard${low ? " is-low" : ""}${ro ? " ro" : ""}">
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
       <div class="sc-mid">${qtyCell}${auditMode ? `<span class="sc-step"><button class="btn small" data-adec="${p.id}">−</button><button class="btn small" data-ainc="${p.id}">+</button></span>` : ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
-      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span></div>
+      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span>${ro ? `<button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️ 수정</button>` : ""}</div>
       ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
@@ -242,6 +242,14 @@
     set("#sb-missing", missing().length);
   }
   const TITLES = { audit: "재고조사", all: "전체 재고", low: "부족 재고" };
+  // 🛒 자동 담기 버튼 줄: 부족 재고·결제 전 입고 대기 화면 맨 위로 옮겨 보여 주고, 다른 화면에서는 원래 자리(발주)로 돌려놓습니다.
+  let cartHome = null;
+  function placeCartBar(name) {
+    const bar = document.getElementById("cart-bar"); if (!bar) return;
+    if (!cartHome) cartHome = { parent: bar.parentNode, next: bar.nextSibling };
+    const host = name === "low" ? $("#sv-list") : name === "unpaid" ? $("#sv-pend") : null;
+    if (host) host.insertBefore(bar, host.querySelector(".card-head")); else if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next);
+  }
   function setSub(name) {
     sub = name;
     $$("#stock-sub .sub").forEach((b) => b.classList.toggle("is-active", b.dataset.sub === name));
@@ -258,6 +266,7 @@
       $("#stock-filter").hidden = name !== "all";
       setMsg(auditMode ? "실제 센 수량을 입력한 뒤 '조사 저장'을 누르세요." : "");
     }
+    placeCartBar(name);
     if (name === "moves" && window.MovesModule) window.MovesModule.render();
     // 폰: 재고조사는 전체화면으로 (위 메뉴·상단 막대를 숨기고 '닫기'로 돌아옴)
     const full = name === "audit" && window.matchMedia("(max-width: 900px)").matches && !document.body.classList.contains("ml-lock");
