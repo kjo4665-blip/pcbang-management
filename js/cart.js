@@ -29,11 +29,17 @@
   function speak(t) {
     try {
       if (!voiceOn() || !("speechSynthesis" in window)) return;
-      const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = 1; u.volume = 1;
-      const v = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
+      const go = () => {
+        const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = 1; u.volume = 1;
+        const v = speechSynthesis.getVoices().find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v;
+        try { speechSynthesis.resume(); } catch (e) {}
+        speechSynthesis.speak(u);
+      };
+      speechSynthesis.cancel();
+      setTimeout(go, 80); // cancel 직후 바로 말하면 크롬이 소리를 빠뜨리는 경우가 있어 잠깐 쉽니다
     } catch (e) {}
   }
+  try { if ("speechSynthesis" in window) speechSynthesis.getVoices(); } catch (e) {}
   function toast(t, tone) {
     let el = document.getElementById("cart-toast");
     if (!el) { el = document.createElement("div"); el.id = "cart-toast"; el.addEventListener("click", () => (el.hidden = true)); document.body.appendChild(el); }
@@ -63,7 +69,7 @@
     $("#cart-stop").hidden = allDone;
     if (allDone && !finished) {
       finished = true; clearInterval(timer);
-      const msg = `${vendor} 자동 담기 작업이 완료되었습니다. 담음 ${c("added")}건` + (c("review") ? `, 확인 필요 ${c("review")}건` : "") + (c("soldout") ? `, 품절 ${c("soldout")}건` : "") + (c("failed") ? `, 실패 ${c("failed")}건` : "") + (c("skipped") ? `, 중복 ${c("skipped")}건` : "") + "입니다.";
+      const msg = `${vendor} 자동 담기를 종료하였습니다. 담음 ${c("added")}건` + (c("review") ? `, 확인 필요 ${c("review")}건` : "") + (c("soldout") ? `, 품절 ${c("soldout")}건` : "") + (c("failed") ? `, 실패 ${c("failed")}건` : "") + (c("skipped") ? `, 중복 ${c("skipped")}건` : "") + "입니다.";
       const dupIds = rows.filter((r) => r.status === "skipped" && /24시간/.test(r.note || "") && r.product_id).map((r) => r.product_id);
       if (dupIds.length) { $("#cart-redo").hidden = false; $("#cart-redo").onclick = () => open(vendor, { onlyIds: dupIds, force: true }); }
       speak(msg); toast("✅ " + msg, c("failed") || c("review") ? "warn" : "ok");
@@ -86,7 +92,7 @@
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
     $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
     $("#cart-redo").hidden = true; $("#cart-dialog").showModal();
-    speak(`${vendor} 자동 담기 작업을 시작했습니다.`); toast(`🛒 ${vendor} 자동 담기를 시작했습니다`);
+    speak(`${vendor} 자동 담기를 시작합니다.`); toast(`🛒 ${vendor} 자동 담기를 시작했습니다`);
     const sb = Store.client();
     if (window.StockChange) await window.StockChange.reload();
     // 30분 안에 시작한 미완료 작업이 있으면 새로 만들지 않고 이어서 봅니다 (중복 방지)
