@@ -2559,3 +2559,10 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
   .hm-wl, .hm-wn { display: block; } .hm-wl::after { content: ""; } .hm-wn { font-weight: 700; white-space: normal; }
   .hm-who { white-space: normal !important; }
 }
+
+/* 폰 홈: 시재 정산 칸 핑크 반짝(2초) */
+@media (max-width: 700px) {
+  .hm-tile[data-key="cash"] { animation: hmCash 2s ease-in-out infinite; }
+  .hm-wl.a-pc { display: none; }
+}
+@keyframes hmCash { 0%,100% { background: #fff0f5; box-shadow: 0 0 0 0 rgba(233,84,140,0); } 50% { background: #ffc6dc; box-shadow: 0 0 0 4px rgba(233,84,140,.38); } }

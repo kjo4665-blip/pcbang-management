@@ -9,6 +9,16 @@
   try {
     if (!sessionStorage.getItem(SS)) { sessionStorage.setItem(SS, "1"); const k = cached(); if (k && (location.hash || "#home") !== "#" + k) setTimeout(() => goTab(k), 0); }
   } catch (e) {}
+  // 앱을 오래(3분 넘게) 닫아 뒀다가 다시 열 때도 첫 화면으로 (브라우저·설치한 앱 모두)
+  const HID = "pcb_hidden_at";
+  document.addEventListener("visibilitychange", () => {
+    try {
+      if (document.hidden) { localStorage.setItem(HID, String(Date.now())); return; }
+      const t0 = Number(localStorage.getItem(HID) || 0); if (!t0 || Date.now() - t0 < 3 * 60000) return;
+      if (document.querySelector("dialog[open]")) return;
+      const k = cached(), cur = document.querySelector(".tab.is-active"); if (k && (!cur || cur.dataset.tab !== k)) goTab(k);
+    } catch (e) {}
+  });
   async function opts() { try { const { data } = await sb().from("store_settings").select("opts_json").maybeSingle(); return (data && data.opts_json) || {}; } catch (e) { return {}; } }
   setTimeout(async () => { const o = await opts(); if (o.startTab) { try { localStorage.setItem(LS, o.startTab); } catch (e) {} } }, 3000);
   async function render() {

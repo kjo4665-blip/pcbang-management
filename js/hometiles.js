@@ -54,7 +54,7 @@
         cell.className = "hm-tcell" + (k ? "" : " empty") + (rowEmpty && !adm ? " rowhide" : "");
         const t = k ? (k.startsWith("go:") ? shortcut(k) : data[k]) : null;
         if (t) {
-          cell.innerHTML = `<div class="hm-tile ${t.tone || ""}" data-go="${esc(t.go)}"${t.sub ? ` data-sub="${esc(t.sub)}"` : ""}>${t.html}</div>`;
+          cell.innerHTML = `<div class="hm-tile ${t.tone || ""}" data-key="${esc(k)}" data-go="${esc(t.go)}"${t.sub ? ` data-sub="${esc(t.sub)}"` : ""}>${t.html}</div>`;
           if (adm) cell.insertAdjacentHTML("beforeend", `<button type="button" class="hm-tpick" data-tpick="${i}" title="이 칸 바꾸기">⇄</button>`);
         } else if (adm && !k) {
           cell.innerHTML = `<button type="button" class="hm-tempty" data-tpick="${i}">＋ 빈칸<br><small>눌러서 메뉴 고르기</small></button>`;
