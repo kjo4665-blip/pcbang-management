@@ -2498,3 +2498,25 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 .st-done { color: #1f8f4a; font-weight: 800; }
 .st-pay { color: #d62f2f; font-weight: 800; }
 .st-eta { display: block; text-align: right; font-size: 12px; font-weight: 700; color: var(--text-secondary, #666); margin-top: 1px; white-space: nowrap; }
+/* ✨ 주문 상태 반짝임 (색·속도는 관리자 설정 → CSS 변수) */
+.st-ord, .st-pay { --fx: var(--fx-ord-c, #d62f2f); --fs: var(--fx-ord-s, 2.8s); }
+.st-prep { --fx: var(--fx-prep-c, #d62f2f); --fs: var(--fx-prep-s, 2.8s); }
+.st-go { --fx: var(--fx-go-c, #e67e22); --fs: var(--fx-go-s, 2.2s); }
+.st-done { --fx: var(--fx-done-c, #1f8f4a); --fs: var(--fx-done-s, 1.2s); }
+.st-ord, .st-pay, .st-prep, .st-go, .st-done, .fx-sample { color: var(--fx); font-weight: 800; animation: fxTx var(--fs) ease-in-out infinite; }
+@keyframes fxTx { 0%, 100% { text-shadow: none; opacity: 1; } 50% { text-shadow: 0 0 9px var(--fx); opacity: .72; } }
+.pcard.fx-done, .plr.fx-done { --fx: var(--fx-done-c, #1f8f4a); --fs: var(--fx-done-s, 1.2s); border-color: var(--fx) !important; animation: fxCard var(--fs) ease-in-out infinite; }
+@keyframes fxCard { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--fx) 35%, transparent); background: color-mix(in srgb, var(--fx) 12%, #fff); } }
+.fx-done [data-pd-recv] { border-color: var(--fx) !important; animation: fxBtn var(--fs) ease-in-out infinite; }
+@keyframes fxBtn { 0%, 100% { filter: none; } 50% { filter: brightness(1.18) saturate(1.3); } }
+body.fx-off .st-ord, body.fx-off .st-pay, body.fx-off .st-prep, body.fx-off .st-go, body.fx-off .st-done, body.fx-off .fx-done, body.fx-off .fx-done [data-pd-recv] { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .st-ord, .st-pay, .st-prep, .st-go, .st-done, .fx-done, .fx-done [data-pd-recv], .fx-sample { animation: none !important; } }
+.sfx-on { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; margin: 4px 0 8px; }
+.sfx-grid { display: grid; gap: 8px; margin: 8px 0 12px; }
+.sfx-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.sfx-nm { font-size: 16px; }
+.sfx-sw { display: flex; gap: 8px; }
+.sfx-c { width: 32px; height: 32px; border-radius: 50%; background: var(--c); border: 3px solid transparent; cursor: pointer; padding: 0; }
+.sfx-c.on { border-color: #222; box-shadow: 0 0 0 2px #fff inset; }
+.sfx-sec { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; } .sfx-sec input { width: 80px; }
+@media (max-width: 759px) { .sfx-row { grid-template-columns: 1fr; } }

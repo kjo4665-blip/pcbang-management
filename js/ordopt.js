@@ -19,7 +19,7 @@
   }
   async function save() {
     const m = document.getElementById("oo-msg"); m.textContent = "저장 중…";
-    const v = Object.assign({}, await load(), { recvConfirm: (document.querySelector('input[name="oo-m"]:checked') || {}).value === "manual" ? "manual" : "auto" });
+    const v = Object.assign({}, await load(true), { recvConfirm: (document.querySelector('input[name="oo-m"]:checked') || {}).value === "manual" ? "manual" : "auto" });
     try {
       const { data: row } = await sb().from("store_settings").select("user_id").maybeSingle();
       let er;
