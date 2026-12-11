@@ -85,6 +85,20 @@
     cache.forEach((p) => cnt[lowKey(p)]++);
     el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${LOWCOL[k]}">${k} <b>${cnt[k]}</b></button>`).join("");
   }
+  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
+  // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
+  function openManual(k) {
+    const its = cache.filter((p) => isLow(p) && lowKey(p) === k).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+    const w = window.open("", "pcb_manual_" + k, "width=560,height=800,left=80,top=40,resizable=yes,scrollbars=yes");
+    if (!w) return setMsg("팝업이 막혔어요. 주소창 오른쪽에서 이 사이트의 팝업을 허용해 주세요.");
+    const E = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const rows = its.map((p) => { const need = Math.max(0, Number(p.target_qty || 0) - Number(p.qty || 0)), u = E(p.unit || "개");
+      return `<li><div class="ph">${p.photo_url ? `<img src="${E(p.photo_url)}" referrerpolicy="no-referrer" alt="">` : "📦"}</div><div class="in"><b>${E(p.name)}</b><div class="m">${E(p.cat || "")}</div><div class="q">현재 <b>${p.qty}${u}</b> · 최소 ${p.min_qty || 0} · 목표 ${p.target_qty || 0}${need ? ` · <span class="nd">${need}${u} 필요</span>` : ""}</div>${p.link ? `<a class="lk" href="${E(p.link)}" target="_blank" rel="noopener">🔗 ${E(p.vendor || "상품")}에서 열기</a>` : `<span class="nl">링크 없음</span>`}</div></li>`; }).join("");
+    const cg = CART_GO.find((c) => c[0] === k);
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${E(k)} 수동 담기</title><style>body{font-family:system-ui,"Malgun Gothic",sans-serif;margin:0;background:#fff8ee;color:#2a2a2a}header{position:sticky;top:0;background:#fff;border-bottom:2px solid #f0c48a;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:18px;margin:0;flex:1}a.cart{background:#e8741f;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px}ul{list-style:none;margin:0;padding:12px 14px;display:grid;gap:10px}li{display:flex;gap:12px;background:#fff;border:1px solid #ecd7b8;border-radius:12px;padding:10px}.ph{width:72px;height:72px;flex:none;border-radius:8px;background:#f3e8d6;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}.in{min-width:0}.m{color:#888;font-size:12px}.q{font-size:14px;margin:4px 0}.nd{color:#c0392b;font-weight:700}.lk{display:inline-block;background:#2b6cd8;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:700}.nl{color:#aaa;font-size:13px}.e{padding:30px;text-align:center;color:#888}</style></head><body><header><h1>✋ ${E(k)} 수동 담기 · ${its.length}종</h1>${cg ? `<a class="cart" href="${cg[1]}" target="_blank" rel="noopener">🛒 ${E(k)} 장바구니 가기</a>` : ""}</header>${its.length ? `<ul>${rows}</ul>` : `<p class="e">부족한 품목이 없어요.</p>`}</body></html>`);
+    w.document.close(); w.focus();
+  }
   function renderLowHead() {
     const el = $("#low-cards"); if (!el) return;
     if (sub !== "low") {
@@ -98,13 +112,14 @@
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종`;
     const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
-    el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">모든 구매처 한눈에</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button>`}</div>`).join("");
+    el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
   }
   $("#low-cards").addEventListener("click", (e) => {
-    if (e.target.closest("[data-cart]")) return; // 자동 담기는 cart.js가 처리
+    if (e.target.closest("[data-cart]") || e.target.closest("[data-cg]")) return; // 자동 담기는 cart.js가 처리, 장바구니 가기는 링크
+    const mn = e.target.closest("[data-manual]"); if (mn) return openManual(mn.dataset.manual);
     const lk = e.target.closest("[data-lowlinks]");
     if (lk) {
       const its = cache.filter((p) => isLow(p) && lowKey(p) === "기타" && p.link);
