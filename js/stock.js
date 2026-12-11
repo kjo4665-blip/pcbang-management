@@ -311,8 +311,7 @@
     const labs = ["cart-voice", "cart-force"].map((id) => { const i = document.getElementById(id); return i && i.closest("label"); }).filter(Boolean);
     if (name === "low") { const lo = document.getElementById("low-opts"); labs.forEach((l) => lo.appendChild(l)); if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next); return; }
     labs.forEach((l) => { if (l.parentNode !== bar) bar.appendChild(l); });
-    if (name === "unpaid") { const host = $("#sv-pend"); host.insertBefore(bar, host.querySelector(".card-head")); }
-    else if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next);
+    if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next);
   }
   function setSub(name) {
     const openTools = name === "manage"; if (openTools) name = "all";
