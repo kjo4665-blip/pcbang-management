@@ -229,7 +229,7 @@
     if (sub === "all") renderAllPills();
     renderLowHead();
     renderBadges(); renderPending(); renderMissing(); renderStats();
-    $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
+    $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter((p) => isLow(p) && !cjHide(p)).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && (($("#unaud-box") && !$("#unaud-box").hidden) || ($("#cj-box") && !$("#cj-box").hidden))) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     if (newUI() && curView() === "list") {
@@ -361,7 +361,7 @@
   const missing = () => cache.filter((p) => !Number(p.min_qty) && !Number(p.target_qty));
   function renderBadges() {
     const set = (id, n) => { const el = $(id); el.textContent = n || ""; el.hidden = !n; };
-    set("#sb-low", cache.filter(isLow).length);
+    set("#sb-low", cache.filter((p) => isLow(p) && !cjHide(p)).length);
     set("#sb-unpaid", ordersLoaded ? pending().filter((o) => !o.paid).length : 0);
     set("#sb-paid", ordersLoaded ? pending().filter((o) => o.paid).length : 0);
     set("#sb-missing", missing().length);
