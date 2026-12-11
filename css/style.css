@@ -2442,3 +2442,9 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 #oc-body > .oc-sub { margin: 6px 0; }
 .oc-box .btn.sel { box-shadow: 0 0 0 2px #f5a600 inset; }
 .oc-box #oc-run { padding: 12px 22px; font-size: 16px; }
+/* PC 재고조사: + − 버튼을 입력칸 높이에 맞춰 작게 */
+@media (min-width: 760px) {
+  .sc-mid .sc-step { gap: 6px; align-items: center; }
+  .sc-step [data-ainc], .sc-step [data-adec] { width: 40px; height: 40px; font-size: 24px; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.15); flex: none; }
+  .sc-mid .sc-input, .sc-mid input.sc-input { height: 40px; font-size: 20px; padding: 4px 6px; box-sizing: border-box; }
+}
