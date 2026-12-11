@@ -46,7 +46,8 @@
   let cols = "auto"; try { cols = localStorage.getItem("pcb_cols") || "auto"; } catch (e) {}
   const collapsed = new Set();
   const SHIP = { "배송완료": "st-done", "배송중": "st-go", "배송준비": "st-prep", "결제완료": "st-pay" };
-  const shipTag = (o) => { const s = o.ship_status || "", eta = s && s !== "배송완료" && s !== "" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; return `<b class="${SHIP[s] || "st-ord"}">${s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s}</b>${eta}`; };
+  const SHIPIC = { "배송완료": "📬", "배송중": "🚚", "배송준비": "📦" };
+  const shipTag = (o) => { const s = o.ship_status || "", eta = s && s !== "배송완료" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; const lab = s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s; return `<b class="${SHIP[s] || "st-ord"}"><span class="st-ic">${SHIPIC[s] || "🛒"}</span>${lab}</b>${eta}`; };
   const fxCls = (o) => Number(o.received_qty) ? "" : " fx-" + ({ 배송완료: "done", 배송중: "go", 배송준비: "prep" }[o.ship_status] || "ord");
   function card(p) {
     const low = isLow(p);
