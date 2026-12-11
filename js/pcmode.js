@@ -14,7 +14,7 @@
 
   // 재고 메뉴 복사본 2개
   const mk = (sub, ico, label) => { const b = document.createElement("button"); b.type = "button"; b.className = "tab tab-copy"; b.dataset.copy = sub; b.innerHTML = `<span class="ti">${ico}</span><span class="tl">${label}</span>`; nav.appendChild(b); return b; };
-  const cAudit = mk("audit", "📋", "재고조사"), cPaid = mk("paid", "✅", "결제완료/입고확인");
+  const cAudit = mk("audit", "📋", "재고조사"), cPaid = mk("paid", "✅", "상품 입고");
   const openSub = (sub) => { const t = tab("stock"); if (t) t.click(); setTimeout(() => { const b = document.querySelector(`#stock-sub [data-sub="${sub}"]`); if (b) b.click(); setTimeout(sync, 80); }, 40); };
   cAudit.addEventListener("click", () => openSub("audit")); cPaid.addEventListener("click", () => openSub("paid"));
 

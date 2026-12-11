@@ -334,9 +334,9 @@
     if (!["unpaid", "paid"].includes(sub)) return;
     const gate = $("#pend-gate"), ocBar = document.querySelector("#sv-pend .oc-bar");
     if (gate) gate.hidden = ordersLoaded; if (ocBar) ocBar.hidden = !ordersLoaded;
-    if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "결제완료/입고확인" : "결제 전 입고 대기"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
+    if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "상품 입고" : "입고대기/결제 완료"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
     const rows = pending().filter((o) => !!o.paid === paid);
-    $("#pend-title").textContent = paid ? "결제완료/입고확인" : "결제 전 입고 대기";
+    $("#pend-title").textContent = paid ? "상품 입고" : "입고대기/결제 완료";
     $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
     $("#pend-count").textContent = rows.length + "건";
     $("#pend-cols").innerHTML = ["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("");
@@ -358,7 +358,7 @@
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
       return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header>
       <ul class="pgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(key) ? " hidden" : ""}>${its.map(cardOf).join("")}</ul></section>`;
-    }).join("") : `<p class="muted">${paid ? "결제완료/입고확인 주문이 없습니다." : "결제 전 입고 대기 주문이 없습니다."}</p>`;
+    }).join("") : `<p class="muted">${paid ? "상품 입고 주문이 없습니다." : "입고대기/결제 완료 주문이 없습니다."}</p>`;
   }
   $("#pend-cols").addEventListener("click", (e) => { const b = e.target.closest("[data-cols]"); if (!b) return; cols = b.dataset.cols; try { localStorage.setItem("pcb_cols", cols); } catch (x) {} render(); });
   $("#pend-list").addEventListener("click", async (e) => {
