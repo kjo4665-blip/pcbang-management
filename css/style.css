@@ -2418,3 +2418,8 @@ body.ml-lock #audit-more { display: none !important; }
   #sv-list:not(.is-low):not(.is-all) .row:has(#stock-search),
   #sv-list:not(.is-low):not(.is-all) .card-head:has(#stock-count) { display: none !important; }
 }
+@media (min-width: 760px) {
+  .pcard .pc-name { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+  .pcard .pc-name .sc-ed { margin-left: auto; flex: none; }
+}
+#pend-list .plr .acts .sc-ed { margin-left: 4px; align-self: center; }
