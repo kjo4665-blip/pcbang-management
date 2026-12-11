@@ -133,7 +133,7 @@
     const ra = $("#oc-recv-all");
     if (ra) ra.addEventListener("click", async () => {
       const ids = [...$("#oc-body").querySelectorAll("[data-recv]")].map((b) => b.dataset.recv);
-      if (!confirm(`배송 도착 ${ids.length}건을 주문 수량대로 모두 입고할까요? 재고 수량이 늘어납니다.`)) return;
+      if (!(window.OrderOpt && await window.OrderOpt.auto()) && !confirm(`배송 도착 ${ids.length}건을 주문 수량대로 모두 입고할까요? 재고 수량이 늘어납니다.`)) return;
       ra.disabled = true; let ok = 0;
       try { for (const id of ids) { const n = $(`[data-rq="${id}"]`).value; if (await window.StockData.receive(id, n, true)) ok++; } window.StockData.say(`${ok}건 입고 완료하였습니다`); say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("입고 실패: " + e.message); ra.disabled = false; }
