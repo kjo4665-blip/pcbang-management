@@ -397,7 +397,7 @@ const nameHitN = (pname, iname) => {
 };
 const VNAME = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" };
 async function pendingOrders() {
-  const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,received_qty,paid,created_at,supplier&order=created_at.asc`);
+  const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,received_qty,paid,created_at,supplier,ship_status&order=created_at.asc`);
   return (os || []).filter((o) => Number(o.amount) > Number(o.received_qty || 0));
 }
 async function productsOf(orders) {
@@ -408,7 +408,7 @@ async function productsOf(orders) {
 async function processOrders(vendor, items, L) {
   const pend = await pendingOrders(); if (!pend.length) return;
   const pm = await productsOf(pend);
-  const used = new Set(), paidNow = [], delivered = [], hist = [];
+  const used = new Set(), paidNow = [], delivered = [], hist = [], shipUp = [];
   items.forEach((it, i) => (it.uid = vendor + i));
   pend.forEach((o) => {
     const p = pm.get(o.product_id); if (!p) return;
@@ -417,12 +417,15 @@ async function processOrders(vendor, items, L) {
     const cand = items.filter((it) => !used.has(it.uid) && (!it.date || it.date >= d0) && nameHitN(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (!cand.length) return;
     const it = cand[0]; used.add(it.uid);
+    { const ss = /배송완료|구매확정/.test(it.status || "") ? "배송완료" : /배송중/.test(it.status || "") ? "배송중" : /배송준비|상품준비|발송대기/.test(it.status || "") ? "배송준비" : (it.paid !== false ? "결제완료" : "");
+      if (ss && o.ship_status !== ss) shipUp.push({ id: o.id, ss }); }
     if (it.paid !== false) {
       if (!o.paid) paidNow.push({ o, p, it });
       hist.push({ product_id: p.id, name: p.name, vendor, price: (vendor === "naver" && Number(it.qty) > 1 ? Math.round(it.price / it.qty) : it.price), qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
       if (/배송완료/.test(it.status || "")) delivered.push({ o, p, it });
     }
   });
+  for (const u of shipUp) await api(`/rest/v1/orders?id=eq.${u.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ship_status: u.ss, ship_at: new Date().toISOString() }) }).catch(() => {});
   const msgs = [];
   const nm = (arr) => arr.slice(0, 3).map((x) => x.p.name).join(", ") + (arr.length > 3 ? ` 외 ${arr.length - 3}건` : "");
   if (paidNow.length) msgs.push({ key: "ordpaid:" + paidNow.map((x) => x.o.id).sort().join(",").slice(0, 150), title: `💳 ${VNAME[vendor]} 결제 확인 ${paidNow.length}건`, body: nm(paidNow) + " — 앱에서 결제완료로 넘기세요" });
@@ -431,12 +434,11 @@ async function processOrders(vendor, items, L) {
   if (msgs.length) { await api(`/functions/v1/send-push`, { method: "POST", body: JSON.stringify({ msgs }) }).catch(() => {}); L && L(`알림 ${msgs.length}건 보냄 (결제 ${paidNow.length} · 도착 ${delivered.length})`); }
   else L && L("새로 알릴 결제·도착 건 없음");
 }
-// 하루 몇 번 자동 확인: 입고 대기 주문이 있고 PC 크롬이 켜져 있을 때 2시간마다(07~23시)
+// 하루 몇 번 자동 확인: 입고 대기 주문이 있고 PC 크롬이 켜져 있을 때 3시간마다(24시간)
 async function maybeAutoScan() {
   if (running) return;
-  const h = new Date().getHours(); if (h < 7 || h >= 23) return;
   const st = await chrome.storage.local.get(["lastAuto", "autoOff"]); if (st.autoOff) return;
-  if (Date.now() - (st.lastAuto || 0) < 110 * 60000) return;
+  if (Date.now() - (st.lastAuto || 0) < 175 * 60000) return;
   let pend; try { pend = await pendingOrders(); } catch (e) { return; }
   await chrome.storage.local.set({ lastAuto: Date.now() });
   if (!pend.length) return;

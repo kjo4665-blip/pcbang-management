@@ -2493,3 +2493,7 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 .ua-row { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .unaud, .ua-h b, .ua-ic { animation: none; } }
 .st-ord { color: #d62f2f; font-weight: 800; }
+.st-go { color: #1c6fd1; font-weight: 800; }
+.st-prep { color: #b36a00; font-weight: 800; }
+.st-done { color: #1f8f4a; font-weight: 800; }
+.st-pay { color: #d62f2f; font-weight: 800; }
