@@ -2406,3 +2406,7 @@ body.ml-lock #audit-more { display: none !important; }
 .mc-in { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .mc-in input { width: 100%; min-width: 0; } .mc-in .btn, .mc-in .sc-ed { grid-column: auto; }
 @media (max-width: 759px) { .plr { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "p n q" "p m m" "a a a"; row-gap: 6px; } .plr .lr-ph { grid-area: p; } .plr .ln { grid-area: n; } .plr .lq { grid-area: q; } .plr .lm { grid-area: m; } .plr .acts { grid-area: a; justify-content: flex-start; } .mlr { grid-template-columns: 36px minmax(0, 1fr); } .mlr .prod-actions { grid-column: 1 / -1; } .mgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 .mgrid > li.mcard { padding: 12px !important; gap: 8px; border: 1px solid var(--line); border-radius: 16px; background: #fff; display: flex; flex-direction: column; } .mc-in { margin-top: 2px; } .mc-in .btn.small { width: 100%; }
+
+.hm-link { cursor: pointer; } .hm-link:active { background: #fff0d9; }
+.hm-flash { animation: hmflash 2.4s ease-out; } @keyframes hmflash { 0%, 60% { background: #ffe9a8; box-shadow: 0 0 0 4px #ffe9a8; } 100% { background: transparent; box-shadow: 0 0 0 0 transparent; } }
+.hm-cell:has(> .hm-pick:not(.hm-pick-empty)) .hm-h { padding-right: 96px; }

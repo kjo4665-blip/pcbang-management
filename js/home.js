@@ -104,9 +104,9 @@
       window.HomeTiles && window.HomeTiles.render(T);
 
       const rows = [
-        ...reps.map((r) => `<li><span class="hm-delta down">고장</span><span class="hm-mv"><b>${r.pc}번 PC</b><span class="muted">${esc(r.description || "")}</span></span></li>`),
-        ...openHand.slice(0, 4).map((x) => `<li><span class="hm-delta ${x.urgent ? "down" : "up"}">${x.urgent ? "긴급" : "인수"}</span><span class="hm-mv"><b>${esc(x.title)}</b>${x.assignee ? `<span class="muted">${esc(x.assignee)}</span>` : ""}</span></li>`),
-        ...notice.map((n) => `<li><span class="hm-delta up">공지</span><span class="hm-mv"><b>${esc(n.title)}</b></span></li>`),
+        ...reps.map((r) => `<li class="hm-link" data-go="repair" data-focus="${esc(r.pc + "번")}|${esc(String(r.pc))}"><span class="hm-delta down">고장</span><span class="hm-mv"><b>${r.pc}번 PC</b><span class="muted">${esc(r.description || "")}</span></span></li>`),
+        ...openHand.slice(0, 4).map((x) => `<li class="hm-link" data-go="settle" data-focus="${esc(x.title)}"><span class="hm-delta ${x.urgent ? "down" : "up"}">${x.urgent ? "긴급" : "인수"}</span><span class="hm-mv"><b>${esc(x.title)}</b>${x.assignee ? `<span class="muted">${esc(x.assignee)}</span>` : ""}</span></li>`),
+        ...notice.map((n) => `<li class="hm-link" data-go="notice" data-focus="${esc(n.title)}"><span class="hm-delta up">공지</span><span class="hm-mv"><b>${esc(n.title)}</b></span></li>`),
       ];
       $("#hm-notice").innerHTML = rows.join("") || empty("인수인계와 공지가 없습니다.");
     } catch (e) {
@@ -115,7 +115,22 @@
   }
 
   // 바로가기: [data-go]가 있는 모든 요소 (+ data-sub)
-  document.getElementById("view-home").addEventListener("click", (e) => { const el = e.target.closest("[data-go]"); if (el) go(el.dataset.go, el.dataset.sub); });
+  // 눌린 글로 이동: 해당 탭을 연 뒤, 글 제목이 보이는 곳으로 스크롤하고 잠깐 강조합니다
+  function focusText(tab, texts) {
+    const root = document.getElementById("view-" + tab); if (!root) return false;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n, hit = null;
+    while ((n = w.nextNode())) { const t = n.nodeValue; if (t && t.trim() && texts.some((x) => x && t.includes(x))) { const el = n.parentElement; if (el && el.offsetParent !== null) { hit = el; break; } } }
+    if (!hit) return false;
+    const box = hit.closest("li, tr, .card, article, details") || hit;
+    if (box.tagName === "DETAILS") box.open = true;
+    box.scrollIntoView({ behavior: "smooth", block: "center" }); box.classList.add("hm-flash"); setTimeout(() => box.classList.remove("hm-flash"), 2600);
+    return true;
+  }
+  document.getElementById("view-home").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-go]"); if (!el) return;
+    go(el.dataset.go, el.dataset.sub);
+    if (el.dataset.focus) { const tx = el.dataset.focus.split("|"), tab = el.dataset.go; let tries = 0; const tm = setInterval(() => { if (focusText(tab, tx) || ++tries > 8) clearInterval(tm); }, 350); }
+  });
 
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); renderHome(); };
