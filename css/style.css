@@ -2099,7 +2099,8 @@ dialog.cr-dlg::backdrop { background:rgba(0,0,0,.45); }
 .rb.sC .rb-st { background: #203840 !important; border-color: #35525c !important; } .rb.sC .rb-st p, .rb.sC .rb-st { color: #fff; } .rb.sC .rb-st b { color: #ffd166 !important; }
 .rb.sC .rb-dt h3, .rb.sC .rb-dt h4, .rb.sC h3 { color: #f5a400 !important; } .rb.sC .rb-pic.empty { background: #203840; color: #b9d2d8; border-color: #35525c; }
 /* 📖 레시피 북: 사진 크게 (A·B·C·팝업) */
-.rb .rb-pic { padding: 0; overflow: hidden; } .rb .rb-pic img { display: block; width: 100%; height: clamp(260px, 46vh, 460px); max-height: none; object-fit: cover; border-radius: 0; }
+.rb .rb-pic { padding: 0; overflow: hidden; width: 100%; max-width: 528px; margin: 0 auto 10px; line-height: 0; } .rb .rb-pic img { display: block; width: 100%; height: clamp(200px, 38vh, 360px); max-height: none; object-fit: cover; border-radius: 0; }
+.rb .rb-pic.empty { max-width: none; line-height: 1.4; }
 .rb-dlg .rb-pic { padding: 0; overflow: hidden; } .rb-dlg .rb-pic img { display: block; width: 100%; height: clamp(200px, 38vh, 360px); max-height: none; object-fit: cover; border-radius: 0; }
 /* 📱 태블릿 모드 */
 .rb.sT .rb-wrap:not(.tbl) { grid-template-columns: 1fr; }
