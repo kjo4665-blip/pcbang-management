@@ -2537,3 +2537,12 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .oc-finbar { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 10px 0 4px; margin-top: 12px; background: var(--card, #fff); border-top: 1px solid var(--line); }
 .oc-finbar[hidden] { display: none; }
 .oc-finbar .btn { flex: 1; }
+
+/* 자동 담기 처리됨 칸 */
+.cjbox{margin:8px 0;border:1.5px solid #cfd6e4;border-radius:12px;background:#f7f9fd;padding:8px 12px}
+.cjbox summary{cursor:pointer;font-size:14px}.cj-bad{color:#c0392b;font-weight:700}
+.cj-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cj-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #e3e8f2}
+.cj-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e8f5ec;color:#1f8f4a}
+.cj-st.st-failed,.cj-st.st-review,.cj-st.st-soldout{background:#fdeaea;color:#c0392b}.cj-st.st-skipped{background:#fff3df;color:#b9690c}
+.cj-row .btn{margin-left:auto}

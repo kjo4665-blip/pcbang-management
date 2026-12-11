@@ -14,9 +14,33 @@
 
   async function load() {
     cache = await Store.list(T, { order: "name", ascending: true });
+    await loadCj();
     if (ordersLoaded) orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
   }
+  // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
+  let cj = {}, cjShow = new Set();
+  const CJ_L = { added: "✅ 담음", failed: "⚠️ 실패", skipped: "⏭️ 중복", soldout: "🚫 품절", review: "🔍 확인 필요" };
+  async function loadCj() {
+    try {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { data } = await Store.client().from("cart_jobs").select("product_id,status,note,updated_at").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).order("updated_at", { ascending: true }).limit(500);
+      const m = {};
+      (data || []).forEach((j) => { if (!j.product_id) return; if (j.status === "skipped" && /중지/.test(j.note || "")) return; m[j.product_id] = j; });
+      cj = m;
+    } catch (e) { cj = {}; }
+  }
+  const cjHide = (p) => !!cj[p.id] && !cjShow.has(p.id);
+  function renderCj() {
+    const box = $("#cj-box"); if (!box) return;
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
+    box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
+    const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
+    box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b>${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(24시간 동안 목록에서 뺐어요)</span></summary>
+      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button></div>`).join("")}</div></details>`;
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
+  window.addEventListener("pcb-cart-change", async () => { await loadCj(); if (typeof render === "function") render(); });
   async function loadOrders() {
     orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });
     ordersLoaded = true;
@@ -156,7 +180,7 @@
   // 🚨 먼저 확인: 재고조사 기록이 한 번도 없는데 부족으로 뜬 품목을 따로 모아 먼저 세어 입력하게 합니다.
   function renderUnaud(q) {
     const box = $("#unaud-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!catFilter || (p.cat || "") === catFilter)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && !cjHide(p) && (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!catFilter || (p.cat || "") === catFilter)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     box.innerHTML = `<div class="ua-h"><span class="ua-ic">🚨</span><b>먼저 확인</b><span class="ua-n">${list.length}품목</span><span class="ua-t">재고조사 기록이 없어서 정말 부족한지 몰라요. 먼저 세어서 입력해 주세요.</span></div>
       <div class="ua-list">${list.map((p) => `<div class="ua-row" data-uid="${p.id}">
@@ -188,8 +212,9 @@
       .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
       .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))
       .filter((p) => !catFilter || (p.cat || "") === catFilter)
-      .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
-    renderUnaud(q);
+      .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
+      .filter((p) => !(sub === "low" && cjHide(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
+    renderUnaud(q); renderCj();
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
     // 구매처 책갈피 탭
@@ -201,7 +226,7 @@
     renderLowHead();
     renderBadges(); renderPending(); renderMissing(); renderStats();
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
-    if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && $("#unaud-box") && !$("#unaud-box").hidden) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
+    if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && (($("#unaud-box") && !$("#unaud-box").hidden) || ($("#cj-box") && !$("#cj-box").hidden))) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     if (newUI() && curView() === "list") {
       $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup lg" style="--vc:${VCOL[g.i % VCOL.length]}">

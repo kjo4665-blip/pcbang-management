@@ -80,6 +80,7 @@
   }
 
   async function refresh() {
+    try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {}
     if (!batch) return;
     const { data, error } = await Store.client().from("cart_jobs").select("*").eq("batch_id", batch).order("created_at");
     if (error) { $("#cart-text").textContent = "상태를 불러오지 못했습니다: " + error.message; return; }
