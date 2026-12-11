@@ -27,7 +27,7 @@
     const st = window.Staff && window.Staff.name;
     if (st && st !== "관리자") return st;
     if (myCounter) { try { const on = await window.Common.clockedIn(); if (on && on[0]) return on[0]; } catch (e) {} }
-    return st || "";
+    return myCounter ? (st || "") : "사장님";   // 카운터가 아닌 곳(내 PC·폰)에서 사장 아이디로 쓴 글은 늘 "사장님"
   }
   let myCounter = false;   // 이 화면이 매장 카운터(고정 IP)인지 — 서버가 판단
   const isMine = (m) => m.device === DEVICE && !!m.from_counter === myCounter;
@@ -35,7 +35,7 @@
   const defPc = () => (storeBase() ? storeBase() + " PC" : "까치산 레벨업PC");
   let savedPc = "";
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
-  const who = (d, sender, ctr) => { if (ctr) return { name: sender && sender !== "카운터" ? "카운터 · " + sender : "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; return w; };
+  const who = (d, sender, ctr) => { if (ctr) return { name: sender && sender !== "카운터" ? "카운터 · " + sender : "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; else w.name = "사장님"; return w; };   // 카운터가 아니고 보낸 사람 이름이 없는 글 = 사장님(예전 글 포함)
   async function loadNames() {
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
     if (data) { savedPc = data.pc_name || ""; names.phone = data.phone_name || names.phone; }
