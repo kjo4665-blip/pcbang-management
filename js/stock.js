@@ -20,13 +20,17 @@
   }
   // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
   let cj = {}, cjShow = new Set();
-  const CJ_L = { added: "✅ 담음", failed: "⚠️ 실패", skipped: "⏭️ 중복", soldout: "🚫 품절", review: "🔍 확인 필요" };
+  const CJ_L = { ordered: "📥 입고대기", added: "✅ 담음", failed: "⚠️ 실패", skipped: "⏭️ 중복", soldout: "🚫 품절", review: "🔍 확인 필요" };
   async function loadCj() {
     try {
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const { data } = await Store.client().from("cart_jobs").select("product_id,status,note,updated_at").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).order("updated_at", { ascending: true }).limit(500);
       const m = {};
       (data || []).forEach((j) => { if (!j.product_id) return; if (j.status === "skipped" && /중지/.test(j.note || "")) return; m[j.product_id] = j; });
+      try { // 물건이 아직 안 들어온 주문(결제 전·후 모두)이 있는 품목도 처리된 것으로 봅니다
+        const od = await Store.client().from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000);
+        (od.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) m[o.product_id] = { product_id: o.product_id, status: "ordered", note: "주문함·입고 기다리는 중" }; });
+      } catch (e) {}
       cj = m;
     } catch (e) { cj = {}; }
   }
@@ -36,7 +40,7 @@
     const list = sub === "low" ? cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
-    box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b>${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(24시간 동안 목록에서 뺐어요)</span></summary>
+    box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b>${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span></summary>
       <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button></div>`).join("")}</div></details>`;
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
@@ -135,7 +139,7 @@
       $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
       return;
     }
-    const lows = cache.filter(isLow), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
+    const lows = cache.filter((p) => isLow(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
     lows.forEach((p) => cnt[lowKey(p)]++);
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종`;
@@ -537,7 +541,7 @@
     p.qty = newQty; if (audit) { p.audited_at = patch.audited_at; p.audited_by = actor; }
     return delta;
   }
-  window.StockChange = { changeQty, products: () => cache, reload: () => render() };
+  window.StockChange = { handled: (p) => cjHide(p), changeQty, products: () => cache, reload: () => render() };
 
   function ordPanel(p) {
     const mine = orders.filter((o) => o.product_id === p.id && !o.cancelled).slice(0, 20);

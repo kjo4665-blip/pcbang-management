@@ -21,7 +21,7 @@
   try { Store.client().auth.onAuthStateChange(() => setTimeout(() => post({ type: "ping" }), 300)); } catch (_) {}
   setInterval(() => post({ type: "ping" }), 20 * 60 * 1000);
 
-  const lowItems = () => (window.StockChange ? window.StockChange.products() : []).filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
+  const lowItems = () => (window.StockChange ? window.StockChange.products() : []).filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty)).filter((p) => { const f = document.getElementById("cart-force"); return (f && f.checked) || !(window.StockChange && window.StockChange.handled && window.StockChange.handled(p)); });
 
 
   // 음성 안내 + 팝업 알림 (폰·PC 공통). 음성은 버튼을 누른 순간(사용자 조작)에 한 번 열어 두어야 나중에도 재생됩니다.
