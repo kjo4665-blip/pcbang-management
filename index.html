@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=241" />
+  <link rel="stylesheet" href="css/style.css?v=244" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -299,7 +299,7 @@
         <div class="stock-wrap">
           <nav class="subnav" id="stock-sub">
             <div class="subnav-title">📦 통합재고조사</div>
-            <button class="sub is-active" data-sub="all">📦 전체 재고</button>
+            <button class="sub is-active" data-sub="all">📦 재고현황</button>
             <button class="sub" data-sub="audit">📋 재고조사</button>
             <button class="sub" data-sub="low">⚠️ 부족재고/발주 <span class="sb" id="sb-low"></span></button>
             <button class="sub" data-sub="unpaid">💳 결제 전 입고 대기 <span class="sb" id="sb-unpaid"></span></button>
@@ -307,50 +307,16 @@
             <button class="sub" data-sub="missing">❓ 미입력 품목 <span class="sb" id="sb-missing"></span></button>
             <button class="sub" id="btn-orders-load" type="button">📥 주문 내역 불러오기</button>
             <button class="sub" data-sub="moves">🕘 변경 기록</button>
-            <button class="sub" data-sub="manage">🛠️ 품목관리</button>
+            <button class="sub" data-sub="manage" hidden>🛠️ 품목관리</button>
           </nav>
           <div class="stock-main">
             <div class="card" id="sv-list">
-              <div class="card-head"><h2 id="sv-title">전체 재고</h2><button id="audit-x" class="btn" type="button">✕ 닫기</button><button id="btn-stock-audit" class="btn primary" hidden>💾 일괄 저장</button></div>
-              <div id="low-head">
-                <div class="low-top"><span class="lh-n" id="low-n"></span><span class="lh-t">종 보충 필요</span><span id="low-opts" class="opts"></span><span class="muted lh-r" id="low-meta"></span></div>
-                <div class="vcards five" id="low-cards"></div>
-                <p class="muted hint">카드를 누르면 그 구매처만 보여요 · "전체" 카드를 누르면 모두 보여요</p>
-              </div>
-              <div class="sstats" id="stock-stats"></div>
-              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /><select id="low-cat" class="low-only"></select><span class="seg low-only" id="low-seg"><button type="button" data-lview="frame">🖼️ 액자형</button><button type="button" data-lview="list">📃 리스트형</button></span></div>
-              <div class="cat-tiles" id="stock-cats"></div>
-              <div class="vtabs" id="stock-vendors"></div>
-              
-              <div class="card-head"><div class="chips" id="stock-filter" hidden><button class="chip is-active" data-filter="all">📋 전체</button><button class="chip" data-filter="low">⚠️ 부족만</button></div><span id="stock-count" class="muted"></span></div>
-              <p id="stock-msg" class="muted"></p>
-              <div id="stock-list"></div>
-            </div>
-            <div class="card" id="sv-pend" hidden>
-              <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
-              <p class="muted" id="pend-hint"></p>
-              <div id="pend-gate" class="pend-gate" hidden><p class="muted">주문 내역은 속도를 위해 자동으로 불러오지 않아요.</p><button type="button" class="btn primary" data-orders-load>📥 주문 내역 불러오기</button></div>
-              <div class="oc-bar"><b>🔎 주문내역 확인</b><button class="btn primary" data-ocgo="all">전체</button><button class="btn" data-ocgo="coupang">쿠팡</button><button class="btn" data-ocgo="naver">네이버</button><button class="btn" data-ocgo="bigfood">빅푸드</button><button class="btn small" data-ocgo="view">📋 결과 보기</button><span class="muted">누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</span></div>
-              <div id="pend-list"></div>
-            </div>
-            <div class="card" id="sv-miss" hidden>
-              <h2>미입력 품목</h2>
-              <p class="muted">최소·목표 수량이 비어 있어 부족 알림이 동작하지 않는 품목입니다. 값을 넣고 저장하세요.</p>
-              <ul id="miss-list" class="list"></ul>
-            </div>
-            <div class="card" id="sv-moves" hidden>
-              <h2>변경 기록</h2>
-              <ul id="mv-list" class="list"></ul>
-            </div>
-            <div class="card" id="sv-manage" hidden>
-              <h2>품목관리</h2>
-              <div class="toolbar" id="mg-photos"></div>
-              <div class="toolbar">
-                <button class="btn tool primary" data-panel="pn-add" data-panel-group="stk">➕ 상품 추가</button>
-                <button class="btn tool" data-panel="pn-sales" data-panel-group="stk">🧾 판매 반영</button>
-                <button class="btn tool" data-panel="pn-import" data-panel-group="stk">📥 백업 가져오기</button>
-                <button class="btn tool" id="btn-stock-csv">💾 CSV 저장</button>
-              </div>
+              <div class="card-head"><h2 id="sv-title">재고현황</h2><span class="all-only" id="all-btns"><button type="button" class="btn primary" data-panel="pn-add" data-panel-group="stk">➕ 상품 추가</button><button type="button" class="btn" id="btn-mgtools">⚙️ 관리 도구 ▾</button></span><button id="audit-x" class="btn" type="button">✕ 닫기</button><button id="btn-stock-audit" class="btn primary" hidden>💾 일괄 저장</button></div>
+              <div class="all-only" id="all-tools">
+                <div id="mg-tools" class="tools-panel" hidden>
+                  <div class="tp"><b>🖼️ 사진 가져오기</b><span class="row" id="mg-photos"></span></div>
+                  <div class="tp"><b>📊 데이터</b><span class="row"><button type="button" class="btn small" data-panel="pn-sales" data-panel-group="stk">🧾 판매 반영</button><button type="button" class="btn small" data-panel="pn-import" data-panel-group="stk">📥 백업 가져오기</button><button type="button" class="btn small" id="btn-stock-csv">💾 CSV 저장</button></span></div>
+                </div>
           <div id="pn-add" class="tool-panel" hidden>
             <div class="pl-tabs"><button type="button" class="pl-tab is-active" data-pl="link">🔗 링크로 추가</button><button type="button" class="pl-tab" data-pl="manual">✍️ 직접 입력</button></div>
             <div id="pl-link" class="pl-link">
@@ -388,11 +354,36 @@
             </div>
             <p id="import-msg" class="muted"></p>
           </div>
-          <div class="mg-box">
-            <h3 class="mg-h">📋 등록된 품목 <span id="mg-count" class="muted"></span></h3>
-            <div class="mg-filter"><input id="mg-q" type="search" placeholder="🔍 품목명 검색" autocomplete="off" /><select id="mg-cat"></select><select id="mg-vendor"></select></div>
-            <div id="mg-list" class="mg-list"></div>
-          </div>
+              </div>
+              <div id="low-head">
+                <div class="low-top"><span class="lh-n" id="low-n"></span><span class="lh-t">종 보충 필요</span><span id="low-opts" class="opts"></span><span class="muted lh-r" id="low-meta"></span></div>
+                <div class="vcards five" id="low-cards"></div>
+                <p class="muted hint">카드를 누르면 그 구매처만 보여요 · "전체" 카드를 누르면 모두 보여요</p>
+              </div>
+              <div class="sstats" id="stock-stats"></div>
+              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /><select id="low-cat" class="low-only"></select><span class="seg low-only" id="low-seg"><button type="button" data-lview="frame">🖼️ 액자형</button><button type="button" data-lview="list">📃 리스트형</button></span></div>
+              <div class="cat-tiles" id="stock-cats"></div>
+              <div class="vtabs" id="stock-vendors"></div>
+              
+              <div class="card-head"><div class="chips" id="stock-filter" hidden><button class="chip is-active" data-filter="all">📋 전체</button><button class="chip" data-filter="low">⚠️ 부족만</button></div><span id="stock-count" class="muted"></span></div>
+              <p id="stock-msg" class="muted"></p>
+              <div id="stock-list"></div>
+            </div>
+            <div class="card" id="sv-pend" hidden>
+              <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
+              <p class="muted" id="pend-hint"></p>
+              <div id="pend-gate" class="pend-gate" hidden><p class="muted">주문 내역은 속도를 위해 자동으로 불러오지 않아요.</p><button type="button" class="btn primary" data-orders-load>📥 주문 내역 불러오기</button></div>
+              <div class="oc-bar"><b>🔎 주문내역 확인</b><button class="btn primary" data-ocgo="all">전체</button><button class="btn" data-ocgo="coupang">쿠팡</button><button class="btn" data-ocgo="naver">네이버</button><button class="btn" data-ocgo="bigfood">빅푸드</button><button class="btn small" data-ocgo="view">📋 결과 보기</button><span class="muted">누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</span></div>
+              <div id="pend-list"></div>
+            </div>
+            <div class="card" id="sv-miss" hidden>
+              <h2>미입력 품목</h2>
+              <p class="muted">최소·목표 수량이 비어 있어 부족 알림이 동작하지 않는 품목입니다. 값을 넣고 저장하세요.</p>
+              <ul id="miss-list" class="list"></ul>
+            </div>
+            <div class="card" id="sv-moves" hidden>
+              <h2>변경 기록</h2>
+              <ul id="mv-list" class="list"></ul>
             </div>
           </div>
         </div>
@@ -862,7 +853,7 @@
   <script defer src="js/punch.js?v=3"></script>
   <script defer src="js/auditwho.js?v=3"></script>
   <script defer src="js/catalog.js?v=63"></script>
-  <script defer src="js/stock.js?v=109"></script>
+  <script defer src="js/stock.js?v=110"></script>
   <script defer src="js/mcount.js?v=5"></script>
   <script defer src="js/auditlog.js?v=2"></script>
   <script defer src="js/auditlinks.js?v=3"></script>

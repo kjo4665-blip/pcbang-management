@@ -28,8 +28,9 @@
   });
 
   let vendorTab = "";
-  let lowV = "전체", lowView = "frame";
-  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; } catch (e) {}
+  let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame";
+  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; } catch (e) {}
+  const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
   const MAIN3 = ["쿠팡", "네이버", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => (MAIN3.includes(vOf(p)) ? vOf(p) : "기타");
   const VORDER = () => [...DEFAULT_VENDORS];
@@ -70,12 +71,28 @@
 
 
   function listRow(p) {
-    const unit = p.unit || "개", need = Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
+    const unit = p.unit || "개", low = isLow(p), need = Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
     const ph = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
-    return `<div class="lr">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")}</small></span><span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button></div>`;
+    const name = `<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")}</small></span>`;
+    if (sub === "all") {
+      return `<div class="lr fr">${ph}${name}<button type="button" class="lq${low ? " red" : ""}" data-qset="${p.id}" title="수량 입력">${p.qty}${esc(unit)}</button><span class="stp"><button type="button" class="btn small" data-dec="${p.id}">−</button><button type="button" class="btn small" data-inc="${p.id}">+</button></span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="bd"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span></span><span class="acts"><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed" data-ord="${p.id}" title="입고">📥 입고</button><button type="button" class="sc-ed" data-del="${p.id}" title="삭제">🗑</button></span></div>${openOrd === p.id ? `<div class="lr-ord">${ordPanel(p)}</div>` : ""}`;
+    }
+    return `<div class="lr">${ph}${name}<span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button></div>`;
+  }
+  function renderAllPills() {
+    const el = $("#stock-vendors"); if (!el) return;
+    const cnt = { 전체: cache.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
+    cache.forEach((p) => cnt[lowKey(p)]++);
+    el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${LOWCOL[k]}">${k} <b>${cnt[k]}</b></button>`).join("");
   }
   function renderLowHead() {
     const el = $("#low-cards"); if (!el) return;
+    if (sub !== "low") {
+      const cs = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+      const sl = $("#low-cat"); if (sl) sl.innerHTML = `<option value="">분류 전체</option>` + cs.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join("");
+      $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
+      return;
+    }
     const lows = cache.filter(isLow), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
     lows.forEach((p) => cnt[lowKey(p)]++);
     $("#low-n").textContent = lows.length;
@@ -84,7 +101,7 @@
     el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">모든 구매처 한눈에</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button>`}</div>`).join("");
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
-    $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === lowView));
+    $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
   }
   $("#low-cards").addEventListener("click", (e) => {
     if (e.target.closest("[data-cart]")) return; // 자동 담기는 cart.js가 처리
@@ -99,11 +116,16 @@
     const c = e.target.closest("[data-lowv]"); if (!c) return;
     lowV = c.dataset.lowv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {} render();
   });
-  $("#low-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-lview]"); if (!b) return; lowView = b.dataset.lview; try { localStorage.setItem("pcb_lowview", lowView); } catch (x) {} render(); });
+  $("#stock-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-allv]"); if (!b) return; allV = b.dataset.allv; try { localStorage.setItem("pcb_allv", allV); } catch (x) {} render(); });
+  $("#btn-mgtools").addEventListener("click", () => { const t = $("#mg-tools"); t.hidden = !t.hidden; $("#btn-mgtools").textContent = t.hidden ? "⚙️ 관리 도구 ▾" : "⚙️ 관리 도구 ▴"; });
+  $("#low-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-lview]"); if (!b) return; if (sub === "low") { lowView = b.dataset.lview; try { localStorage.setItem("pcb_lowview", lowView); } catch (x) {} } else { allView = b.dataset.lview; try { localStorage.setItem("pcb_allview", allView); } catch (x) {} } render(); });
   $("#low-cat").addEventListener("change", (e) => { catFilter = e.target.value; render(); });
 
   function renderStats() {
     const miss = cache.filter((p) => !Number(p.min_qty) && !Number(p.target_qty)).length;
+    const box = $("#stock-stats");
+    if (sub === "all") { box.className = "mstats"; box.innerHTML = `<span class="ms">전체 <b>${cache.length}</b>종</span><span class="ms warn" data-gosub="low">보충 필요 <b>${cache.filter(isLow).length}</b>종</span><span class="ms" data-gosub="missing">미확인 <b>${miss}</b>종</span>`; return; }
+    box.className = "sstats";
     $("#stock-stats").innerHTML = `
       <div class="sstat a"><div class="t">전체 품목</div><div class="v">${cache.length}<small>종</small></div><div class="d">사용 중인 등록 품목</div></div>
       <div class="sstat b" data-gosub="low"><div class="t">보충이 필요한 품목</div><div class="v">${cache.filter(isLow).length}<small>종</small></div><div class="d">설정한 최소 재고 이하</div></div>
@@ -116,7 +138,7 @@
     const q = $("#stock-search").value.trim().toLowerCase();
     const rows = cache
       .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
-      .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : filter !== "low" || isLow(p)))
+      .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))
       .filter((p) => !catFilter || (p.cat || "") === catFilter);
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
@@ -125,15 +147,16 @@
     $("#stock-vendors").innerHTML = [`<button class="vtab${vendorTab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체</button>`, ...vl.map((v, i) => `<button class="vtab${vendorTab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}">${i + 1}. ${esc(v)}</button>`)].join("");
     { const mp = $("#mg-photos"); if (mp) mp.innerHTML = vl.filter((v) => v !== "미지정").slice(0, 3).map((v) => `<button class="btn tool" data-photo-vendor="${esc(v)}">🖼️ ${esc(v)} 사진 가져오기</button>`).join("") + `<button class="btn tool primary" data-photo-vendor="*">🖼️ 링크 등록된 사진 모두 가져오기</button>`; }
     refreshCombos();
+    if (sub === "all") renderAllPills();
     renderLowHead();
-    renderBadges(); renderPending(); renderMissing(); renderStats(); renderManage();
+    renderBadges(); renderPending(); renderMissing(); renderStats();
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
     if (!rows.length) { $("#stock-list").innerHTML = '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
-    if (sub === "low" && lowView === "list") {
+    if (newUI() && curView() === "list") {
       $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup lg" style="--vc:${VCOL[g.i % VCOL.length]}">
       <header class="vg-head" data-vg="${esc(g.v)}"><span class="vg-no">${g.i + 1}</span><h3>${esc(g.v)}</h3><span class="vg-tg">${collapsed.has(g.v) ? "▶" : "▼"}</span><span class="vg-cnt">${g.items.length}품목</span></header>
-      <div class="lbody"${collapsed.has(g.v) ? " hidden" : ""}><div class="lhead"><span></span><span>품목</span><span>현재</span><span>최소 / 목표</span><span>필요</span><span></span></div>${g.items.sort((a, b) => a.name.localeCompare(b.name, "ko")).map(listRow).join("")}</div></section>`).join("");
+      <div class="lbody"${collapsed.has(g.v) ? " hidden" : ""}><div class="lhead${sub === "all" ? " fr" : ""}">${sub === "all" ? `<span></span><span>품목</span><span>현재</span><span>수량 조절</span><span>최소 / 목표</span><span>상태</span><span></span>` : `<span></span><span>품목</span><span>현재</span><span>최소 / 목표</span><span>필요</span><span></span>`}</div>${g.items.sort((a, b) => a.name.localeCompare(b.name, "ko")).map(listRow).join("")}</div></section>`).join("");
       return;
     }
     $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup" style="--vc:${VCOL[g.i % VCOL.length]}">
@@ -197,28 +220,6 @@
   $("#pc-x").addEventListener("click", () => $("#pc-dialog").close());
 
   // 🛠️ 품목관리: 등록된 품목을 한눈에 보고 바로 수정·삭제
-  function renderManage() {
-    if (sub !== "manage") return;
-    const q = ($("#mg-q").value || "").trim().toLowerCase();
-    const cs = $("#mg-cat"), vs = $("#mg-vendor"), cv = cs.value, vv = vs.value;
-    const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
-    const vends = vendorList();
-    cs.innerHTML = '<option value="">분류 전체</option>' + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-    vs.innerHTML = '<option value="">구매처 전체</option>' + vends.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-    cs.value = cats.includes(cv) ? cv : ""; vs.value = vends.includes(vv) ? vv : "";
-    const rows = cache.filter((p) => (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!cs.value || (p.cat || "") === cs.value) && (!vs.value || vOf(p) === vs.value))
-      .sort((a, b) => a.name.localeCompare(b.name, "ko"));
-    $("#mg-count").textContent = `${rows.length} / ${cache.length}개`;
-    $("#mg-list").innerHTML = rows.length ? rows.map((p) => `<div class="mg-row">${p.photo_url ? `<img class="mg-th" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="mg-th none">${window.UI.icon(p.cat)}</div>`}<div class="mg-main"><b>${esc(p.name)}</b><span class="muted">${esc(p.cat || "분류 없음")} · ${esc(vOf(p))}${p.link ? " · 🔗" : ""}</span></div><div class="mg-num">수량 ${p.qty ?? 0}${esc(p.unit || "")} · 최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</div><div class="mg-act"><button type="button" class="btn small" data-mg-edit="${p.id}">✏️ 수정</button><button type="button" class="btn small" data-mg-del="${p.id}">🗑 삭제</button></div></div>`).join("") : '<p class="muted">해당하는 품목이 없어요.</p>';
-  }
-  ["#mg-q", "#mg-cat", "#mg-vendor"].forEach((id) => { const el = $(id); if (el) el.addEventListener(id === "#mg-q" ? "input" : "change", renderManage); });
-  $("#mg-list").addEventListener("click", async (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    try {
-      if (b.dataset.mgEdit) return editProduct(findP(b.dataset.mgEdit));
-      if (b.dataset.mgDel) { const p = findP(b.dataset.mgDel); if (p && confirm(`'${p.name}' 상품을 삭제할까요? (되돌릴 수 없어요)`)) { await Store.remove(T, p.id); render(); } }
-    } catch (err) { setMsg("처리 실패: " + err.message); }
-  });
 
   // 구매처 책갈피 / 사진 일괄 가져오기
   $("#mg-photos").addEventListener("click", (e) => { const t = e.target.closest("[data-photo-vendor]"); if (t) openPhotoDialog(t.dataset.photoVendor); });
@@ -286,7 +287,7 @@
     set("#sb-paid", ordersLoaded ? pending().filter((o) => o.paid).length : 0);
     set("#sb-missing", missing().length);
   }
-  const TITLES = { audit: "재고조사", all: "전체 재고", low: "부족재고/발주" };
+  const TITLES = { audit: "재고조사", all: "재고현황", low: "부족재고/발주" };
   // 🛒 자동 담기 버튼 줄: 부족 재고·결제 전 입고 대기 화면 맨 위로 옮겨 보여 주고, 다른 화면에서는 원래 자리(발주)로 돌려놓습니다.
   let cartHome = null;
   function placeCartBar(name) {
@@ -299,20 +300,21 @@
     else if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next);
   }
   function setSub(name) {
+    const openTools = name === "manage"; if (openTools) name = "all";
     sub = name;
-    { const sl = $("#sv-list"); if (sl) sl.classList.toggle("is-low", name === "low"); }
+    { const sl = $("#sv-list"); if (sl) { sl.classList.toggle("is-low", name === "low"); sl.classList.toggle("is-all", name === "all"); } }
+    if (openTools) { const t = $("#mg-tools"); if (t) { t.hidden = false; $("#btn-mgtools").textContent = "⚙️ 관리 도구 ▴"; } }
     $$("#stock-sub .sub").forEach((b) => b.classList.toggle("is-active", b.dataset.sub === name));
     const listish = ["audit", "all", "low"].includes(name);
     $("#sv-list").hidden = !listish;
     $("#sv-pend").hidden = !["unpaid", "paid"].includes(name);
     $("#sv-miss").hidden = name !== "missing";
     $("#sv-moves").hidden = name !== "moves";
-    $("#sv-manage").hidden = name !== "manage";
     if (listish) {
       auditMode = name === "audit";
       $("#sv-title").textContent = TITLES[name];
       $("#btn-stock-audit").hidden = !auditMode;
-      $("#stock-filter").hidden = name !== "all";
+      $("#stock-filter").hidden = true;
       setMsg(auditMode ? "실제 센 수량을 입력한 뒤 '조사 저장'을 누르세요." : "");
     }
     placeCartBar(name);
