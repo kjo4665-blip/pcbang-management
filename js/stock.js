@@ -387,9 +387,10 @@
     const rows = missing();
     $("#miss-list").innerHTML = rows.length ? rows.map((p) => `<li class="prod"><span>${window.UI.icon(p.cat)} <b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")} · 현재 ${p.qty}</span></span>
       <span class="prod-actions"><input type="number" min="0" placeholder="최소" data-ms-min="${p.id}" style="max-width:90px" /><input type="number" min="0" placeholder="목표" data-ms-tg="${p.id}" style="max-width:90px" />
-      <button class="btn small primary" data-ms-save="${p.id}">저장</button></span></li>`).join("") : '<li class="muted">모든 품목에 최소·목표 수량이 입력되어 있습니다. 👍</li>';
+      <button class="btn small primary" data-ms-save="${p.id}">저장</button><button class="sc-ed" data-edit="${p.id}">✏️ 수정</button></span></li>`).join("") : '<li class="muted">모든 품목에 최소·목표 수량이 입력되어 있습니다. 👍</li>';
   }
   $("#miss-list").addEventListener("click", async (e) => {
+    if (e.target.dataset.edit) { await editProduct(findP(e.target.dataset.edit)); return render(); }
     const id = e.target.dataset.msSave; if (!id) return;
     const min = Number(document.querySelector(`[data-ms-min="${id}"]`).value) || 0, tg = Number(document.querySelector(`[data-ms-tg="${id}"]`).value) || 0;
     if (!min && !tg) return setMsg("최소 또는 목표 수량을 입력해 주세요.");
