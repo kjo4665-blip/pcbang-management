@@ -2423,3 +2423,4 @@ body.ml-lock #audit-more { display: none !important; }
   .pcard .pc-name .sc-ed { margin-left: auto; flex: none; }
 }
 #pend-list .plr .acts .sc-ed { margin-left: 4px; align-self: center; }
+.ph-go { display: contents; cursor: pointer; } .ph-go:hover .lr-ph, .ph-go:hover .pc-photo { outline: 2px solid #f5a600; }
