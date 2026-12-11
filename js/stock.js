@@ -591,10 +591,30 @@
     $("#pe-preview").innerHTML = u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" />` : '<span class="muted">사진 없음</span>';
   }
   $("#pe-photo").addEventListener("input", updatePhotoPreview);
+  function extImage(url) {
+    return new Promise((resolve) => {
+      const id = "img" + Date.now(); let done = false, ready = false;
+      const fin = (v) => { if (done) return; done = true; window.removeEventListener("message", on); resolve(v); };
+      const on = (e) => {
+        if (e.source !== window || !e.data || e.data.src !== "pcb-ext") return;
+        if (e.data.type === "ready" && !ready) { ready = true; const v = String(e.data.version || "").split(".").map(Number); if (v[0] < 1 || (v[0] === 1 && v[1] < 9) || (v[0] === 1 && v[1] === 9 && v[2] < 6)) return fin(null); window.postMessage({ src: "pcb-app", type: "img-fetch", id, url }, location.origin); setTimeout(() => fin(null), 20000); }
+        if (e.data.type === "img-result" && e.data.id === id) fin(e.data.image || null);
+      };
+      window.addEventListener("message", on);
+      window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
+      setTimeout(() => { if (!ready) fin(null); }, 1200);   // 확장 프로그램이 없는 PC·폰이면 바로 서버 방식으로
+    });
+  }
   $("#pe-fetch").addEventListener("click", async () => {
     const url = $("#pe-link").value.trim();
     if (!url) return ($("#pe-msg").textContent = "상품 링크를 먼저 넣어 주세요.");
     $("#pe-msg").textContent = "링크에서 이미지를 찾는 중...";
+    // 1) 이 PC 크롬의 확장 프로그램(1.9.6 이상)이 상품 링크에 직접 들어가 읽기 — 쿠팡처럼 서버가 막히는 곳도 가능
+    try {
+      const img = await extImage(url);
+      if (img) { $("#pe-photo").value = img; updatePhotoPreview(); $("#pe-msg").textContent = "상품 링크에서 이미지를 가져왔습니다. 저장을 눌러 주세요."; return; }
+    } catch (x) {}
+    // 2) 안 되면 서버로 시도
     try {
       const { data, error } = await Store.client().functions.invoke("og-image", { body: { url } });
       if (error) throw error;

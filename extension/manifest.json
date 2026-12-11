@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "팝콘 PC CAFE 자동 담기",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "description": "재고 앱의 부족 상품을 쿠팡·네이버·빅푸드 장바구니에 자동으로 담습니다. 결제는 하지 않습니다. (구글 메시지 웹에 번호·글 자동 입력 포함)",
   "permissions": [
     "storage",

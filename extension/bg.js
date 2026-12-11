@@ -559,7 +559,27 @@ chrome.windows.onRemoved.addListener(async (id) => {
     await chrome.windows.create(o);
   } catch (e) {}
 });
+// 상품 링크에서 대표 이미지 주소 찾기 (앱의 「링크에서 이미지 가져오기」): 이 PC 크롬이 직접 페이지를 읽으므로 서버가 막히는 쿠팡도 가능
+async function imgFetch(m, sender) {
+  const reply = (o) => { try { chrome.tabs.sendMessage(sender.tab.id, { pcb: Object.assign({ type: "img-result", id: m.id }, o) }); } catch (e) {} };
+  try {
+    if (!/^https:\/\/(www\.coupang\.com|www\.100woon\.com|brand\.naver\.com|smartstore\.naver\.com|shopping\.naver\.com)\//.test(m.url || "")) return reply({ error: "이 사이트는 확장 프로그램이 읽지 않습니다" });
+    const r = await fetch(m.url, { credentials: "include", redirect: "follow" });
+    if (!r.ok) return reply({ error: "사이트 응답 " + r.status });
+    const h = await r.text();
+    const pick = (re) => { const x = h.match(re); return x ? x[1] : ""; };
+    let u = pick(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) || pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+    if (!u || /logo_img|\/logo/i.test(u)) { // 빅푸드 등: 본문의 상품 큰 이미지
+      const im = [...h.matchAll(/<img[^>]+src=["']([^"']*data\/item\/[^"']+_500x500[^"']*)["']/gi)][0];
+      u = im ? im[1] : "";
+    }
+    if (!u) return reply({ error: "대표 이미지를 찾지 못했습니다" });
+    u = u.replace(/&amp;/g, "&"); if (u.startsWith("//")) u = "https:" + u; else if (u.startsWith("/")) u = new URL(u, m.url).href;
+    reply({ image: u });
+  } catch (e) { reply({ error: String(e && e.message || e) }); }
+}
 chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === "img-fetch") imgFetch(m, sender);
   if (m.type === "guard-on") guardSet(sender, m.kind, true);
   if (m.type === "guard-off") guardSet(sender, m.kind, false);
   if (m.type === "chatwin-check") chatWinCheck(sender);
