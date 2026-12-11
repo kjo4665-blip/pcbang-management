@@ -373,7 +373,7 @@ function pgBigDetail() {
 async function scanPage(url, func, args, L, tries) {
   const tab = await chrome.tabs.create({ url, active: false });
   try {
-    await waitComplete(tab.id, 30000); await sleep(2500);
+    await waitComplete(tab.id, 30000); await sleep(3000 + Math.random() * 2500);
     const cur = (await chrome.tabs.get(tab.id)).url || "";
     if (LOGIN_RE.test(cur)) { const e = new Error("로그인 필요"); e.login = true; throw e; }
     let data = null;
@@ -381,7 +381,7 @@ async function scanPage(url, func, args, L, tries) {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args: args || [] });
       data = r && r.result;
       if (data && ((data.items && data.items.length) || (data.orders && data.orders.length))) break;
-      L("내용 기다리는 중… " + (i + 1)); await sleep(1500);
+      L("내용 기다리는 중… " + (i + 1)); await sleep(2500 + Math.random() * 1500);
     }
     return data || {};
   } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
@@ -467,6 +467,13 @@ async function pollOrders() {
       let res = { status: "failed", note: "알 수 없는 오류" };
       try {
         if (!ORDER_URL[j.vendor]) throw new Error("모르는 업체: " + j.vendor);
+        // 업체 보호: 접속 차단 중이면 요청하지 않고, 같은 업체를 너무 자주 읽지 않으며, 업체 사이에 천천히 쉽니다
+        const gs = (await chrome.storage.local.get("ordGuard")).ordGuard || {}, gv = gs[j.vendor] || {};
+        if (gv.blockedUntil && gv.blockedUntil > Date.now()) throw new Error(`접속 차단(Access Denied) 상태라 쉬는 중 — 약 ${Math.ceil((gv.blockedUntil - Date.now()) / 60000)}분 뒤 다시`);
+        const COOL = 5 * 60000;
+        if (gv.lastAt && Date.now() - gv.lastAt < COOL) throw new Error(`${Math.ceil((Date.now() - gv.lastAt) / 60000)}분 전에 확인함 — 업체 차단 방지로 ${Math.ceil((COOL - (Date.now() - gv.lastAt)) / 60000)}분 뒤 가능`);
+        gs[j.vendor] = Object.assign({}, gv, { lastAt: Date.now() }); await chrome.storage.local.set({ ordGuard: gs });
+        const pause = 4000 + Math.random() * 6000; L(`업체 보호를 위해 ${Math.round(pause / 1000)}초 천천히 시작합니다…`); await sleep(pause);
         L("주문내역 여는 중… (" + new URL(ORDER_URL[j.vendor]).hostname + ")");
         let items = [], sample = "";
         if (j.vendor === "bigfood") {
@@ -484,6 +491,10 @@ async function pollOrders() {
           // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
           const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
           items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
+          if (!items.length && /access\s*denied|Reference\s*#\d|요청이 차단|비정상적인 접근/i.test(sample || "")) {
+            const g2 = (await chrome.storage.local.get("ordGuard")).ordGuard || {}; g2[j.vendor] = Object.assign({}, g2[j.vendor], { blockedUntil: Date.now() + 60 * 60000 }); await chrome.storage.local.set({ ordGuard: g2 });
+            throw new Error("접속이 잠시 차단됨(Access Denied) — 1시간 쉽니다");
+          }
           L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
@@ -491,7 +502,7 @@ async function pollOrders() {
       } catch (e) { res = { status: "failed", note: e.login ? "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도" : String(e.message || e).slice(0, 100) }; }
       if (res.status === "done" && res.result) { try { await processOrders(j.vendor, res.result.items || [], L); } catch (e) { L("알림 처리 실패: " + String(e.message || e).slice(0, 60)); } }
       await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
-      await sleep(800);
+      await sleep(3000 + Math.random() * 4000);
     }
   } catch (e) {} finally { clearInterval(keep); running = false; }
 }
