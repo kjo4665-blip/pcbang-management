@@ -2485,3 +2485,10 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 .ua-q.bad { background: #ffe0dd; }
 .ua-go { height: 40px; white-space: nowrap; }
 @media (max-width: 759px) { .ua-row { grid-template-columns: 48px 1fr; } .ua-ph { width: 48px; height: 48px; } .ua-in, .ua-go { grid-column: 1 / -1; } .ua-go { width: 100%; } .ua-in { justify-content: center; } }
+/* 먼저 확인: 반짝임 (배경은 천천히, 제목 글자는 빛남) */
+.unaud { animation: uaBg 2.6s ease-in-out infinite; }
+@keyframes uaBg { 0%, 100% { background: #fff1f0; box-shadow: 0 0 0 4px rgba(214, 47, 47, .12); } 50% { background: #ffc9c4; box-shadow: 0 0 0 7px rgba(214, 47, 47, .30), 0 0 18px rgba(214, 47, 47, .35); } }
+.ua-h b { animation: uaTx 1.4s ease-in-out infinite; }
+@keyframes uaTx { 0%, 100% { color: #b3201f; text-shadow: none; } 50% { color: #ff2a2a; text-shadow: 0 0 10px rgba(255, 60, 60, .85); } }
+.ua-row { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .unaud, .ua-h b, .ua-ic { animation: none; } }
