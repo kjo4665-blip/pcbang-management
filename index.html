@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=232" />
+  <link rel="stylesheet" href="css/style.css?v=233" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -575,6 +575,7 @@
         <div class="gd">
 <nav class="gd-toc">
 <a href="javascript:void(0)" data-gd="gd-home">홈</a><a href="javascript:void(0)" data-gd="gd-settle">정산·인수인계</a><a href="javascript:void(0)" data-gd="gd-sijae">시재 입력</a><a href="javascript:void(0)" data-gd="gd-audit">재고조사</a><a href="javascript:void(0)" data-gd="gd-order">발주</a><a href="javascript:void(0)" data-gd="gd-paid">입고확인</a><a href="javascript:void(0)" data-gd="gd-notice">공지</a><a href="javascript:void(0)" data-gd="gd-chat">채팅</a><a href="javascript:void(0)" data-gd="gd-attendance">출퇴근</a><a href="javascript:void(0)" data-gd="gd-checklist">업무리스트</a><a href="javascript:void(0)" data-gd="gd-repair">PC 유지보수</a><a href="javascript:void(0)" data-gd="gd-suggest">건의/오류</a>
+<a href="javascript:void(0)" data-gd="gd-new" class="gd-newtoc">🆕 새 메뉴</a><a href="javascript:void(0)" data-gd="gd-board">이번 주 보드</a><a href="javascript:void(0)" data-gd="gd-calendar">캘린더</a><a href="javascript:void(0)" data-gd="gd-schedule">근무 스케줄</a><a href="javascript:void(0)" data-gd="gd-monthly">월 정산</a><a href="javascript:void(0)" data-gd="gd-recipebook">레시피 북</a><a href="javascript:void(0)" data-gd="gd-cost">원가·재료 원가</a><a href="javascript:void(0)" data-gd="gd-complaints">불편접수함</a><a href="javascript:void(0)" data-gd="gd-team">매장·직원</a><a href="javascript:void(0)" data-gd="gd-admin">관리자 설정</a>
 </nav>
 
 <div class="gd-box"><h3>시작하기 전에</h3>
@@ -601,7 +602,15 @@
 <li><b>정산 오차</b>를 확인해요. 0원이 아니면 메모에 이유를 적어요.</li>
 <li><b>💾 정산 저장</b>을 누릅니다.</li></ol>
 <div class="gd-warn">잘못 저장했으면 지우지 말고 <b>기록 취소</b> 후 다시 등록해요.</div>
-<h3>인수인계 남기기</h3><p>담당자를 고르고 내용을 쓴 뒤 <b>➕ 등록</b>. 급하면 <b>긴급</b>에 체크. 다음 근무자는 홈과 이 화면에서 봐요.</p></div></div></section>
+<h3>인수인계 남기기</h3><p>담당자를 고르고 내용을 쓴 뒤 <b>➕ 등록</b>. 급하면 <b>긴급</b>에 체크. 다음 근무자는 홈과 이 화면에서 봐요.</p>
+<div class="gd-new"><h3>🆕 새로 바뀐 정산 화면</h3><ul>
+<li>화면 위쪽: <b>정산자 → 월드클래스 시재 → 현금 시재</b> 순서예요. 왼쪽 <b>카운터</b>, 오른쪽 위 <b>키오스크</b>, 오른쪽에 <b>정산 오차</b>와 <b>정산 메모</b>가 있어요.</li>
+<li>권종 줄마다 <b>－ / ＋</b> 버튼이 있어서 눌러서도 수량을 바꿀 수 있어요. 숫자를 직접 써도 돼요.</li>
+<li>맨 아래 <b>카운터 합계</b>, <b>키오스크 합계</b>가 따로 계산돼요.</li>
+<li>현금 지출 · 카드 지출 · 기타지출 · 현금 수입 <b>네 칸</b>은 <b>＋ 추가</b>를 눌러 내역과 금액을 쓰고, 그 줄 오른쪽 <b>💾 저장</b>으로 저장해요. (저장은 정산 전체가 한 번에 저장돼요. 맨 아래 <b>💾 정산 저장</b>과 같아요.)</li>
+<li><b>교대별 정산 기록</b>은 <b>▸ 펼치기</b>로 열어요. 줄을 누르면 그 사람이 쓴 <b>권종별 수량, 월드클래스 시재, 지출·수입 내역, 메모</b>가 그대로 펼쳐져요.</li>
+<li>펼친 내용 맨 아래 <b>⬅ 왼쪽 입력칸에 불러오기</b>를 누르면 그 정산의 숫자가 왼쪽 입력칸에 채워져요. 불러온 뒤 저장하면 <b>새 기록</b>이 하나 더 생겨요. (기존 기록은 안 바뀌어요.)</li></ul>
+<div class="gd-tip">옛 정산 중에는 권종별 입력이 저장되지 않은 것이 있어요. 그런 기록은 합계만 보이고 불러오기 버튼이 없어요.</div></div></div></div></section>
 
 <section class="gd-sec" id="gd-sijae"><h2>2-1. 시재 입력, 사진으로 따라 하기</h2><p class="gd-when">정산에서 가장 헷갈리는 부분이에요. 아래 1→5번 순서대로 해 보세요. (숫자는 예시)</p>
 <div class="gd-box"><h3>1) 입력 방식 고르기</h3>
@@ -670,7 +679,12 @@
 <li><b>📸</b> = 카메라로 바로 찍어서 보내기, <b>🖼️</b> = 앨범 사진 보내기. 고장 난 PC나 이상한 화면은 사진이 가장 빨라요.</li>
 <li>사장님 메시지가 오면 카운터에서 <b>"관리자 메시지가 도착하였습니다"</b> 알림이 울려요. <b>확인</b>을 누르면 멈추고, 안 누르면 30초마다 다시 울려요.</li>
 <li>출근·퇴근하면 채팅에 <b>"공지 : 근무자 OO님이 출근/퇴근하였습니다"</b>가 자동으로 올라와요.</li>
-<li>화면 오른쪽 아래 <b>💬 관리자채팅하기</b> 버튼으로 어느 화면에서든 채팅을 열 수 있어요.</li></ul></div></div></section>
+<li>화면 오른쪽 아래 <b>💬 관리자채팅하기</b> 버튼으로 어느 화면에서든 채팅을 열 수 있어요.</li></ul>
+<div class="gd-new"><h3>🆕 채팅이 바뀐 점</h3><ul>
+<li><b>카운터 PC</b>의 채팅창에는 <b>가장 최근 출근 이후</b>의 대화만 보여요. 새 근무자가 출근하면 앞 근무자의 대화는 카운터 화면에서 정리돼요. (사라진 게 아니라 사장님 기록에는 남아 있어요.)</li>
+<li>사장님은 채팅 위쪽 <b>📜 전체 기록</b>에서 날짜·보낸 사람·내용으로 모든 대화를 찾아볼 수 있어요.</li>
+<li>메시지 <b>삭제는 사장님만</b> 할 수 있어요. 지워도 채팅창에서만 사라지고 기록에는 남아요.</li>
+<li>별도 채팅창의 제목줄은 <b>"채팅 - 매장이름"</b>으로 보여요.</li></ul></div></div></div></section>
 
 <section class="gd-sec" id="gd-attendance"><h2>8. 출퇴근</h2><p class="gd-when">출근할 때, 퇴근할 때 꼭 눌러요.</p>
 <div class="gd-cols"><figure class="gd-shot"><img src="img/guide/attendance.jpg" alt="출퇴근 화면 예시" loading="lazy"><figcaption>출퇴근 (예시)</figcaption></figure>
@@ -697,10 +711,64 @@
 <div class="gd-box"><ul><li><b>제목</b>은 한 줄로, <b>내용</b>은 자세히 써요.</li>
 <li>오류는 <b>어느 화면에서 무엇을 눌렀더니 어떻게 됐는지</b>를 적어 주세요. 사진도 올릴 수 있어요.</li>
 <li>좋은 건의나 오류 제보는 사장님이 평가하고 <b>상금</b>을 드려요.</li></ul></div></div></section>
+<section class="gd-sec" id="gd-new"><h2>🆕 새로 생긴 메뉴</h2><p class="gd-when">앱에 메뉴가 늘었어요. 아래는 <b>글로 설명한</b> 안내예요. (화면 예시 사진은 곧 추가해요.) 어떤 메뉴는 <b>사장님·관리자 계정에서만</b> 보여요.</p></section>
+
+<section class="gd-sec" id="gd-board"><h2>12. 이번 주 보드 📋</h2><p class="gd-when">신메뉴, 수리, 발주, 못 했던 일처럼 <b>해야 할 일을 모아 두는 곳</b>이에요.</p>
+<div class="gd-box"><ul><li>일을 등록하고 담당자·마감일을 정해요. <b>목록</b>과 <b>주간</b> 보기를 바꿔 볼 수 있어요.</li>
+<li>끝내지 못한 일은 <b>다음 주로 계속 이어져요.</b> 마감이 지나면 빨간 <b>마감 지남</b>으로 표시돼요.</li>
+<li>끝낸 일은 <b>완료</b>를 누르세요. 보드에서는 사라지고 <b>완료 기록</b>으로 이동해요.</li></ul>
+<div class="gd-tip">업무리스트는 "매 근무마다 하는 일", 보드는 "이번 주에 따로 해야 할 일"이에요.</div></div></section>
+
+<section class="gd-sec" id="gd-calendar"><h2>13. 캘린더 🗓 (사장님·관리자)</h2><p class="gd-when">일정과 약속, 반복되는 할 일을 한곳에서 봐요.</p>
+<div class="gd-box"><ul><li><b>월 · 주 · 프로젝트(타임라인) · 목록</b> 네 가지 보기가 있어요.</li>
+<li>일정에 <b>반복</b>(매주·매월 등)과 <b>알림을 여러 개</b> 걸 수 있어요. (하루 전, 4시간 전, 1시간 전, 30분 전, 15분 전, 정시)</li>
+<li><b>한국 공휴일</b>이 표시되고, <b>이번 주 보드와 근무표를 겹쳐서</b> 볼 수도 있어요.</li>
+<li>알림: 앱을 켜 두었으면 <b>화면 가운데 창과 알림음</b>이 나와요. 닫혀 있으면 <b>푸시 알림</b>이 와요. 종일 일정의 알림 기준은 <b>오전 9시</b>예요.</li></ul></div></section>
+
+<section class="gd-sec" id="gd-schedule"><h2>14. 근무 스케줄 📅</h2><p class="gd-when">누가 언제 근무하는지 한 주·한 달 표로 봐요.</p>
+<div class="gd-box"><ol><li><b>주간 / 월간</b> 보기를 고르세요. 날짜는 월요일부터 자동으로 계산돼요. (토 = 파랑, 일 = 빨강)</li>
+<li>이름 칸을 눌러 <b>근무자를 고르세요.</b> 목록에 없는 사람은 직접 추가할 수 있어요.</li>
+<li>주마다 <b>저장</b>해요. <b>다음 주 날짜 적용</b>을 누르면 기본 근무자가 자동으로 채워져요.</li>
+<li><b>빈 칸</b>과 <b>아무도 없는 시간</b>은 따로 표시돼요. 비어 있으면 근무자를 채워 주세요.</li></ol></div></section>
+
+<section class="gd-sec" id="gd-monthly"><h2>15. 월 정산 📅</h2><p class="gd-when">한 달 동안의 시재 정산을 한눈에 봐요.</p>
+<div class="gd-box"><ul><li><b>일별 표</b>와 <b>한 달 합계</b>가 나와요.</li><li><b>오차가 있는 날</b>이 따로 보여서 확인하기 편해요.</li><li><b>CSV 저장</b>으로 엑셀에서 열 수 있는 파일을 받을 수 있어요.</li></ul></div></section>
+
+<section class="gd-sec" id="gd-recipebook"><h2>16. 레시피 북 📖</h2><p class="gd-when">메뉴 만드는 법과 사진을 앱에서 바로 봐요.</p>
+<div class="gd-box"><ul><li><b>PC:</b> 위쪽 카테고리 탭을 고르면 왼쪽에 메뉴 목록, 오른쪽에 <b>상세 레시피</b>가 나와요.</li>
+<li><b>폰:</b> 카테고리 줄을 누르면 전체 카테고리가 격자로 펼쳐져요. 목록에서 메뉴를 누르면 <b>팝업</b>으로 열리고 <b>✕</b>로 닫아요.</li>
+<li>내용은 구글시트 <b>2026RECIPE</b>를 앱에 옮긴 거예요. 시트 내용이 바뀌면 앱에도 다시 반영해야 해요.</li></ul></div></section>
+
+<section class="gd-sec" id="gd-cost"><h2>17. 원가율 · 재료 원가 🧮 (사장님·관리자)</h2><p class="gd-when">메뉴가 남는지(마진)를 계산해요.</p>
+<div class="gd-box"><h3>재료 원가 🥣</h3>
+<ul><li>재료마다 <b>구매가 · 구매 개수 · 1개당 내용량</b>만 넣으면 <b>총 구매량, 구매 1개당 원가, 개당(g·ml당) 원가</b>가 자동 계산돼요. 입력하는 즉시 저장돼요.</li>
+<li><b>➕ 재료 추가</b>, <b>🔄 재고와 동기화</b>(재고에 새 품목이 있으면 가져와요), <b>🤖 가격 없는 재료 자동 계산</b>, <b>🔄 등록된 가격 갱신</b> 버튼이 있어요. 가격 안 넣은 재료는 <b>✏️ 가격 미입력</b>으로 모아 볼 수 있어요.</li></ul>
+<h3>원가율 🚦</h3>
+<ul><li>메뉴가 <b>카드</b>로 나오고 색깔 <b>신호등</b>으로 좋음·보통·주의를 알려줘요. 기준은 마진율이에요. (기준 숫자는 사장님·관리자만 바꿔요)</li>
+<li>카드를 누르면 상세 패널이 열려요. <b>레시피 북에서 메뉴를 고르고</b> 재고 재료로 원가를 계산해요.</li></ul>
+<div class="gd-warn">재료 가격이 비어 있으면 원가가 실제보다 낮게 나와요. 먼저 재료 원가에서 가격을 채워 주세요.</div></div></section>
+
+<section class="gd-sec" id="gd-complaints"><h2>18. 불편접수함 📮 (사장님)</h2><p class="gd-when">손님이 <b>QR로 보낸</b> 고장신고·PC신고·불편신고·건의 내용을 모아 봐요.</p>
+<div class="gd-box"><ul><li>글마다 상태를 <b>🆕 신규 → 👀 확인함 → ✅ 처리완료</b>로 바꿔 두세요.</li><li>상단의 <b>QR 인쇄 페이지 열기</b>로 매장에 붙일 QR을 인쇄해요.</li><li>이 메뉴는 사장님만 볼 수 있어요. 근무자는 접수 내용을 못 봐요.</li></ul></div></section>
+
+<section class="gd-sec" id="gd-team"><h2>19. 매장·직원 🏪</h2><p class="gd-when">매장이 여러 곳이거나 직원을 새로 들일 때 써요.</p>
+<div class="gd-box"><ul><li><b>직원 코드로 입장:</b> 로그인 화면에서 <b>이름과 직원 코드</b>를 넣으면 직원 계정이 자동으로 만들어져 그 폰·PC에 유지돼요.</li>
+<li>사장님·매장 마스터는 <b>직원 코드를 만들고</b>, 그만둔 직원은 <b>차단</b>할 수 있어요.</li>
+<li>사장님은 <b>매장을 추가하고 매장 마스터를 지정</b>해요. 매장이 여러 곳이면 위쪽에서 <b>매장을 바꿔</b> 볼 수 있어요.</li>
+<li>화면 위쪽 매장 이름 옆 ✎로 <b>매장 이름</b>을 바꿀 수 있어요. 창 제목에도 같이 바뀌어요.</li></ul></div></section>
+
+<section class="gd-sec" id="gd-admin"><h2>20. 관리자 설정 · 직원관리 🛠 (사장님)</h2><p class="gd-when">사람, 화면, 알림, 백업을 한곳에서 관리해요.</p>
+<div class="gd-box"><ul><li><b>직원 등록·퇴사 처리</b>, 연락처·입사일 수정, 서류 보관은 <b>직원관리</b>에서 해요. 서류는 폴더·ZIP·엑셀로 저장할 수 있어요.</li>
+<li><b>출퇴근 시간 직접 입력</b>: 출근·퇴근 누르는 걸 깜빡했을 때 기록을 추가해요.</li>
+<li><b>메뉴 순서·숨김</b>, <b>홈 화면 배치</b>를 바꿀 수 있어요.</li>
+<li><b>백업 보기 / 가져오기</b>, <b>알림 설정</b>, <b>비밀번호 변경</b>이 있어요.</li>
+<li>재고조사 화면의 <b>📲 설치하기</b>에서 직원에게 설치 안내 링크를 보낼 수 있어요. 폰에서는 <b>💬 문자 보내기</b> 버튼으로 문자 앱이 바로 열려요.</li></ul></div></section>
 
 <section class="gd-sec"><div class="gd-box"><h3>자주 묻는 질문</h3>
 <ul><li><b>화면이 안 바뀌어요.</b> PC는 Ctrl+Shift+R, 폰은 새로고침. 위에 "새 버전" 바가 뜨면 눌러 주세요.</li>
 <li><b>이름이 틀렸어요.</b> 폰은 앱을 다시 열어 내 이름을 고르세요.</li>
+<li><b>새 버전이 올라오면?</b> 위에 "새 버전" 바가 뜨고, 안 만지는 PC는 알아서 새로고침돼요. 쓰던 입력이 있으면 자동으로 바뀌지 않아요.</li>
+<li><b>정산을 불러와서 저장했더니 기록이 하나 더 생겼어요.</b> 정상이에요. 불러오기는 원래 기록을 고치지 않고 새로 하나 더 저장해요. 잘못된 쪽은 <b>기록 취소</b>를 눌러요.</li>
 <li><b>뭔가 잘못 눌렀어요.</b> 당황하지 말고 채팅에 사진과 함께 알려 주세요.</li></ul></div></section>
 <p class="gd-note">※ 실제 사용 방식과 다른 부분이 있으면 채팅이나 건의/오류 게시판으로 알려 주세요.</p>
 </div>

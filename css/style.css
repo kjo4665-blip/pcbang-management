@@ -2323,3 +2323,6 @@ body.role-owner:not(.is-counter) .chat-arch-btn, body.role-master:not(.is-counte
 .ca-m em { color: #c0392b; font-style: normal; font-weight: 700; }
 .ca-b { margin-top: 3px; font-size: 14px; word-break: break-word; }
 .ca-more { padding: 8px 16px; display: flex; gap: 10px; align-items: center; border-top: 1px solid #eee; }
+.gd-new { background: #eef4ff; border: 1px solid #c9dafc; border-radius: 12px; padding: 10px 14px; margin: 12px 0; }
+.gd-new h3 { margin: 0 0 6px; color: #1f4fb4; font-size: 16px; }
+.gd-toc a.gd-newtoc { background: #1f6fe0; color: #fff; border-color: #1f6fe0; font-weight: 800; }
