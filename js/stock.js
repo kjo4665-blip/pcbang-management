@@ -139,7 +139,7 @@
   function renderStats() {
     const miss = cache.filter((p) => !Number(p.min_qty) && !Number(p.target_qty)).length;
     const box = $("#stock-stats");
-    if (sub === "all") { box.className = "mstats"; box.innerHTML = `<span class="ms">전체 <b>${cache.length}</b>종</span><span class="ms warn" data-gosub="low">보충 필요 <b>${cache.filter(isLow).length}</b>종</span><span class="ms" data-gosub="missing">미확인 <b>${miss}</b>종</span>`; return; }
+    if (sub === "all" || sub === "audit") { box.className = "mstats"; box.innerHTML = `<span class="ms">전체 <b>${cache.length}</b>종</span><span class="ms warn" data-gosub="low">보충 필요 <b>${cache.filter(isLow).length}</b>종</span><span class="ms" data-gosub="missing">미확인 <b>${miss}</b>종</span>`; return; }
     box.className = "sstats";
     $("#stock-stats").innerHTML = `
       <div class="sstat a"><div class="t">전체 품목</div><div class="v">${cache.length}<small>종</small></div><div class="d">사용 중인 등록 품목</div></div>
