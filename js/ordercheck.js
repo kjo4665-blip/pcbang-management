@@ -114,6 +114,7 @@
   }
   async function finish(batch) {
     if (finBatch === batch) return; finBatch = batch;
+    await importExtras();
     draw(); const nothing = !stat.deliv && !stat.paidNow && !stat.unpaid;
     fin = { auto: nothing, n: 10 }; const k = $("#oc-body"); if (k) k.dataset.k = ""; draw();
     const bar = $("#oc-finbar"); if (bar) bar.hidden = false;
@@ -127,7 +128,7 @@
   }
 
   async function start(vendors) {
-    stopFin(); fin = null; { const fb = $("#oc-finbar"); if (fb) fb.hidden = true; }
+    imported = 0; stopFin(); fin = null; { const fb = $("#oc-finbar"); if (fb) fb.hidden = true; }
     const d = $("#oc-dlg"); if (!d) return; const lock = (v) => d.querySelectorAll("[data-go], #oc-run").forEach((b) => (b.disabled = v)); lock(true);
     try {
       const batch = crypto.randomUUID();
@@ -165,6 +166,45 @@
       if (cand.length) { used.add(cand[0].uid); rows.push({ o, p, it: cand[0] }); } else miss.push({ o, p, vk });
     });
     return { rows, miss, items };
+  }
+
+  // ---- 사이트엔 있는데 앱엔 주문 기록이 없는 품목: 자동 등록(이름이 하나로 맞을 때) + 직접 고르기 ----
+  const iKey = (it) => ["site", it.vendor, it.date || "", String(it.name || "").replace(/\s+/g, "").slice(0, 40), it.price || ""].join("|");
+  const DAY = 86400000;
+  let extraMap = new Map(), imported = 0, impBusy = new Set();
+  function findExtras(items, used) {
+    const { cache, orders } = window.StockData.get();
+    const today = Date.now(), res = [];
+    items.forEach((it) => {
+      if (used.has(it.uid) || impBusy.has(iKey(it))) return;
+      if (it.date && new Date(it.date).getTime() < today - Math.max(days, 2) * DAY) return;
+      const key = iKey(it);
+      if (orders.some((o) => (o.note || "").includes("⟦" + key + "⟧"))) return;   // 이미 가져옴
+      const cands = cache.filter((p) => (!vkey(p.vendor) || vkey(p.vendor) === it.vendor) && nameHit(p.name, it.name));
+      const idate = it.date ? new Date(it.date).getTime() : today;
+      // 같은 상품으로 이미 받았거나 최근 주문한 기록이 있으면 같은 구매일 수 있어 건드리지 않음
+      if (cands.length === 1 && orders.some((o) => o.product_id === cands[0].id && new Date(o.created_at).getTime() >= idate - 3 * DAY)) return;
+      res.push({ it, key, cands });
+    });
+    return res;
+  }
+  async function addOrderFrom(it, p) {
+    const key = iKey(it); impBusy.add(key);
+    try {
+      await Store.insert("orders", { product_id: p.id, amount: Number(it.qty) || 1, unit: p.unit || "", supplier: VN[it.vendor] || p.vendor || "", actor: "", note: `사이트 주문 가져옴 ⟦${key}⟧`, received: false, received_qty: 0, paid: it.paid !== false, cancelled: false });
+      return true;
+    } catch (e) { impBusy.delete(key); throw e; }
+  }
+  async function importExtras() {
+    try {
+      await window.StockData.ensureOrders();
+      const { items } = match();
+      const used = new Set(match().rows.map((r) => r.it.uid));
+      const auto = findExtras(items, used).filter((x) => x.cands.length === 1);
+      let n = 0;
+      for (const x of auto) { try { if (await addOrderFrom(x.it, x.cands[0])) n++; } catch (e) {} }
+      if (n) { imported += n; say(`📥 사이트 주문 ${n}건을 앱에 새로 등록했습니다.`); try { await window.StockData.reload(); } catch (e) {} const k = $("#oc-body"); if (k) k.dataset.k = ""; }
+    } catch (e) {}
   }
 
   const autoBusy = new Set(); let autoDone = 0, doneBox = 0;
@@ -209,15 +249,26 @@
       if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
     }
     if (mode === "paid" && missUnpaid.length) html += `<details><summary class="muted">배송 상태를 못 찾은 주문 ${missUnpaid.length}건 (이름·기간이 다르거나 아직 주문내역에 없을 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
+    { const used = new Set(rows.map((r) => r.it.uid)); const ex = findExtras(items, used).filter((x) => show({ it: x.it })); extraMap = new Map(ex.map((x) => [x.it.uid, x]));
+      if (imported) html += `<p class="oc-sub">📥 사이트 주문 <b>${imported}건</b>을 앱에 새로 등록했어요. (결제 완료된 건은 「상품 입고」에서 볼 수 있어요)</p>`;
+      if (ex.length) { const { cache } = window.StockData.get(); const opts = (x) => { const first = x.cands.length ? x.cands : cache.filter((p) => !vkey(p.vendor) || vkey(p.vendor) === x.it.vendor); const rest = cache.filter((p) => !first.includes(p)); return `<option value="">상품 고르기…</option>` + first.concat(rest).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join(""); };
+        html += `<h3>🧾 사이트엔 있는데 앱에 없는 주문 (${ex.length}건)</h3><p class="muted oc-sub">이름이 달라서 자동으로 못 맞춘 품목이에요. 상품을 고르고 「주문으로 등록」을 누르면 상품 입고로 넘어가요.</p><ul class="list">${ex.map((x) => `<li class="prod xr"><span><b>${esc(x.it.name)}</b> <span class="muted">${VN[x.it.vendor]} · ${x.it.qty}개 · ${Number(x.it.price || 0).toLocaleString()}원 · ${esc(x.it.date || "")} · ${esc(x.it.status || "")}</span></span><span class="prod-actions"><select data-xp="${x.it.uid}">${opts(x)}</select><button type="button" class="btn small primary" data-xreg="${x.it.uid}">주문으로 등록</button></span></li>`).join("")}</ul>`; } }
     const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
     if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" style="max-width:80px" /><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
-    stat = { deliv: deliv.length, paidNow: doneBox || autoDone, miss: missUnpaid.length, unpaid: unpaid.length };
+    stat = { deliv: deliv.length, paidNow: (doneBox || autoDone) + imported, miss: missUnpaid.length, unpaid: unpaid.length };
     if (fin && !fin.ack) html = `<div class="oc-fin"><div class="of-h">✅ 확인 끝났어요</div><div class="of-big">배송 도착 ${stat.deliv}건</div><div class="of-sub">결제 확인 ${stat.paidNow}건 · 못 찾음 ${stat.miss}건</div>${fin.auto ? '<div class="of-cnt" id="of-cnt">볼 결과가 없어서 10초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)</div>' : ""}</div>` + html;
     // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
     const key = (fin ? (fin.ack ? "a" : "f") : "") + "|" + doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
+    $("#oc-body").querySelectorAll("[data-xreg]").forEach((b) => b.addEventListener("click", async () => {
+      const x = extraMap.get(b.dataset.xreg), sel = $(`[data-xp="${b.dataset.xreg}"]`), pid = sel && sel.value; if (!x) return;
+      if (!pid) { say("먼저 오른쪽에서 상품을 고르세요."); return; }
+      const p = window.StockData.get().cache.find((q) => q.id === pid); if (!p) return; b.disabled = true;
+      try { await addOrderFrom(x.it, p); imported++; say(`✅ ${p.name} 주문으로 등록했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      catch (e) { say("등록 실패: " + e.message); b.disabled = false; }
+    }));
     $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {
       const id = b.dataset.recv, n = $(`[data-rq="${id}"]`).value; b.disabled = true;
       try { const k = await window.StockData.receive(id, n); say(k ? `✅ ${k}개 입고했습니다. 재고에 더해졌어요.` : "입고 수량이 없습니다."); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
