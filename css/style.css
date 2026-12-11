@@ -2432,3 +2432,13 @@ body.ml-lock #audit-more { display: none !important; }
   .scard:not(.ro) .sc-top .sc-photo { width: clamp(72px, 36cqw, 230px); height: auto; aspect-ratio: 1 / 1; }
   .scard:not(.ro) .sc-top .sc-photo.none { font-size: clamp(28px, 14cqw, 80px); }
 }
+/* 주문내역 확인: 새 창 모드 + 구분 가로줄 */
+body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
+.oc-dlg.oc-win { position: static; inset: auto; background: none; padding: 0; overflow: visible; display: block; z-index: auto; }
+.oc-dlg.oc-win .oc-box { width: 100%; box-shadow: none; border: 1px solid var(--line); }
+.oc-box > .oc-ctl, .oc-box > .oc-warn, .oc-box > p, .oc-box > .oc-tabs, .oc-box > pre { border-top: 1px solid var(--line, #e3d6c4); padding-top: 12px; margin-top: 12px; }
+.oc-box > .oc-head { padding-bottom: 8px; margin-bottom: 0; }
+#oc-body > h3, #oc-body > details, #oc-body > .oc-warn, #oc-body > .oc-done, #oc-body > .oc-sub:first-child { border-top: 1px solid var(--line, #e3d6c4); padding-top: 12px; margin-top: 14px; }
+#oc-body > .oc-sub { margin: 6px 0; }
+.oc-box .btn.sel { box-shadow: 0 0 0 2px #f5a600 inset; }
+.oc-box #oc-run { padding: 12px 22px; font-size: 16px; }

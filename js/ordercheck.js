@@ -1,9 +1,11 @@
 // 주문내역 확인(팝업): 확장 프로그램이 쿠팡·네이버·빅푸드 주문내역을 읽어 오면, 우리 주문과 맞춰서 결제 완료로 넘깁니다 (읽기만 함)
 (function () {
-  const $ = (s, r) => (r || document).querySelector(s);
+  let pw = null; // 주문내역 확인 새 창(열려 있으면)
+  const DOC = () => (pw && !pw.closed ? pw.document : document);
+  const $ = (s, r) => (r || DOC()).querySelector(s);
   const esc = window.Common.esc;
   const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
-  let extReady = false, timer = null, days = 3, tab = "all", mode = "all"; // mode: paid(결제완료/입고확인 메뉴) · unpaid(결제 전 메뉴) · all
+  let extReady = false, timer = null, days = 3, tab = "all", pick = "all", mode = "all"; // mode: paid(결제완료/입고확인 메뉴) · unpaid(결제 전 메뉴) · all
   const scan = {}; // vendor -> { status, note, log, items, at, days, sample }
   window.addEventListener("message", (e) => { if (e.source === window && e.data && e.data.src === "pcb-ext" && e.data.type === "ready") extReady = true; });
   const VN = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" }, VL = ["coupang", "naver", "bigfood"];
@@ -17,20 +19,53 @@
   };
   async function sendSession() { const { data } = await Store.client().auth.getSession(); const s = data.session; if (s) post({ type: "session", access: s.access_token, refresh: s.refresh_token, exp: (s.expires_at || 0) * 1000 }); }
 
-  function ensureDlg() {
-    let d = $("#oc-dlg"); if (d) return d;
-    d = document.createElement("div"); d.id = "oc-dlg"; d.className = "oc-dlg"; d.hidden = true;
+  const PICKS = () => [["all", "🔎 전체 확인"]].concat(VL.map((v) => [v, VN[v] + "만"]));
+  function refreshPick() {
+    const d = $("#oc-dlg"); if (!d) return;
+    d.querySelectorAll("[data-go]").forEach((b) => { b.classList.toggle("primary", b.dataset.go === pick); b.classList.toggle("sel", b.dataset.go === pick); });
+    const nm = pick === "all" ? "전체" : VN[pick] + "만";
+    const run = $("#oc-run", d); if (run && !run.disabled) run.textContent = `🔎 주문내역 확인 (${nm})`;
+    const h = $("#oc-hint", d); if (h) h.textContent = `① 읽을 기간 → ② 확인할 곳(${nm}) 선택 → ③ 아래 「🔎 주문내역 확인」 버튼을 누르면 시작합니다.`;
+  }
+  function closeDlg() { if (pw && !pw.closed) { try { pw.close(); } catch (e) {} pw = null; return; } const d = $("#oc-dlg"); if (d) d.hidden = true; }
+  function openDlg() {
+    let d = $("#oc-dlg");
+    if (d && pw && !pw.closed) { try { pw.focus(); } catch (e) {} return d; }
+    if (d && !pw) { d.hidden = false; return d; }
+    pw = null; let w = null;
+    try { w = window.open("", "pcb_orderchk", `width=980,height=900,left=${Math.max(0, Math.round((screen.width - 980) / 2))},top=30`); } catch (e) {}
+    if (w && w.document) {
+      pw = w;
+      w.document.open(); w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>주문내역 확인</title></head><body class="oc-winbody"></body></html>'); w.document.close();
+      // 스타일은 이 페이지의 CSS를 그대로 복사해 넣습니다 (새 창에서 따로 내려받지 않아 바로 적용됨)
+      try {
+        const st = w.document.createElement("style");
+        st.textContent = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join("\n"); } catch (e) { return ""; } }).join("\n");
+        w.document.head.appendChild(st);
+      } catch (e) {
+        [...document.querySelectorAll('link[rel="stylesheet"]')].forEach((l) => { const k = w.document.createElement("link"); k.rel = "stylesheet"; k.href = l.href; w.document.head.appendChild(k); });
+      }
+      try { w.document.body.dataset.theme = document.body.dataset.theme || ""; } catch (e) {}
+    }
+    d = buildDlg(pw ? pw.document : document);
+    try { if (pw) pw.focus(); } catch (e) {}
+    return d;
+  }
+  function buildDlg(doc) {
+    const win = doc !== document;
+    const d = doc.createElement("div"); d.id = "oc-dlg"; d.className = "oc-dlg" + (win ? " oc-win" : ""); d.hidden = false;
     d.innerHTML = `<div class="oc-box"><div class="oc-head"><h2>🔎 주문내역 확인</h2><button class="btn small" id="oc-x">닫기 ✕</button></div>
-      <div class="oc-ctl"><span class="muted">읽을 기간</span><span class="chips" id="oc-days">${[[0, "오늘"], [1, "1일 전부터"], [2, "2일 전부터"], [3, "3일 전부터"], [7, "7일 전부터"]].map(([n, t]) => `<button class="chip${n === 3 ? " is-active" : ""}" data-d="${n}">${t}</button>`).join("")}</span><label class="oc-cal">📅 날짜 선택 <input type="date" id="oc-date"></label><span class="muted" id="oc-range"></span></div>
+      <div class="oc-ctl"><span class="muted">① 읽을 기간</span><span class="chips" id="oc-days">${[[0, "오늘"], [1, "1일 전부터"], [2, "2일 전부터"], [3, "3일 전부터"], [7, "7일 전부터"]].map(([n, t]) => `<button class="chip${n === days ? " is-active" : ""}" data-d="${n}">${t}</button>`).join("")}</span><label class="oc-cal">📅 날짜 선택 <input type="date" id="oc-date"></label><span class="muted" id="oc-range"></span></div>
       <p class="oc-warn" id="oc-lw" hidden>⚠️ 기간을 길게 잡으면 업체(특히 쿠팡)가 접속을 막을 수 있어요. 필요한 만큼만 고르세요.</p>
-      <p class="muted" id="oc-hint">① 읽을 기간을 고르고 ② 아래에서 시작할 업체 버튼을 누르세요.</p>
-      <div class="oc-ctl"><button class="btn primary" data-go="all">🔎 전체 확인</button>${VL.map((v) => `<button class="btn" data-go="${v}">${VN[v]}만</button>`).join("")}<span id="oc-text" class="muted"></span></div>
+      <div class="oc-ctl" id="oc-pick"><span class="muted">② 확인할 곳</span>${PICKS().map(([k, t]) => `<button class="btn" data-go="${k}">${t}</button>`).join("")}</div>
+      <p class="muted" id="oc-hint"></p>
+      <div class="oc-ctl"><button class="btn primary big" id="oc-run">🔎 주문내역 확인</button><span id="oc-text" class="muted"></span></div>
       <pre id="oc-log" class="cart-log" hidden></pre>
       <div class="chips oc-tabs" id="oc-tabs"></div>
       <div id="oc-body"></div></div>`;
-    document.body.appendChild(d);
-    $("#oc-x", d).addEventListener("click", () => (d.hidden = true));
-    d.addEventListener("click", (e) => { if (e.target === d) d.hidden = true; });
+    doc.body.appendChild(d);
+    $("#oc-x", d).addEventListener("click", closeDlg);
+    if (!win) d.addEventListener("click", (e) => { if (e.target === d) d.hidden = true; });
     $("#oc-days", d).addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = Number(b.dataset.d); [...$("#oc-days", d).children].forEach((c) => c.classList.toggle("is-active", c === b)); $("#oc-date", d).value = ""; rangeInfo(); });
     const dt = $("#oc-date", d); const iso = (x) => x.toLocaleDateString("sv-SE");
     dt.max = iso(new Date()); dt.min = iso(new Date(Date.now() - 30 * 86400000));
@@ -40,7 +75,17 @@
       days = Math.max(0, Math.min(30, n)); [...$("#oc-days", d).children].forEach((c) => c.classList.remove("is-active")); rangeInfo();
     });
     $("#oc-tabs", d).addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); } });
-    d.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) start(g.dataset.go === "all" ? VL : [g.dataset.go]); });
+    // 업체 버튼은 고르기만 하고, 아래 「주문내역 확인」을 눌러야 시작합니다
+    d.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-go]"); if (g) { pick = g.dataset.go; refreshPick(); return; }
+      if (e.target.closest("#oc-run")) { start(pick === "all" ? VL : [pick]); return; }
+      const od = e.target.closest("[data-ocdone]");
+      if (od) {
+        doneBox = 0; autoDone = 0; const m = $("#oc-body"); if (m) m.dataset.k = ""; draw();
+        if (od.dataset.ocdone === "view" && window.StockModule) { window.StockModule.setSub("paid"); try { window.focus(); } catch (er) {} }
+      }
+    });
+    rangeInfo(); refreshPick();
     return d;
   }
   function rangeInfo() {
@@ -51,7 +96,7 @@
   const say = (t) => { const el = $("#oc-text"); if (el) el.textContent = t; };
 
   async function start(vendors) {
-    const d = ensureDlg(); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = true));
+    const d = $("#oc-dlg"); if (!d) return; const lock = (v) => d.querySelectorAll("[data-go], #oc-run").forEach((b) => (b.disabled = v)); lock(true);
     try {
       const batch = crypto.randomUUID();
       const { error } = await Store.client().from("order_scans").insert(vendors.map((v) => ({ batch_id: batch, vendor: v, note: "days=" + days })));
@@ -68,11 +113,11 @@
         say(`${done}/${data.length} 완료 · ` + data.map((x) => `${VN[x.vendor]} ${x.status === "done" ? "✅" : x.status === "failed" ? "⚠️" : x.status === "running" ? "🔄" : "⏳"}`).join("  "));
         $("#oc-log").textContent = data.map((x) => `[${VN[x.vendor]}] ${x.status === "pending" ? "대기 중" : (x.log || x.note || "").split("\n").slice(-4).join("\n  ")}`).join("\n");
         draw();
-        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = false)); }
+        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); lock(false); refreshPick(); }
         else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.1)이 있는지 확인하세요");
       };
       await tick(); timer = setInterval(tick, 2000);
-    } catch (e) { say("시작 실패: " + (e.message || e)); d.querySelectorAll("[data-go]").forEach((b) => (b.disabled = false)); }
+    } catch (e) { say("시작 실패: " + (e.message || e)); lock(false); refreshPick(); }
   }
 
   function match() {
@@ -114,7 +159,7 @@
     const show = (r) => tab === "all" || r.it.vendor === tab;
     const unpaid = rows.filter((r) => !r.o.paid && show(r)), paid = rows.filter((r) => r.o.paid && show(r));
     const missUnpaid = miss.filter((m) => inMode(m.o) && (tab === "all" || m.vk === tab || !m.vk));
-    let html = doneBox ? `<div class="oc-done"><b>✅ 결제가 완료되어 입고확인 대기로 넘어갔습니다 (${doneBox}건)</b><p>확인 버튼을 눌러 종료해 주세요.</p><div class="row" style="gap:8px"><button class="btn primary big" data-ocdone="ok">✔ 확인</button><button class="btn big" data-ocdone="view">🔎 주문내역 확인</button></div></div>` : "";
+    let html = doneBox ? `<div class="oc-done"><b>✅ 결제가 완료되어 입고확인 대기로 넘어갔습니다 (${doneBox}건)</b><p>「확인」을 누르면 이 창에서 결과를 바로 볼 수 있어요.</p><div class="row" style="gap:8px"><button class="btn primary big" data-ocdone="ok">✔ 확인 (결과 보기)</button><button class="btn big" data-ocdone="view">📥 상품 입고 화면 열기</button></div></div>` : "";
     VL.filter((v) => (tab === "all" || tab === v) && scan[v]).forEach((v) => {
       const s = scan[v];
       if (s.status === "failed") html += `<div class="oc-warn">⚠️ <b>${VN[v]}</b>: ${esc(s.note || "읽지 못했습니다")}</div>`;
@@ -128,7 +173,7 @@
       html += waiting.length ? `<p class="muted oc-sub">⏳ 업체에서 아직 결제 확인 중인 ${waiting.length}건 — 확인되면 자동으로 넘어갑니다.</p><ul class="list">${waiting.map((r) => {
         const qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount);
         return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b></span></span></li>`;
-      }).join("")}</ul>` : (autoDone ? "" : `<p class="muted">넘길 결제 건이 없습니다. (위의 「전체 확인」이나 업체 버튼을 눌러 읽어 오세요)</p>`);
+      }).join("")}</ul>` : (autoDone ? "" : `<p class="muted">넘길 결제 건이 없습니다. (위에서 확인할 곳을 고르고 「주문내역 확인」 버튼을 누르세요)</p>`);
       if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
     }
     if (mode === "paid" && missUnpaid.length) html += `<details><summary class="muted">배송 상태를 못 찾은 주문 ${missUnpaid.length}건 (이름·기간이 다르거나 아직 주문내역에 없을 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
@@ -154,7 +199,7 @@
     });
     const ap = $("#oc-apply");
     if (ap) ap.addEventListener("click", async () => {
-      const ids = [...document.querySelectorAll("#oc-body [data-oc]:checked")].map((c) => c.dataset.oc);
+      const ids = [...DOC().querySelectorAll("#oc-body [data-oc]:checked")].map((c) => c.dataset.oc);
       if (!ids.length) return say("선택된 주문이 없습니다.");
       ap.disabled = true;
       try { for (const id of ids) await Store.update("orders", id, { paid: true }); say(`✅ ${ids.length}건을 결제 완료로 넘겼습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
@@ -164,19 +209,9 @@
   document.addEventListener("click", (e) => {
     const g = e.target.closest("[data-ocgo]"); if (!g) return;
     mode = window.StockData && window.StockData.sub && window.StockData.sub() === "paid" ? "paid" : "unpaid"; tab = "all";
-    const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw();
-    const v = g.dataset.ocgo; if (v === "view") return;
-    rangeInfo(); // 바로 시작하지 않고, 창에서 기간을 고른 뒤 시작 버튼을 누르게 합니다
-    d.querySelectorAll("[data-go]").forEach((b) => b.classList.toggle("primary", b.dataset.go === v));
-    const h = $("#oc-hint"); if (h) h.textContent = `① 읽을 기간을 고르고 ② ${v === "all" ? "「전체 확인」" : "「" + (VN[v] || v) + "만」"} 버튼을 누르면 시작합니다.`;
+    const v = g.dataset.ocgo;
+    if (v !== "view") pick = v; // 누른 업체를 미리 골라 두기만 하고, 창에서 「주문내역 확인」을 눌러야 시작
+    const d = openDlg(); $("#oc-body").dataset.k = ""; draw(); refreshPick(); rangeInfo();
   });
-  document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw(); } });
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-ocdone]"); if (!b) return;
-  doneBox = 0; autoDone = 0;
-  const d = document.getElementById("oc-dlg"); if (d) d.hidden = true;
-  const go = b.dataset.ocdone === "view";
-  try { const m = document.getElementById("oc-body"); if (m) m.dataset.k = ""; } catch (er) {}
-  if (go && window.StockModule) { window.StockModule.setSub("paid"); setTimeout(() => { const v = document.querySelector('[data-ocgo="view"]'); if (v) v.click(); }, 300); }
-});
+  document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { openDlg(); $("#oc-body").dataset.k = ""; draw(); } });
 })();
