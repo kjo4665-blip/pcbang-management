@@ -2412,3 +2412,9 @@ body.ml-lock #audit-more { display: none !important; }
 .hm-cell:has(> .hm-pick:not(.hm-pick-empty)) .hm-h { padding-right: 96px; }
 #pend-list .sc-ed { margin-left: 6px; align-self: flex-start; justify-self: start; width: fit-content; flex: none; padding: 1px 7px; font-size: 11px; line-height: 1.5; border: 1px solid var(--line); border-radius: 99px; background: #fff; cursor: pointer; vertical-align: middle; white-space: nowrap; }
 #pend-list .sc-ed:hover { background: #eef2f8; }
+/* 폰 재고조사: 모바일재고조사 두 버튼만 남기고 아래(일괄 저장·닫기·더보기·검색·분류·목록)는 숨김 — 모바일재고조사와 같은 내용 */
+@media (max-width: 759px) {
+  #sv-list:not(.is-low):not(.is-all) :is(#btn-stock-audit, #audit-x, #audit-more, #audit-more-btn, #stock-stats, #stock-cats, #stock-vendors, #stock-list, #cart-bar),
+  #sv-list:not(.is-low):not(.is-all) .row:has(#stock-search),
+  #sv-list:not(.is-low):not(.is-all) .card-head:has(#stock-count) { display: none !important; }
+}
