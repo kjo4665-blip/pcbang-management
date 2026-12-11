@@ -95,7 +95,8 @@
       } else mk("cash", "💰", "–", "눌러서 입력", "시재 정산", "blue", "settle");
       mk("notice", "📢", noticeAll.length, "건", "공지사항", "warn", "notice", "", list3(noticeAll.map((n) => n.title)));
       const working = sess.filter((x) => x.i && !x.o && new Date(x.i) >= t0 - 864e5).map((x) => x.w);
-      mk("att", "🟢", inCount, "건", "오늘 출근", "green", "attendance", "", working.length ? `<div class="hm-who">현재 근무자 · ${esc(working.join(", "))}</div>` : `<div class="hm-who none">현재 근무자 없음</div>`);
+      mk("att", "🟢", inCount, "건", "오늘 출근", "green", "attendance", "", working.length ? `<div class="hm-who"><span class="hm-wl">현재 근무자</span><span class="hm-wn">${esc(working.join(", "))}</span></div>` : `<div class="hm-who none">현재 근무자 없음</div>`);
+      T.att.html = `<span class="hm-ico">🟢</span><div class="hm-tb"><div class="hm-n"><span class="a-pc">${inCount}<small>건</small></span><span class="a-m">출퇴근관리</span></div><div class="hm-l">오늘 출근<span class="a-m"> ${inCount}건</span></div>${working.length ? `<div class="hm-who"><span class="hm-wl">현재 근무자</span><span class="hm-wn">${esc(working.join(", "))}</span></div>` : `<div class="hm-who none">현재 근무자 없음</div>`}</div>`;
       mk("repair", "🖥️", reps.length, "대", "고장 중 PC", reps.length ? "bad" : "ok", "repair", "", list3(reps.map((r) => `${r.pc}번 · ${r.description || "고장"}`)));
       mk("low", "⚠️", low.length, "개", "부족 재고", low.length ? "warn" : "ok", "stock", "low", list3(low.map((p) => `${p.name} ${p.qty}/${p.min_qty}`)));
       btn("audit", "📋", "재고조사", "stock", "audit");

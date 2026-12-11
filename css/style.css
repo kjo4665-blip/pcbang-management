@@ -2546,3 +2546,16 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .cj-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e8f5ec;color:#1f8f4a}
 .cj-st.st-failed,.cj-st.st-review,.cj-st.st-soldout{background:#fdeaea;color:#c0392b}.cj-st.st-skipped{background:#fff3df;color:#b9690c}
 .cj-row .btn{margin-left:auto}
+
+/* 홈: 재고조사 버튼 반짝(2초) */
+.hm-tile[data-go="stock"][data-sub="audit"] { animation: hmAudit 2s ease-in-out infinite; }
+@keyframes hmAudit { 0%,100% { background: #e8f0ff; box-shadow: 0 0 0 0 rgba(43,99,199,0); } 50% { background: #bcd3ff; box-shadow: 0 0 0 4px rgba(43,99,199,.35); } }
+/* 홈: 출퇴근관리 칸 — 폰은 제목+줄바꿈, PC는 기존 숫자 */
+.hm-wl::after { content: " · "; }
+.a-m { display: none; }
+@media (max-width: 700px) {
+  .a-pc { display: none; } .a-m { display: inline; }
+  .hm-n .a-m { font-size: 19px; font-weight: 800; }
+  .hm-wl, .hm-wn { display: block; } .hm-wl::after { content: ""; } .hm-wn { font-weight: 700; white-space: normal; }
+  .hm-who { white-space: normal !important; }
+}
