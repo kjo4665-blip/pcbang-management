@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=240" />
+  <link rel="stylesheet" href="css/style.css?v=241" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -301,7 +301,7 @@
             <div class="subnav-title">📦 통합재고조사</div>
             <button class="sub is-active" data-sub="all">📦 전체 재고</button>
             <button class="sub" data-sub="audit">📋 재고조사</button>
-            <button class="sub" data-sub="low">⚠️ 부족 재고 <span class="sb" id="sb-low"></span></button>
+            <button class="sub" data-sub="low">⚠️ 부족재고/발주 <span class="sb" id="sb-low"></span></button>
             <button class="sub" data-sub="unpaid">💳 결제 전 입고 대기 <span class="sb" id="sb-unpaid"></span></button>
             <button class="sub" data-sub="paid">✅ 결제완료/입고확인 <span class="sb" id="sb-paid"></span></button>
             <button class="sub" data-sub="missing">❓ 미입력 품목 <span class="sb" id="sb-missing"></span></button>
@@ -312,8 +312,13 @@
           <div class="stock-main">
             <div class="card" id="sv-list">
               <div class="card-head"><h2 id="sv-title">전체 재고</h2><button id="audit-x" class="btn" type="button">✕ 닫기</button><button id="btn-stock-audit" class="btn primary" hidden>💾 일괄 저장</button></div>
+              <div id="low-head">
+                <div class="low-top"><span class="lh-n" id="low-n"></span><span class="lh-t">종 보충 필요</span><span id="low-opts" class="opts"></span><span class="muted lh-r" id="low-meta"></span></div>
+                <div class="vcards five" id="low-cards"></div>
+                <p class="muted hint">카드를 누르면 그 구매처만 보여요 · "전체" 카드를 누르면 모두 보여요</p>
+              </div>
               <div class="sstats" id="stock-stats"></div>
-              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /></div>
+              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /><select id="low-cat" class="low-only"></select><span class="seg low-only" id="low-seg"><button type="button" data-lview="frame">🖼️ 액자형</button><button type="button" data-lview="list">📃 리스트형</button></span></div>
               <div class="cat-tiles" id="stock-cats"></div>
               <div class="vtabs" id="stock-vendors"></div>
               
@@ -339,6 +344,7 @@
             </div>
             <div class="card" id="sv-manage" hidden>
               <h2>품목관리</h2>
+              <div class="toolbar" id="mg-photos"></div>
               <div class="toolbar">
                 <button class="btn tool primary" data-panel="pn-add" data-panel-group="stk">➕ 상품 추가</button>
                 <button class="btn tool" data-panel="pn-sales" data-panel-group="stk">🧾 판매 반영</button>
@@ -856,7 +862,7 @@
   <script defer src="js/punch.js?v=3"></script>
   <script defer src="js/auditwho.js?v=3"></script>
   <script defer src="js/catalog.js?v=63"></script>
-  <script defer src="js/stock.js?v=108"></script>
+  <script defer src="js/stock.js?v=109"></script>
   <script defer src="js/mcount.js?v=5"></script>
   <script defer src="js/auditlog.js?v=2"></script>
   <script defer src="js/auditlinks.js?v=3"></script>
