@@ -364,7 +364,7 @@
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       const photo = p.photo_url ? `<img class="pc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="pc-photo none">${window.UI.icon(p.cat)}</div>`;
       return `<li class="pcard">${photo}
-        <div class="pc-name">${esc(p.name)}</div>
+        <div class="pc-name">${esc(p.name)}${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
         <div class="pc-info"><span class="pc-big">${o.amount}<small>${esc(unit)}</small></span><span class="muted">주문${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</span></div>
         <div class="muted pc-sub">${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</div>
         <div class="pc-act">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
@@ -379,7 +379,7 @@
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       const ph = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
-      return `<div class="plr">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : "주문"}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></span></div>`;
+      return `<div class="plr">${ph}<span class="ln"><b>${esc(p.name)}</b>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}<small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : "주문"}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></span></div>`;
     };
     $("#pend-list").innerHTML = rows.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
@@ -393,6 +393,8 @@
     const t = e.target;
     const gh = t.closest("[data-pvg]");
     if (gh && !t.closest("button")) { const k = gh.dataset.pvg; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); return render(); }
+    const ed = t.closest("[data-pd-edit]");
+    if (ed) { const pp = findP(ed.dataset.pdEdit); if (pp) { editProduct(pp); render(); } return; }
     try {
       if (t.dataset.pdPay) await Store.update("orders", t.dataset.pdPay, { paid: true });
       if (t.dataset.pdCancel) { if (!confirm("이 주문을 취소할까요?")) return; await Store.update("orders", t.dataset.pdCancel, { cancelled: true }); }

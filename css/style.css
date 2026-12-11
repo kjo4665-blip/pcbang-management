@@ -2410,3 +2410,5 @@ body.ml-lock #audit-more { display: none !important; }
 .hm-link { cursor: pointer; } .hm-link:active { background: #fff0d9; }
 .hm-flash { animation: hmflash 2.4s ease-out; } @keyframes hmflash { 0%, 60% { background: #ffe9a8; box-shadow: 0 0 0 4px #ffe9a8; } 100% { background: transparent; box-shadow: 0 0 0 0 transparent; } }
 .hm-cell:has(> .hm-pick:not(.hm-pick-empty)) .hm-h { padding-right: 96px; }
+#pend-list .sc-ed { margin-left: 6px; align-self: flex-start; justify-self: start; width: fit-content; flex: none; padding: 1px 7px; font-size: 11px; line-height: 1.5; border: 1px solid var(--line); border-radius: 99px; background: #fff; cursor: pointer; vertical-align: middle; white-space: nowrap; }
+#pend-list .sc-ed:hover { background: #eef2f8; }
