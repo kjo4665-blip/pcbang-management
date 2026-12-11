@@ -398,7 +398,8 @@
     placeCartBar(name);
     if (name === "moves" && window.MovesModule) window.MovesModule.render();
     // 폰: 재고조사는 전체화면으로 (위 메뉴·상단 막대를 숨기고 '닫기'로 돌아옴)
-    const full = name === "audit" && window.matchMedia("(max-width: 900px)").matches && !document.body.classList.contains("ml-lock");
+    let wantFull = false; try { wantFull = localStorage.getItem("pcb_auditfull") === "1"; } catch (e) {}   // 기본은 일반 화면 (전체화면은 켜 둔 경우만)
+    const full = wantFull && name === "audit" && window.matchMedia("(max-width: 900px)").matches && !document.body.classList.contains("ml-lock");
     document.body.classList.toggle("audit-full", full);
     if (full) { try { const r = document.documentElement; if (!document.fullscreenElement && r.requestFullscreen) r.requestFullscreen().catch(() => {}); } catch (e) {} window.scrollTo(0, 0); }
     else { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
