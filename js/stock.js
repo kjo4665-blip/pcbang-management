@@ -591,18 +591,20 @@
     $("#pe-preview").innerHTML = u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" />` : '<span class="muted">사진 없음</span>';
   }
   $("#pe-photo").addEventListener("input", updatePhotoPreview);
+  let extWhy = "";
   function extImage(url) {
+    extWhy = "";
     return new Promise((resolve) => {
       const id = "img" + Date.now(); let done = false, ready = false;
       const fin = (v) => { if (done) return; done = true; window.removeEventListener("message", on); resolve(v); };
       const on = (e) => {
         if (e.source !== window || !e.data || e.data.src !== "pcb-ext") return;
-        if (e.data.type === "ready" && !ready) { ready = true; const v = String(e.data.version || "").split(".").map(Number); if (v[0] < 1 || (v[0] === 1 && v[1] < 9) || (v[0] === 1 && v[1] === 9 && v[2] < 6)) return fin(null); window.postMessage({ src: "pcb-app", type: "img-fetch", id, url }, location.origin); setTimeout(() => fin(null), 20000); }
-        if (e.data.type === "img-result" && e.data.id === id) fin(e.data.image || null);
+        if (e.data.type === "ready" && !ready) { ready = true; const v = String(e.data.version || "").split(".").map(Number); if (v[0] < 1 || (v[0] === 1 && v[1] < 9) || (v[0] === 1 && v[1] === 9 && v[2] < 6)) { extWhy = "확장 프로그램이 " + e.data.version + " 입니다(1.9.7 이상 필요)"; return fin(null); } window.postMessage({ src: "pcb-app", type: "img-fetch", id, url }, location.origin); setTimeout(() => { extWhy = extWhy || "확장 프로그램이 20초 안에 답하지 않음"; fin(null); }, 20000); }
+        if (e.data.type === "img-result" && e.data.id === id) { if (!e.data.image) extWhy = "확장 프로그램: " + (e.data.error || "실패"); fin(e.data.image || null); }
       };
       window.addEventListener("message", on);
       window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
-      setTimeout(() => { if (!ready) fin(null); }, 1200);   // 확장 프로그램이 없는 PC·폰이면 바로 서버 방식으로
+      setTimeout(() => { if (!ready) { extWhy = "확장 프로그램 응답 없음(이 크롬에 없거나 새로고침 필요)"; fin(null); } }, 1200);   // 확장 프로그램이 없는 PC·폰이면 바로 서버 방식으로
     });
   }
   $("#pe-fetch").addEventListener("click", async () => {
@@ -622,7 +624,7 @@
       $("#pe-photo").value = data.image;
       updatePhotoPreview();
       $("#pe-msg").textContent = "이미지를 가져왔습니다. 저장을 눌러 주세요.";
-    } catch (e) { const nm = $("#pe-name") ? $("#pe-name").value.trim() : ""; $("#pe-msg").textContent = "가져오기 실패: " + e.message + " · 채팅으로 Claude에게 \"" + (nm || "이 상품") + " 이미지 가져와줘\"라고 말씀하시면 링크에 직접 들어가 다른 방법으로 받아 저장합니다."; }
+    } catch (e) { const nm = $("#pe-name") ? $("#pe-name").value.trim() : ""; $("#pe-msg").textContent = "가져오기 실패: " + (extWhy ? extWhy + " / " : "") + e.message + " · 채팅으로 Claude에게 \"" + (nm || "이 상품") + " 이미지 가져와줘\"라고 말씀하시면 링크에 직접 들어가 다른 방법으로 받아 저장합니다."; }
   });
   $("#pe-go").addEventListener("click", () => {
     const url = $("#pe-link").value.trim();
