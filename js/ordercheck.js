@@ -12,6 +12,8 @@
   const vkey = (v) => /쿠팡/.test(v || "") ? "coupang" : /네이버|naver|스마트스토어/i.test(v || "") ? "naver" : /빅푸드|백운|100woon/.test(v || "") ? "bigfood" : "";
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s\[\]()\-_,./·*~!+]/g, "");
   const nameHit = (pname, iname) => {
+    const a0 = norm(pname), a1 = norm(String(pname).replace(/\([^)]*\)/g, "")), b0 = norm(iname);
+    if (a1 && a1 !== a0 && a1.length >= 3 && b0.includes(a1)) return true;   // "회돌이감자(회오리감자)" ↔ "회돌이감자"
     const a = norm(pname), b = norm(iname); if (!a || !b) return false;
     if (b.includes(a)) return true;
     const toks = String(pname).split(/[\s/]+/).map(norm).filter((t) => t.length >= 2);
@@ -180,10 +182,14 @@
       if (it.date && new Date(it.date).getTime() < today - Math.max(days, 2) * DAY) return;
       const key = iKey(it);
       if (orders.some((o) => (o.note || "").includes("⟦" + key + "⟧"))) return;   // 이미 가져옴
-      const cands = cache.filter((p) => (!vkey(p.vendor) || vkey(p.vendor) === it.vendor) && nameHit(p.name, it.name));
+      // 같은 이름·같은 업체로 중복 등록된 상품은 하나로 봅니다 (열린 주문이 있는 쪽을 우선)
+      const all = cache.filter((p) => (!vkey(p.vendor) || vkey(p.vendor) === it.vendor) && nameHit(p.name, it.name)), grp = new Map();
+      all.forEach((p) => { const g = norm(p.name) + "|" + vkey(p.vendor); (grp.get(g) || grp.set(g, []).get(g)).push(p); });
+      const cands = [...grp.values()].map((arr) => arr.find((p) => orders.some((o) => o.product_id === p.id && !o.cancelled && !o.received)) || arr[0]);
+      const groupIds = (p) => (grp.get(norm(p.name) + "|" + vkey(p.vendor)) || [p]).map((q) => q.id);
       const idate = it.date ? new Date(it.date).getTime() : today;
       // 같은 상품으로 이미 받았거나 최근 주문한 기록이 있으면 같은 구매일 수 있어 건드리지 않음
-      if (cands.length === 1 && orders.some((o) => o.product_id === cands[0].id && new Date(o.created_at).getTime() >= idate - 3 * DAY)) return;
+      if (cands.length === 1 && orders.some((o) => groupIds(cands[0]).includes(o.product_id) && new Date(o.created_at).getTime() >= idate - 3 * DAY)) return;
       res.push({ it, key, cands });
     });
     return res;
