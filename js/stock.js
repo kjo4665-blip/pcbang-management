@@ -694,6 +694,12 @@
     window.open(url, "_blank", "noopener");
   });
   $("#pe-cancel").addEventListener("click", () => $("#pe-dialog").close());
+  $("#pe-del").addEventListener("click", async () => {
+    if (!editing) return; const nm = editing.name;
+    if (!confirm(`'${nm}' 상품을 삭제할까요?\n삭제하면 되돌릴 수 없어요. (재고·주문 기록도 함께 정리될 수 있어요)`)) return;
+    try { await Store.remove(T, editing.id); $("#pe-dialog").close(); setMsg(`'${nm}' 삭제됨`); render(); }
+    catch (e) { $("#pe-msg").textContent = "삭제 실패: " + e.message + " (주문 기록이 남아 있으면 지울 수 없을 수 있어요)"; }
+  });
   $("#pe-save").addEventListener("click", async () => {
     const name = $("#pe-name").value.trim();
     if (!name) return ($("#pe-msg").textContent = "상품명을 입력해 주세요.");
