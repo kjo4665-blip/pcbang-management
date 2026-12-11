@@ -334,6 +334,9 @@
     if (!["unpaid", "paid"].includes(sub)) return;
     const gate = $("#pend-gate"), ocBar = document.querySelector("#sv-pend .oc-bar");
     if (gate) gate.hidden = ordersLoaded; if (ocBar) ocBar.hidden = !ordersLoaded;
+    { const T = paid ? { coupang: "쿠팡 주문 입고", naver: "네이버 주문 입고", bigfood: "빅푸드 주문 입고", all: "전체 주문 자동 입고", ttl: "📥 주문 입고" } : { coupang: "쿠팡 주문 확인", naver: "네이버 주문 확인", bigfood: "빅푸드 주문 확인", all: "전체 확인", ttl: "🔎 주문 확인" };
+      ["coupang", "naver", "bigfood", "all"].forEach((k) => { const b = document.querySelector(`#sv-pend [data-ocgo="${k}"] b`); if (b) b.textContent = T[k]; });
+      const tt = document.querySelector("#sv-pend .oc-ttl"); if (tt && tt.firstChild) tt.firstChild.textContent = T.ttl; }
     if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "상품 입고" : "입고대기/결제 완료"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
     const rows = pending().filter((o) => !!o.paid === paid);
     $("#pend-title").textContent = paid ? "상품 입고" : "입고대기/결제 완료";
