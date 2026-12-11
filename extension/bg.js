@@ -306,19 +306,19 @@ const LOGIN_RE = /(login\.coupang\.com|nid\.naver\.com\/nidlogin|nid\.naver\.com
 function pgGeneric(kind) {
   const lines = document.body.innerText.split("\n").map((s) => s.trim()).filter(Boolean);
   const ST = kind === "coupang"
-    ? /^(결제완료|상품준비중|배송준비중|배송중|배송완료|주문취소|취소완료|반품.*|교환.*|환불.*|결제실패)$/
+    ? /^(결제완료|상품준비중|배송준비중|배송시작|배송중|배송완료|주문취소|취소완료|반품.*|교환.*|환불.*|결제실패)$/
     : /^(결제완료|결제대기|입금대기|입금확인중|배송준비중?|상품준비중|발송대기|배송중|배송완료|구매확정|취소완료|취소요청|반품.*|교환.*|환불.*|배송지연.*)$/;
   const SKIP = /(분리 ?배송|주문 ?상세|배송 ?조회|주문 ?· ?배송 ?취소|리뷰|장바구니|교환, ?반품|도착( ?예정)?|^\d+개$|^수량|^주문번호|^결제금액|더보기|바로가기|영수증|문의)/;
   const PRICE = /^([\d,]+)\s*원$/, QTY = /^(?:수량\s*)?(\d+)\s*개$/;
-  const items = []; let date = "", status = "", name = "";
+  const items = []; let date = "", status = "", name = "", eta = "";
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]; let m;
     if ((m = l.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/)) && /주문|결제|\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(l) && l.length < 30) { date = `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`; continue; }
-    if (ST.test(l)) { status = l; continue; }
+    if (ST.test(l)) { status = l; eta = ""; const nx = lines[i + 1] || ""; if (nx.length <= 30 && /도착/.test(nx) && !/예정일/.test(nx)) eta = nx.replace(/\s*도착(\s*예정)?$/, "").trim() + " 도착"; continue; }
     if ((m = l.match(PRICE)) && name) {
       let q = 0;
       for (let k = 1; k <= 3 && !q; k++) { const qm = (lines[i + k] || "").match(QTY); if (qm) q = Number(qm[1]); }
-      items.push({ date, status, name, price: Number(m[1].replace(/,/g, "")), qty: q || 1 });
+      items.push({ date, status, eta, name, price: Number(m[1].replace(/,/g, "")), qty: q || 1 });
       name = ""; continue;
     }
     if (l.length >= 4 && l.length <= 160 && !SKIP.test(l) && !PRICE.test(l) && !ST.test(l)) name = l;
@@ -397,7 +397,7 @@ const nameHitN = (pname, iname) => {
 };
 const VNAME = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" };
 async function pendingOrders() {
-  const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,received_qty,paid,created_at,supplier,ship_status&order=created_at.asc`);
+  const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,received_qty,paid,created_at,supplier,ship_status,ship_eta&order=created_at.asc`);
   return (os || []).filter((o) => Number(o.amount) > Number(o.received_qty || 0));
 }
 async function productsOf(orders) {
@@ -417,15 +417,16 @@ async function processOrders(vendor, items, L) {
     const cand = items.filter((it) => !used.has(it.uid) && (!it.date || it.date >= d0) && nameHitN(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (!cand.length) return;
     const it = cand[0]; used.add(it.uid);
-    { const ss = /배송완료|구매확정/.test(it.status || "") ? "배송완료" : /배송중/.test(it.status || "") ? "배송중" : /배송준비|상품준비|발송대기/.test(it.status || "") ? "배송준비" : (it.paid !== false ? "결제완료" : "");
-      if (ss && it.date && o.ship_status !== ss) shipUp.push({ id: o.id, ss }); }
+    { const ss = /배송완료|구매확정/.test(it.status || "") ? "배송완료" : /배송중|배송시작/.test(it.status || "") ? "배송중" : /배송준비|상품준비|발송대기/.test(it.status || "") ? "배송준비" : (it.paid !== false ? "결제완료" : "");
+      const ee = ss === "배송완료" ? "" : (it.eta || "");
+      if (ss && it.date && (o.ship_status !== ss || (o.ship_eta || "") !== ee)) shipUp.push({ id: o.id, ss, ee }); }
     if (it.paid !== false) {
       if (!o.paid) paidNow.push({ o, p, it });
       hist.push({ product_id: p.id, name: p.name, vendor, price: (vendor === "naver" && Number(it.qty) > 1 ? Math.round(it.price / it.qty) : it.price), qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
       if (/배송완료/.test(it.status || "")) delivered.push({ o, p, it });
     }
   });
-  for (const u of shipUp) await api(`/rest/v1/orders?id=eq.${u.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ship_status: u.ss, ship_at: new Date().toISOString() }) }).catch(() => {});
+  for (const u of shipUp) await api(`/rest/v1/orders?id=eq.${u.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ship_status: u.ss, ship_eta: u.ee || null, ship_at: new Date().toISOString() }) }).catch(() => {});
   const msgs = [];
   const nm = (arr) => arr.slice(0, 3).map((x) => x.p.name).join(", ") + (arr.length > 3 ? ` 외 ${arr.length - 3}건` : "");
   if (paidNow.length) msgs.push({ key: "ordpaid:" + paidNow.map((x) => x.o.id).sort().join(",").slice(0, 150), title: `💳 ${VNAME[vendor]} 결제 확인 ${paidNow.length}건`, body: nm(paidNow) + " — 앱에서 결제완료로 넘기세요" });

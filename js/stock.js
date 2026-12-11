@@ -46,7 +46,7 @@
   let cols = "auto"; try { cols = localStorage.getItem("pcb_cols") || "auto"; } catch (e) {}
   const collapsed = new Set();
   const SHIP = { "배송완료": "st-done", "배송중": "st-go", "배송준비": "st-prep", "결제완료": "st-pay" };
-  const shipTag = (o) => { const s = o.ship_status || ""; return `<b class="${SHIP[s] || "st-ord"}">${s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s}</b>`; };
+  const shipTag = (o) => { const s = o.ship_status || "", eta = s && s !== "배송완료" && s !== "" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; return `<b class="${SHIP[s] || "st-ord"}">${s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s}</b>${eta}`; };
   function card(p) {
     const low = isLow(p);
     const pend = pending().filter((o) => o.product_id === p.id).reduce((s, o) => s + Number(o.amount) - Number(o.received_qty || 0), 0);

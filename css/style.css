@@ -2497,3 +2497,4 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 .st-prep { color: #b36a00; font-weight: 800; }
 .st-done { color: #1f8f4a; font-weight: 800; }
 .st-pay { color: #d62f2f; font-weight: 800; }
+.st-eta { display: block; text-align: right; font-size: 12px; font-weight: 700; color: var(--text-secondary, #666); margin-top: 1px; white-space: nowrap; }
