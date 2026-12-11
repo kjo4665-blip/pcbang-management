@@ -2385,3 +2385,4 @@ body.role-owner:not(.is-counter) .chat-arch-btn, body.role-master:not(.is-counte
 .vcards.five { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); } .vcard .cbtn.man { margin-top: 6px; }
 .cartgo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; } .cg { display: block; text-align: center; border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 2px; font-weight: 800; font-size: 14px; color: var(--text); text-decoration: none; } .cg small { display: block; font-weight: 600; font-size: 11px; color: #777; margin-top: 2px; } .cg:hover { background: #fff0d9; border-color: #e8741f; }
 @media (max-width: 759px) { .vcards.five { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vcards.five .vcard:first-child { grid-column: 1 / -1; } }
+.oc-cal { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; } .oc-cal input { width: auto; min-width: 150px; }

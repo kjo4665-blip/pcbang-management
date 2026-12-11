@@ -21,7 +21,9 @@
     let d = $("#oc-dlg"); if (d) return d;
     d = document.createElement("div"); d.id = "oc-dlg"; d.className = "oc-dlg"; d.hidden = true;
     d.innerHTML = `<div class="oc-box"><div class="oc-head"><h2>🔎 주문내역 확인</h2><button class="btn small" id="oc-x">닫기 ✕</button></div>
-      <div class="oc-ctl"><span class="muted">읽을 기간</span><span class="chips" id="oc-days">${[[0, "오늘"], [1, "1일 전부터"], [2, "2일 전부터"], [3, "3일 전부터"]].map(([n, t]) => `<button class="chip${n === 3 ? " is-active" : ""}" data-d="${n}">${t}</button>`).join("")}</span></div>
+      <div class="oc-ctl"><span class="muted">읽을 기간</span><span class="chips" id="oc-days">${[[0, "오늘"], [1, "1일 전부터"], [2, "2일 전부터"], [3, "3일 전부터"], [7, "7일 전부터"]].map(([n, t]) => `<button class="chip${n === 3 ? " is-active" : ""}" data-d="${n}">${t}</button>`).join("")}</span><label class="oc-cal">📅 날짜 선택 <input type="date" id="oc-date"></label><span class="muted" id="oc-range"></span></div>
+      <p class="oc-warn" id="oc-lw" hidden>⚠️ 기간을 길게 잡으면 업체(특히 쿠팡)가 접속을 막을 수 있어요. 필요한 만큼만 고르세요.</p>
+      <p class="muted" id="oc-hint">① 읽을 기간을 고르고 ② 아래에서 시작할 업체 버튼을 누르세요.</p>
       <div class="oc-ctl"><button class="btn primary" data-go="all">🔎 전체 확인</button>${VL.map((v) => `<button class="btn" data-go="${v}">${VN[v]}만</button>`).join("")}<span id="oc-text" class="muted"></span></div>
       <pre id="oc-log" class="cart-log" hidden></pre>
       <div class="chips oc-tabs" id="oc-tabs"></div>
@@ -29,10 +31,22 @@
     document.body.appendChild(d);
     $("#oc-x", d).addEventListener("click", () => (d.hidden = true));
     d.addEventListener("click", (e) => { if (e.target === d) d.hidden = true; });
-    $("#oc-days", d).addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = Number(b.dataset.d); [...$("#oc-days", d).children].forEach((c) => c.classList.toggle("is-active", c === b)); });
+    $("#oc-days", d).addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; days = Number(b.dataset.d); [...$("#oc-days", d).children].forEach((c) => c.classList.toggle("is-active", c === b)); $("#oc-date", d).value = ""; rangeInfo(); });
+    const dt = $("#oc-date", d); const iso = (x) => x.toLocaleDateString("sv-SE");
+    dt.max = iso(new Date()); dt.min = iso(new Date(Date.now() - 30 * 86400000));
+    dt.addEventListener("change", () => {
+      if (!dt.value) return rangeInfo();
+      const n = Math.round((new Date(iso(new Date())) - new Date(dt.value)) / 86400000);
+      days = Math.max(0, Math.min(30, n)); [...$("#oc-days", d).children].forEach((c) => c.classList.remove("is-active")); rangeInfo();
+    });
     $("#oc-tabs", d).addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; draw(); } });
     d.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) start(g.dataset.go === "all" ? VL : [g.dataset.go]); });
     return d;
+  }
+  function rangeInfo() {
+    const r = $("#oc-range"), w = $("#oc-lw"); if (!r) return;
+    const from = new Date(Date.now() - days * 86400000).toLocaleDateString("sv-SE");
+    r.textContent = `→ ${from} ~ 오늘 읽음`; if (w) w.hidden = days < 7;
   }
   const say = (t) => { const el = $("#oc-text"); if (el) el.textContent = t; };
 
@@ -152,7 +166,9 @@
     mode = window.StockData && window.StockData.sub && window.StockData.sub() === "paid" ? "paid" : "unpaid"; tab = "all";
     const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw();
     const v = g.dataset.ocgo; if (v === "view") return;
-    start(v === "all" ? VL : [v]);
+    rangeInfo(); // 바로 시작하지 않고, 창에서 기간을 고른 뒤 시작 버튼을 누르게 합니다
+    d.querySelectorAll("[data-go]").forEach((b) => b.classList.toggle("primary", b.dataset.go === v));
+    const h = $("#oc-hint"); if (h) h.textContent = `① 읽을 기간을 고르고 ② ${v === "all" ? "「전체 확인」" : "「" + (VN[v] || v) + "만」"} 버튼을 누르면 시작합니다.`;
   });
   document.addEventListener("click", (e) => { if (e.target.closest("#oc-btn")) { const d = ensureDlg(); d.hidden = false; $("#oc-body").dataset.k = ""; draw(); } });
 document.addEventListener("click", (e) => {
