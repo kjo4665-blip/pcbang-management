@@ -128,7 +128,7 @@
     const used = new Set(), rows = [], miss = [];
     pend.forEach((o) => {
       const p = pmap.get(o.product_id); if (!p) return;
-      const vk = vkey(p.vendor || o.supplier), d0 = new Date(new Date(o.created_at).getTime() - 24 * 3600 * 1000).toLocaleDateString("sv-SE");
+      const vk = vkey(p.vendor || o.supplier), d0 = new Date(o.created_at).toLocaleDateString("sv-SE");   // 담은 날짜 이후 내역만 매칭
       const cand = items.filter((it) => !used.has(it.uid) && (!vk || it.vendor === vk) && (!it.date || it.date >= d0) && nameHit(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
       if (cand.length) { used.add(cand[0].uid); rows.push({ o, p, it: cand[0] }); } else miss.push({ o, p, vk });
     });

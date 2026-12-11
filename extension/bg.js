@@ -413,12 +413,12 @@ async function processOrders(vendor, items, L) {
   pend.forEach((o) => {
     const p = pm.get(o.product_id); if (!p) return;
     const vk = vkeyOf(p.vendor || o.supplier); if (vk && vk !== vendor) return;
-    const d0 = new Date(new Date(o.created_at).getTime() - 24 * 3600 * 1000).toLocaleDateString("sv-SE");
+    const d0 = new Date(o.created_at).toLocaleDateString("sv-SE");   // 주문(담은) 날짜 이후의 내역만 매칭 — 전날 주문이 잘못 이어지지 않게
     const cand = items.filter((it) => !used.has(it.uid) && (!it.date || it.date >= d0) && nameHitN(p.name, it.name)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (!cand.length) return;
     const it = cand[0]; used.add(it.uid);
     { const ss = /배송완료|구매확정/.test(it.status || "") ? "배송완료" : /배송중/.test(it.status || "") ? "배송중" : /배송준비|상품준비|발송대기/.test(it.status || "") ? "배송준비" : (it.paid !== false ? "결제완료" : "");
-      if (ss && o.ship_status !== ss) shipUp.push({ id: o.id, ss }); }
+      if (ss && it.date && o.ship_status !== ss) shipUp.push({ id: o.id, ss }); }
     if (it.paid !== false) {
       if (!o.paid) paidNow.push({ o, p, it });
       hist.push({ product_id: p.id, name: p.name, vendor, price: (vendor === "naver" && Number(it.qty) > 1 ? Math.round(it.price / it.qty) : it.price), qty: it.qty, bought_at: it.date || null, status: it.status || "", order_key: [vendor, it.order_id || it.date, it.name, it.price, it.uid].join("|").slice(0, 240) });
