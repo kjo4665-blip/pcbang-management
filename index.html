@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=239" />
+  <link rel="stylesheet" href="css/style.css?v=240" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -45,7 +45,7 @@
     <div class="row ph-btns"><button id="ph-go" class="btn primary">가져오기 시작</button><button id="ph-close" class="btn">닫기</button></div>
   </dialog>
   <dialog id="cart-dialog" class="pe ph cart">
-    <h3 id="cart-title">🛒 자동 담기</h3>
+    <div class="cart-hd"><h3 id="cart-title">🛒 자동 담기</h3><button id="cart-min" class="btn small" type="button">─ 접기</button></div>
     <p id="cart-text" class="muted"></p>
     <div id="cart-bar2" class="ph-bar"><i></i></div>
     <ul id="cart-list" class="list"></ul>
@@ -897,7 +897,7 @@
   <script defer src="js/extra.js?v=70"></script>
   <script defer src="js/alerts.js?v=65"></script>
   <script defer src="js/order.js?v=63"></script>
-  <script defer src="js/cart.js?v=64"></script>
+  <script defer src="js/cart.js?v=65"></script>
   <script defer src="js/sales.js?v=66"></script>
   <script defer src="js/monthly.js?v=64"></script>
   <script defer src="js/settle.js?v=103"></script>

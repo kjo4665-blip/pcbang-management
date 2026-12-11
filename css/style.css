@@ -2334,3 +2334,10 @@ body.role-owner:not(.is-counter) .chat-arch-btn, body.role-master:not(.is-counte
 .cartbar .voice-opt:nth-of-type(2) { grid-column: span 2; }
 @media (max-width: 700px) { .cartbar .voice-opt:nth-of-type(2) { grid-column: auto; } }
 .cartbar .voice-opt input { width: auto; flex: none; margin: 0; }
+
+/* 🛒 자동 담기 창: 떠 있는 작은 창 (뒤 화면을 계속 쓸 수 있어요) */
+#cart-dialog.ph { position: fixed; inset: auto 16px 16px auto; margin: 0; width: min(400px, calc(100vw - 24px)); max-height: 62vh; z-index: 9000; padding: 14px 16px; border: 1px solid #cfe0d6; box-shadow: 0 10px 34px rgba(0,0,0,.28); }
+#cart-dialog .cart-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; } #cart-dialog .cart-hd h3 { margin: 0; font-size: 16px; }
+#cart-dialog.mini #cart-text, #cart-dialog.mini #cart-list, #cart-dialog.mini .ph-btns { display: none; }
+#cart-dialog #cart-list { max-height: 34vh; overflow: auto; }
+@media (max-width: 700px) { #cart-dialog.ph { inset: auto 8px 8px 8px; width: auto; } }

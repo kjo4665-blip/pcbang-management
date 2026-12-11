@@ -91,7 +91,7 @@
     vendor = v; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now();
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
     $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
-    $("#cart-redo").hidden = true; $("#cart-dialog").showModal();
+    $("#cart-redo").hidden = true; $("#cart-dialog").classList.remove("mini"); if (!$("#cart-dialog").open) $("#cart-dialog").show();
     speak(`${vendor} 자동 담기를 시작합니다.`); toast(`🛒 ${vendor} 자동 담기를 시작했습니다`);
     const sb = Store.client();
     if (window.StockChange) await window.StockChange.reload();
@@ -118,6 +118,7 @@
 
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (b) open(b.dataset.cart); });
   $("#cart-close").addEventListener("click", () => { $("#cart-dialog").close(); });
+  $("#cart-min").addEventListener("click", () => { const d = $("#cart-dialog"); d.classList.toggle("mini"); $("#cart-min").textContent = d.classList.contains("mini") ? "▢ 펼치기" : "─ 접기"; });
     $("#cart-stop").addEventListener("click", async () => {
     post({ type: "cart-stop" });
     await Store.client().from("cart_jobs").update({ status: "skipped", note: "중지됨" }).eq("batch_id", batch).eq("status", "pending");
