@@ -2566,3 +2566,7 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
   .hm-wl.a-pc { display: none; }
 }
 @keyframes hmCash { 0%,100% { background: #fff0f5; box-shadow: 0 0 0 0 rgba(233,84,140,0); } 50% { background: #ffc6dc; box-shadow: 0 0 0 4px rgba(233,84,140,.38); } }
+
+/* 로그인 풀림 알림 줄 */
+.lw-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 9000; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #fdeaea; color: #8a1f17; border-bottom: 2px solid #e0a9a3; font-size: 14px; }
+.lw-bar[hidden] { display: none; } .lw-bar span { flex: 1; } .lw-bar button { border: 0; background: transparent; font-size: 18px; cursor: pointer; color: #8a1f17; }
