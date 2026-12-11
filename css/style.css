@@ -2424,3 +2424,11 @@ body.ml-lock #audit-more { display: none !important; }
 }
 #pend-list .plr .acts .sc-ed { margin-left: 4px; align-self: center; }
 .ph-go { display: contents; cursor: pointer; } .ph-go:hover .lr-ph, .ph-go:hover .pc-photo { outline: 2px solid #f5a600; }
+/* 재고현황 카드: 분류는 제품명 아래, 사진은 카드 너비(2·3·4열)에 맞춰 크기가 바뀜 */
+.scard:not(.ro) .sc-name { flex-direction: column; gap: 2px; min-width: 0; }
+.scard:not(.ro) .sc-name b { font-size: clamp(15px, 6cqw, 24px); word-break: keep-all; }
+.scard:not(.ro) .sc-name .muted { font-size: clamp(12px, 4cqw, 16px); }
+@container (min-width: 270px) {
+  .scard:not(.ro) .sc-top .sc-photo { width: clamp(72px, 36cqw, 230px); height: auto; aspect-ratio: 1 / 1; }
+  .scard:not(.ro) .sc-top .sc-photo.none { font-size: clamp(28px, 14cqw, 80px); }
+}
