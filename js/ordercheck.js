@@ -62,7 +62,7 @@
       <div class="oc-ctl"><button class="btn primary big" id="oc-run">🔎 주문내역 확인</button><span id="oc-text" class="muted"></span></div>
       <pre id="oc-log" class="cart-log" hidden></pre>
       <div class="chips oc-tabs" id="oc-tabs"></div>
-      <div id="oc-body"></div></div>`;
+      <div id="oc-body"></div><div id="oc-finbar" class="oc-finbar" hidden><button type="button" class="btn primary big" data-ocfin="result">🔎 결과 확인</button><button type="button" class="btn big" data-ocfin="close">✔ 완료·닫기</button></div></div>`;
     doc.body.appendChild(d);
     $("#oc-x", d).addEventListener("click", closeDlg);
     if (!win) d.addEventListener("click", (e) => { if (e.target === d) d.hidden = true; });
@@ -79,6 +79,13 @@
     d.addEventListener("click", (e) => {
       const g = e.target.closest("[data-go]"); if (g) { pick = g.dataset.go; refreshPick(); return; }
       if (e.target.closest("#oc-run")) { start(pick === "all" ? VL : [pick]); return; }
+      if (fin && fin.auto) { fin.auto = false; stopFin(); const c = $("#of-cnt"); if (c) c.remove(); }
+      const of = e.target.closest("[data-ocfin]");
+      if (of) {
+        if (of.dataset.ocfin === "close") { stopFin(); fin = null; closeDlg(); return; }
+        stopFin(); if (fin) fin.auto = false; fin = { ack: true }; const m = $("#oc-body"); if (m) m.dataset.k = ""; draw();
+        const t = $("#oc-body h3, #oc-body .oc-done, #oc-body .list"); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" }); return;
+      }
       const od = e.target.closest("[data-ocdone]");
       if (od) {
         doneBox = 0; autoDone = 0; const m = $("#oc-body"); if (m) m.dataset.k = ""; draw();
@@ -95,7 +102,32 @@
   }
   const say = (t) => { const el = $("#oc-text"); if (el) el.textContent = t; };
 
+  // ---- 끝났을 때: 큰 숫자 요약 · 결과 확인/완료·닫기 · 소리·진동·알림 ----
+  let fin = null, stat = { deliv: 0, paidNow: 0, miss: 0, unpaid: 0 }, finTimer = 0, finBatch = "";
+  const stopFin = () => { clearInterval(finTimer); finTimer = 0; };
+  function beepDone() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.resume) ctx.resume();
+      [0, 0.28].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = i ? 1175 : 880; g.gain.value = 0.18; o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2); });
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch (e) {}
+  }
+  async function finish(batch) {
+    if (finBatch === batch) return; finBatch = batch;
+    draw(); const nothing = !stat.deliv && !stat.paidNow && !stat.unpaid;
+    fin = { auto: nothing, n: 10 }; const k = $("#oc-body"); if (k) k.dataset.k = ""; draw();
+    const bar = $("#oc-finbar"); if (bar) bar.hidden = false;
+    beepDone();
+    const body = `배송 도착 ${stat.deliv}건 · 결제 확인 ${stat.paidNow}건`;
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("🔎 주문내역 확인 끝났어요", { body }); } catch (e) {}
+    try { await Store.client().functions.invoke("send-push", { body: { msgs: [{ key: "ordchk:" + batch, title: "🔎 주문내역 확인 끝났어요", body }] } }); } catch (e) {}   // 화면이 꺼진 폰에도 알림
+    if (fin && fin.auto) {
+      stopFin(); finTimer = setInterval(() => { if (!fin) return stopFin(); fin.n--; const c = $("#of-cnt"); if (c) c.textContent = `볼 결과가 없어서 ${Math.max(fin.n, 0)}초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)`; if (fin.n <= 0) { stopFin(); closeDlg(); } }, 1000);
+    }
+  }
+
   async function start(vendors) {
+    stopFin(); fin = null; { const fb = $("#oc-finbar"); if (fb) fb.hidden = true; }
     const d = $("#oc-dlg"); if (!d) return; const lock = (v) => d.querySelectorAll("[data-go], #oc-run").forEach((b) => (b.disabled = v)); lock(true);
     try {
       const batch = crypto.randomUUID();
@@ -113,7 +145,7 @@
         say(`${done}/${data.length} 완료 · ` + data.map((x) => `${VN[x.vendor]} ${x.status === "done" ? "✅" : x.status === "failed" ? "⚠️" : x.status === "running" ? "🔄" : "⏳"}`).join("  "));
         $("#oc-log").textContent = data.map((x) => `[${VN[x.vendor]}] ${x.status === "pending" ? "대기 중" : (x.log || x.note || "").split("\n").slice(-4).join("\n  ")}`).join("\n");
         draw();
-        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); lock(false); refreshPick(); }
+        if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); lock(false); refreshPick(); finish(batch); }
         else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.1)이 있는지 확인하세요");
       };
       await tick(); timer = setInterval(tick, 2000);
@@ -180,8 +212,10 @@
     const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
     if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" style="max-width:80px" /><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
+    stat = { deliv: deliv.length, paidNow: doneBox || autoDone, miss: missUnpaid.length, unpaid: unpaid.length };
+    if (fin && !fin.ack) html = `<div class="oc-fin"><div class="of-h">✅ 확인 끝났어요</div><div class="of-big">배송 도착 ${stat.deliv}건</div><div class="of-sub">결제 확인 ${stat.paidNow}건 · 못 찾음 ${stat.miss}건</div>${fin.auto ? '<div class="of-cnt" id="of-cnt">볼 결과가 없어서 10초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)</div>' : ""}</div>` + html;
     // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
-    const key = doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
+    const key = (fin ? (fin.ack ? "a" : "f") : "") + "|" + doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
     $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {

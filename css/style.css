@@ -2528,3 +2528,12 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 @media (max-width: 759px) { .sfx-row { grid-template-columns: 1fr; } }
 .sfx-mode { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 8px; font-weight: 700; }
 .sfx-mode label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+/* 주문내역 확인 끝: 큰 요약 + 하단 고정 버튼 */
+.oc-fin { background: #eaf3de; border: 1px solid #97c459; border-radius: 14px; padding: 14px 16px; margin: 6px 0 12px; text-align: center; }
+.of-h { font-weight: 800; color: #27500a; font-size: 16px; }
+.of-big { font-size: 30px; font-weight: 800; margin: 4px 0; color: #173404; }
+.of-sub { color: #3b6d11; font-size: 15px; font-weight: 700; }
+.of-cnt { margin-top: 8px; font-size: 13px; color: #5e5e5e; }
+.oc-finbar { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 10px 0 4px; margin-top: 12px; background: var(--card, #fff); border-top: 1px solid var(--line); }
+.oc-finbar[hidden] { display: none; }
+.oc-finbar .btn { flex: 1; }
