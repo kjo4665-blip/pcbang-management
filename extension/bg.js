@@ -485,8 +485,9 @@ async function pollOrders() {
           L(`최근 ${days}일(${cutoff}~) 주문 ${orders.length}건, 상세 읽는 중…`);
           for (const o of orders) {
             const d = await scanPage("https://www.100woon.com/shop/orderinquiryview.php?od_id=" + o.id, pgBigDetail, [], () => {}, 2);
-            const unpaid = /입금확인중|미입금|주문$/.test(o.status) || d.unpaid;
-            (d.items || []).forEach((it) => items.push({ date: o.date, status: d.cancelled ? "취소" : unpaid ? "입금확인중" : o.status, name: it.name, price: it.price, qty: it.qty, order_id: o.id, paid: !unpaid && !d.cancelled }));
+            const paidSt = /입금확인중|준비|배송|완료/.test(o.status); // 빅푸드: 입금확인중·준비중이면 결제는 한 것
+            const unpaid = !paidSt && (/미입금|주문$/.test(o.status) || d.unpaid);
+            (d.items || []).forEach((it) => items.push({ date: o.date, status: d.cancelled ? "취소" : unpaid ? "주문(미입금)" : o.status, name: it.name, price: it.price, qty: it.qty, order_id: o.id, paid: !unpaid && !d.cancelled }));
             L(`${o.id.slice(-8)} ${o.status} · 품목 ${(d.items || []).length}개`);
           }
         } else {
