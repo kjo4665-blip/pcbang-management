@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=248" />
+  <link rel="stylesheet" href="css/style.css?v=250" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -370,7 +370,7 @@
               <div id="stock-list"></div>
             </div>
             <div class="card" id="sv-pend" hidden>
-              <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
+              <div class="card-head"><h2 id="pend-title"></h2><span class="pend-right"><span class="seg" id="pend-seg"><button type="button" data-pview="frame">🖼️ 액자형</button><button type="button" data-pview="list">📃 리스트형</button></span><span class="vg-cols" id="pend-cols" title="한 줄에 보일 카드 수"></span><span id="pend-count" class="muted"></span></span></div>
               <p class="muted" id="pend-hint"></p>
               <div id="pend-gate" class="pend-gate" hidden><p class="muted">주문 내역은 속도를 위해 자동으로 불러오지 않아요.</p><button type="button" class="btn primary" data-orders-load>📥 주문 내역 불러오기</button></div>
               <div class="oc-bar big"><div class="oc-ttl">🔎 주문 확인<small>누르면 팝업이 열리고 바로 읽기 시작합니다 (기간은 팝업에서 선택)</small></div>
@@ -378,7 +378,7 @@
               <div id="pend-list"></div>
             </div>
             <div class="card" id="sv-miss" hidden>
-              <h2>미입력 품목</h2>
+              <div class="card-head"><h2>미입력 품목</h2><span class="seg" id="miss-seg"><button type="button" data-mview="frame">🖼️ 액자형</button><button type="button" data-mview="list">📃 리스트형</button></span></div>
               <p class="muted">최소·목표 수량이 비어 있어 부족 알림이 동작하지 않는 품목입니다. 값을 넣고 저장하세요.</p>
               <ul id="miss-list" class="list"></ul>
             </div>
@@ -855,7 +855,7 @@
   <script defer src="js/punch.js?v=3"></script>
   <script defer src="js/auditwho.js?v=3"></script>
   <script defer src="js/catalog.js?v=63"></script>
-  <script defer src="js/stock.js?v=116"></script>
+  <script defer src="js/stock.js?v=117"></script>
   <script defer src="js/mcount.js?v=5"></script>
   <script defer src="js/auditlog.js?v=2"></script>
   <script defer src="js/auditlinks.js?v=3"></script>

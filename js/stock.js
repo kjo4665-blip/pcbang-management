@@ -28,8 +28,8 @@
   });
 
   let vendorTab = "";
-  let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame";
-  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; } catch (e) {}
+  let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
+  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
   const MAIN3 = ["쿠팡", "네이버", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => (MAIN3.includes(vOf(p)) ? vOf(p) : "기타");
@@ -131,6 +131,8 @@
     const c = e.target.closest("[data-lowv]"); if (!c) return;
     lowV = c.dataset.lowv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {} render();
   });
+  $("#pend-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-pview]"); if (!b) return; pendView = b.dataset.pview; try { localStorage.setItem("pcb_pendview", pendView); } catch (x) {} render(); });
+  $("#miss-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-mview]"); if (!b) return; missView = b.dataset.mview; try { localStorage.setItem("pcb_missview", missView); } catch (x) {} render(); });
   $("#stock-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-allv]"); if (!b) return; allV = b.dataset.allv; try { localStorage.setItem("pcb_allv", allV); } catch (x) {} render(); });
   $("#btn-mgtools").addEventListener("click", () => { const t = $("#mg-tools"); t.hidden = !t.hidden; $("#btn-mgtools").textContent = t.hidden ? "⚙️ 관리 도구 ▾" : "⚙️ 관리 도구 ▴"; });
   $("#low-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-lview]"); if (!b) return; if (sub === "low") { lowView = b.dataset.lview; try { localStorage.setItem("pcb_lowview", lowView); } catch (x) {} } else { allView = b.dataset.lview; try { localStorage.setItem("pcb_allview", allView); } catch (x) {} } render(); });
@@ -371,8 +373,17 @@
     const vo = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
     const order = vendorList(); const seen = new Set(rows.map(vo));
     const names = [...order.filter((v) => seen.has(v)), ...[...seen].filter((v) => !order.includes(v))];
+    $$("#pend-seg [data-pview]").forEach((b) => b.classList.toggle("on", b.dataset.pview === pendView));
+    $("#pend-cols").hidden = pendView === "list";
+    const rowOf = (o) => {
+      const p = findP(o.product_id) || { name: "(삭제된 상품)" };
+      const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
+      const ph = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
+      return `<div class="plr">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : "주문"}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></span></div>`;
+    };
     $("#pend-list").innerHTML = rows.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
+      if (pendView === "list") return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header><div class="plist"${collapsed.has(key) ? " hidden" : ""}>${its.map(rowOf).join("")}</div></section>`;
       return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header>
       <ul class="pgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(key) ? " hidden" : ""}>${its.map(cardOf).join("")}</ul></section>`;
     }).join("") : `<p class="muted">${paid ? "상품 입고 주문이 없습니다." : "입고대기/결제 완료 주문이 없습니다."}</p>`;
@@ -402,9 +413,12 @@
   function renderMissing() {
     if (sub !== "missing") return;
     const rows = missing();
-    $("#miss-list").innerHTML = rows.length ? rows.map((p) => `<li class="prod"><span>${window.UI.icon(p.cat)} <b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")} · 현재 ${p.qty}</span></span>
-      <span class="prod-actions"><input type="number" min="0" placeholder="최소" data-ms-min="${p.id}" style="max-width:90px" /><input type="number" min="0" placeholder="목표" data-ms-tg="${p.id}" style="max-width:90px" />
-      <button class="btn small primary" data-ms-save="${p.id}">저장</button><button class="sc-ed" data-edit="${p.id}">✏️ 수정</button></span></li>`).join("") : '<li class="muted">모든 품목에 최소·목표 수량이 입력되어 있습니다. 👍</li>';
+    $$("#miss-seg [data-mview]").forEach((b) => b.classList.toggle("on", b.dataset.mview === missView));
+    const ml = $("#miss-list"); ml.className = missView === "list" ? "list" : "list mgrid";
+    const inputs = (p) => `<input type="number" min="0" placeholder="최소" data-ms-min="${p.id}" /><input type="number" min="0" placeholder="목표" data-ms-tg="${p.id}" /><button class="btn small primary" data-ms-save="${p.id}">저장</button><button class="sc-ed" data-edit="${p.id}">✏️ 수정</button>`;
+    ml.innerHTML = rows.length ? rows.map((p) => missView === "list"
+      ? `<li class="prod mlr">${p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`}<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")} · 현재 ${p.qty}</small></span><span class="prod-actions">${inputs(p)}</span></li>`
+      : `<li class="pcard mcard">${p.photo_url ? `<img class="pc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="pc-photo none">${window.UI.icon(p.cat)}</div>`}<div class="pc-name">${esc(p.name)}</div><div class="muted pc-sub">${esc(p.cat || "")} · 현재 ${p.qty}</div><div class="mc-in">${inputs(p)}</div></li>`).join("") : '<li class="muted">모든 품목에 최소·목표 수량이 입력되어 있습니다. 👍</li>';
   }
   $("#miss-list").addEventListener("click", async (e) => {
     if (e.target.dataset.edit) { await editProduct(findP(e.target.dataset.edit)); return render(); }

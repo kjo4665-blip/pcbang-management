@@ -2394,3 +2394,15 @@ body.role-owner:not(.is-counter) .chat-arch-btn, body.role-master:not(.is-counte
 #audit-more-panel .btn[hidden] { display: none !important; }
 @media (max-width: 700px) { #audit-more { grid-column: 1 / -1; order: 9; display: block; } #audit-more-btn { width: 100%; min-height: 44px; } #audit-more-panel { position: static; margin-top: 6px; box-shadow: none; } }
 body.ml-lock #audit-more { display: none !important; }
+
+/* 입고대기·상품 입고·미입력 품목: 액자형/리스트형 */
+.pend-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } #sv-miss .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.plist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .plist[hidden] { display: none; }
+.plr { display: grid; grid-template-columns: 40px minmax(0, 3fr) 80px minmax(110px, 1.2fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.plr .lq { font-weight: 800; } .plr .lm { color: #666; font-size: 13px; } .plr .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.plr .ln, .mlr .ln { display: flex; flex-direction: column; min-width: 0; } .plr .ln small, .mlr .ln small { color: #888; font-size: 12px; }
+.mlr { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; } .mlr .prod-actions input { max-width: 90px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; list-style: none; padding: 0; } .mgrid > li.muted { grid-column: 1 / -1; }
+.mc-in { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .mc-in input { width: 100%; min-width: 0; } .mc-in .btn, .mc-in .sc-ed { grid-column: auto; }
+@media (max-width: 759px) { .plr { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "p n q" "p m m" "a a a"; row-gap: 6px; } .plr .lr-ph { grid-area: p; } .plr .ln { grid-area: n; } .plr .lq { grid-area: q; } .plr .lm { grid-area: m; } .plr .acts { grid-area: a; justify-content: flex-start; } .mlr { grid-template-columns: 36px minmax(0, 1fr); } .mlr .prod-actions { grid-column: 1 / -1; } .mgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.mgrid > li.mcard { padding: 12px !important; gap: 8px; border: 1px solid var(--line); border-radius: 16px; background: #fff; display: flex; flex-direction: column; } .mc-in { margin-top: 2px; } .mc-in .btn.small { width: 100%; }
