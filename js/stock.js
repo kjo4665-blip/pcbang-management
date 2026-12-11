@@ -395,7 +395,7 @@
       const photoGo = /^https?:\/\//i.test(p.link || "") ? `<a class="ph-go" href="${esc(p.link)}" target="_blank" rel="noopener" title="제품 페이지로 이동">${photo}</a>` : photo;
       return `<li class="pcard">${photoGo}
         <div class="pc-name">${esc(p.name)}${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
-        <div class="pc-info"><span class="pc-big">${o.amount}<small>${esc(unit)}</small></span><span class="muted">주문${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</span></div>
+        <div class="pc-info"><span class="pc-big">${o.amount}<small>${esc(unit)}</small></span><span class="muted">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : `<b class="st-ord">주문</b>`}</span></div>
         <div class="muted pc-sub">${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</div>
         <div class="pc-act">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     };
@@ -410,7 +410,7 @@
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       const ph0 = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
       const ph = /^https?:\/\//i.test(p.link || "") ? `<a class="ph-go" href="${esc(p.link)}" target="_blank" rel="noopener" title="제품 페이지로 이동">${ph0}</a>` : ph0;
-      return `<div class="plr">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : "주문"}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
+      return `<div class="plr">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : `<b class="st-ord">주문</b>`}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
     };
     $("#pend-list").innerHTML = rows.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;

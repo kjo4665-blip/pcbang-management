@@ -2492,3 +2492,4 @@ body.oc-winbody { margin: 0; padding: 14px; background: #fff7ee; }
 @keyframes uaTx { 0%, 100% { color: #b3201f; text-shadow: none; } 50% { color: #ff2a2a; text-shadow: 0 0 10px rgba(255, 60, 60, .85); } }
 .ua-row { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .unaud, .ua-h b, .ua-ic { animation: none; } }
+.st-ord { color: #d62f2f; font-weight: 800; }
