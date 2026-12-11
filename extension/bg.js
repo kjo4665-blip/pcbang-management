@@ -370,12 +370,50 @@ function pgBigDetail() {
   const t = document.body.innerText;
   return { items, unpaid: /아직 입금되지 않았거나/.test(t), cancelled: /주문\s*취소됨|취소완료/.test(t) };
 }
+// ---- 빅푸드 자동 로그인: 다른 곳에서 로그인하면 풀리므로, 확장 프로그램 설정에 저장한 아이디·비밀번호로 다시 로그인합니다 ----
+// 비밀번호는 이 PC 크롬 안(chrome.storage.local)에만 저장되고 서버로 보내지 않습니다
+async function bigfoodLogin(tabId, L) {
+  const { bfCred, bfLoginAt } = await chrome.storage.local.get(["bfCred", "bfLoginAt"]);
+  if (!bfCred || !bfCred.id || !bfCred.pw) { L("빅푸드 자동 로그인 정보가 없음 (확장 프로그램 아이콘에서 저장)"); return false; }
+  if (bfLoginAt && Date.now() - bfLoginAt < 3 * 60000) { L("방금 자동 로그인을 시도했음 — 3분 뒤 다시"); return false; }
+  await chrome.storage.local.set({ bfLoginAt: Date.now() });
+  L("빅푸드 로그인이 풀려 있어 자동으로 다시 로그인합니다…");
+  let ok = false;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, args: [bfCred.id, bfCred.pw], func: (id, pw) => {
+      const pwEl = document.querySelector("input[type=password]"); if (!pwEl) return false;
+      const scope = pwEl.form || document;
+      const vis = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+      const idEl = scope.querySelector("input[name=mb_id]") || [...scope.querySelectorAll("input")].find((e) => e !== pwEl && /^(text|email|tel|)$/i.test(e.type || "") && vis(e));
+      if (!idEl) return false;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      const put = (el, v) => { el.focus(); setter.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+      put(idEl, id); put(pwEl, pw);
+      const btn = scope.querySelector("button[type=submit],input[type=submit],input[type=image]") || [...document.querySelectorAll("button,a,input[type=button]")].find((b) => /로그인/.test((b.innerText || b.value || "").trim()) && vis(b));
+      setTimeout(() => { if (btn) btn.click(); else if (pwEl.form) { if (pwEl.form.requestSubmit) pwEl.form.requestSubmit(); else pwEl.form.submit(); } }, 400);
+      return true;
+    } });
+    ok = !!(r && r.result);
+  } catch (e) { L("자동 로그인 실패: " + String(e.message || e).slice(0, 60)); return false; }
+  if (!ok) { L("자동 로그인 실패: 로그인 칸을 찾지 못함"); return false; }
+  await sleep(2500); await waitComplete(tabId, 20000).catch(() => {}); await sleep(1500);
+  const u = (await chrome.tabs.get(tabId)).url || "";
+  if (LOGIN_RE.test(u)) { L("자동 로그인 후에도 로그인 화면 — 아이디·비밀번호를 확인해 주세요"); return false; }
+  L("빅푸드 자동 로그인 성공"); return true;
+}
 async function scanPage(url, func, args, L, tries) {
   const tab = await chrome.tabs.create({ url, active: false });
   try {
     await waitComplete(tab.id, 30000); await sleep(3000 + Math.random() * 2500);
     const cur = (await chrome.tabs.get(tab.id)).url || "";
-    if (LOGIN_RE.test(cur)) { const e = new Error("로그인 필요"); e.login = true; throw e; }
+    if (LOGIN_RE.test(cur)) {
+      let back = false;
+      if (/100woon\.com/.test(url) && await bigfoodLogin(tab.id, L || (() => {}))) {
+        await chrome.tabs.update(tab.id, { url }); await sleep(800); await waitComplete(tab.id, 30000); await sleep(2500 + Math.random() * 1500);
+        back = !LOGIN_RE.test((await chrome.tabs.get(tab.id)).url || "");
+      }
+      if (!back) { const e = new Error("로그인 필요"); e.login = true; throw e; }
+    }
     let data = null;
     for (let i = 0; i < (tries || 5); i++) {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args: args || [] });
@@ -503,7 +541,7 @@ async function pollOrders() {
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
         res = { status: "done", note: `상품 ${items.length}개 읽음`, result: { items: items.slice(0, 200), at: new Date().toISOString(), sample: items.length && j.vendor !== "naver" ? "" : sample.slice(0, 3000) } };
-      } catch (e) { res = { status: "failed", note: e.login ? "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도" : String(e.message || e).slice(0, 100) }; }
+      } catch (e) { res = { status: "failed", note: e.login ? (j.vendor === "bigfood" ? "로그인 필요: 자동 로그인 실패 — 확장 프로그램 아이콘에서 빅푸드 아이디·비밀번호를 확인해 주세요" : "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도") : String(e.message || e).slice(0, 100) }; }
       if (res.status === "done" && res.result) { try { await processOrders(j.vendor, res.result.items || [], L); } catch (e) { L("알림 처리 실패: " + String(e.message || e).slice(0, 60)); } }
       await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
       await sleep(3000 + Math.random() * 4000);

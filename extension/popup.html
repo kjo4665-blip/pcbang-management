@@ -1,3 +1,9 @@
-<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;width:260px;padding:12px}button{padding:8px 12px;margin-top:8px;width:100%}</style>
+<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;width:260px;padding:12px}button{padding:8px 12px;margin-top:8px;width:100%}input{width:100%;box-sizing:border-box;padding:6px;margin-top:4px}fieldset{margin-top:12px;border:1px solid #ddd;border-radius:6px}</style>
 <b>🛒 팝콘 PC CAFE 자동 담기</b><p id="s">대기 중</p><button id="stop">⏹ 작업 중지</button>
-<p style="color:#666;font-size:12px">재고 앱 → 부족 재고 → 자동 담기 버튼에서 시작합니다. 결제는 하지 않습니다.</p><script src="popup.js"></script>
+<p style="color:#666;font-size:12px">재고 앱 → 부족 재고 → 자동 담기 버튼에서 시작합니다. 결제는 하지 않습니다.</p>
+<fieldset><legend>빅푸드 자동 로그인</legend>
+<input id="bfid" placeholder="빅푸드 아이디" autocomplete="off">
+<input id="bfpw" type="password" placeholder="빅푸드 비밀번호" autocomplete="new-password">
+<button id="bfsave">저장</button><button id="bfdel">지우기</button>
+<p id="bfs" style="color:#666;font-size:12px">주문내역 확인 중 로그인이 풀려 있으면 이 정보로 다시 로그인합니다. 이 PC 크롬에만 저장됩니다.</p></fieldset>
+<script src="popup.js"></script>
