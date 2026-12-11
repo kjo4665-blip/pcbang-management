@@ -149,6 +149,33 @@
       <div class="sstat c" data-gosub="missing"><div class="t">아직 확인하지 않은 품목</div><div class="v">${miss}<small>종</small></div><div class="d">최소·목표 수량을 입력해 주세요</div></div>`;
   }
 
+  // 🚨 먼저 확인: 재고조사 기록이 한 번도 없는데 부족으로 뜬 품목을 따로 모아 먼저 세어 입력하게 합니다.
+  function renderUnaud(q) {
+    const box = $("#unaud-box"); if (!box) return;
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!catFilter || (p.cat || "") === catFilter)) : [];
+    box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="ua-h"><span class="ua-ic">🚨</span><b>먼저 확인</b><span class="ua-n">${list.length}품목</span><span class="ua-t">재고조사 기록이 없어서 정말 부족한지 몰라요. 먼저 세어서 입력해 주세요.</span></div>
+      <div class="ua-list">${list.map((p) => `<div class="ua-row" data-uid="${p.id}">
+        ${p.photo_url ? `<img class="ua-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="ua-ph none">${window.UI.icon(p.cat)}</div>`}
+        <div class="ua-nm"><b>${esc(p.name)}</b> <span class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "")}</span><div class="muted">앱 수량 ${p.qty}${esc(p.unit || "개")} · 최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0} · ${esc(vOf(p))}</div></div>
+        <div class="ua-in"><button type="button" class="ua-b" data-udec>−</button><input type="number" min="0" inputmode="numeric" class="ua-q" placeholder="?" /><button type="button" class="ua-b" data-uinc>+</button><span class="muted">${esc(p.unit || "개")}</span></div>
+        <button type="button" class="btn primary ua-go" data-usave>✔ 조사 저장</button></div>`).join("")}</div>`;
+  }
+  async function saveUnaud(row) {
+    const p = findP(row.dataset.uid), inp = row.querySelector(".ua-q"); if (!p) return;
+    if (inp.value === "") { inp.focus(); inp.classList.add("bad"); return; }
+    row.classList.add("busy");
+    try { await changeQty(p, Number(inp.value), "재고조사"); await render(); }
+    catch (err) { row.classList.remove("busy"); setMsg("조사 저장 실패: " + err.message); }
+  }
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest("#unaud-box .ua-row"); if (!row) return; const inp = row.querySelector(".ua-q"); inp.classList.remove("bad");
+    if (e.target.closest("[data-uinc]")) inp.value = Math.max(0, (Number(inp.value) || 0) + 1);
+    else if (e.target.closest("[data-udec]")) inp.value = Math.max(0, (Number(inp.value) || 0) - 1);
+    else if (e.target.closest("[data-usave]")) saveUnaud(row);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("ua-q")) saveUnaud(e.target.closest(".ua-row")); });
+
   async function render() {
     { const sl = $("#sv-list"); if (sl) sl.classList.toggle("cat-sel", !!catFilter); }
     try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
@@ -156,7 +183,9 @@
     const rows = cache
       .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
       .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))
-      .filter((p) => !catFilter || (p.cat || "") === catFilter);
+      .filter((p) => !catFilter || (p.cat || "") === catFilter)
+      .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
+    renderUnaud(q);
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
     // 구매처 책갈피 탭
@@ -168,7 +197,7 @@
     renderLowHead();
     renderBadges(); renderPending(); renderMissing(); renderStats();
     $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter(isLow).length}개`;
-    if (!rows.length) { $("#stock-list").innerHTML = '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
+    if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && $("#unaud-box") && !$("#unaud-box").hidden) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     if (newUI() && curView() === "list") {
       $("#stock-list").innerHTML = groups.map((g) => `<section class="vgroup lg" style="--vc:${VCOL[g.i % VCOL.length]}">
