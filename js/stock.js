@@ -600,7 +600,12 @@
       $("#pe-photo").value = data.image;
       updatePhotoPreview();
       $("#pe-msg").textContent = "이미지를 가져왔습니다. 저장을 눌러 주세요.";
-    } catch (e) { $("#pe-msg").textContent = "가져오기 실패: " + e.message; }
+    } catch (e) { const nm = $("#pe-name") ? $("#pe-name").value.trim() : ""; $("#pe-msg").textContent = "가져오기 실패: " + e.message + " · 채팅으로 Claude에게 \"" + (nm || "이 상품") + " 이미지 가져와줘\"라고 말씀하시면 링크에 직접 들어가 다른 방법으로 받아 저장합니다."; }
+  });
+  $("#pe-go").addEventListener("click", () => {
+    const url = $("#pe-link").value.trim();
+    if (!/^https?:\/\//i.test(url)) return ($("#pe-msg").textContent = "상품 링크(https://…)를 먼저 넣어 주세요.");
+    window.open(url, "_blank", "noopener");
   });
   $("#pe-cancel").addEventListener("click", () => $("#pe-dialog").close());
   $("#pe-save").addEventListener("click", async () => {
