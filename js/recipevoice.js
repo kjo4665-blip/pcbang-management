@@ -112,13 +112,16 @@
 
   // ---------- 🔊 읽어주기 ----------
   const speakText = (s) => String(s || "").replace(/(\d)\s?ml\b/gi, "$1 밀리리터").replace(/(\d)\s?kg\b/gi, "$1 킬로그램").replace(/(\d)\s?g\b/gi, "$1 그램").replace(/(\d)\s?℃/g, "$1도").replace(/\s+/g, " ").trim();
+  // 1단계 → "일단계", 2단계 → "이단계" (한자어 숫자로 읽기)
+  const SINO = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+  function sino(n) { if (n < 10) return SINO[n]; const t = Math.floor(n / 10), o = n % 10; return (t > 1 ? SINO[t] : "") + "십" + SINO[o]; }
   function stopRead() { reading = false; try { if (TTS) TTS.cancel(); } catch (e) {} syncRead(); }
   function startRead(box) {
     if (!TTS) return;
     const name = (box.querySelector(".rb-dt h2, .rbf-nm") || {}).textContent || "";
     const vb = box.querySelector(".rb-vb.on, .rbf-vb.on"), variant = vb ? vb.textContent.replace(/[^가-힣A-Za-z]/g, "") : "";
     const steps = [...box.querySelectorAll(".rb-st p, .rbf-st p")].map((p) => p.textContent);
-    const parts = [name + (variant ? " " + variant : "") + " 만드는 법입니다."].concat(steps.length ? steps.map((t, i) => `${i + 1}단계. ${t}`) : ["등록된 조리 순서가 없어요."], ["끝입니다."]);
+    const parts = [name + (variant ? " " + variant : "") + " 만드는 법입니다."].concat(steps.length ? steps.map((t, i) => `${sino(i + 1)}단계. ${t}`) : ["등록된 조리 순서가 없어요."], ["끝입니다."]);
     try { TTS.cancel(); } catch (e) {}
     reading = true; syncRead();
     parts.forEach((t, i) => {
