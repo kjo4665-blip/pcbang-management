@@ -2623,3 +2623,26 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
   .rb .rb-gc span { font-size: 28px; } .rb .rb-gc b { font-size: 16px; } .rb .rb-gc { padding: 12px 0; }
   .rb .rb-it b { font-size: 21px; }
 }
+
+/* 🖼 메뉴판 만들기 */
+.mb { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 16px; align-items: start; }
+.mb h3 { margin: 0 0 8px; }
+.mb-lb { display: block; font-size: 14px; font-weight: 700; margin: 14px 0 6px; color: #12333d; }
+.mb-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mb-row input[type=text], .mb-row input:not([type]), .mb-row input[inputmode], .mb-row select { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border: 1px solid #b9d3dc; border-radius: 10px; }
+.mb-chk { display: flex; gap: 16px; margin-top: 8px; font-size: 14px; }
+.mb-file, .mb-file2 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px dashed #8fb3c0; border-radius: 10px; padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; background: #f4fafc; flex: 1; }
+.mb-file2 { flex: 0; padding: 8px 12px; font-size: 14px; font-weight: 500; border-style: solid; }
+.mb-modes, .mb-sz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mb-sz { grid-template-columns: repeat(4, 1fr); margin-bottom: 8px; }
+.mb-m { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; border: 1px solid #b9d3dc; border-radius: 10px; background: #fff; cursor: pointer; font-size: 15px; }
+.mb-m span { font-size: 12px; color: #5b7a85; }
+.mb-m.on, .mb-s.on { border: 2px solid #1d7fb3; background: #eaf6fc; }
+.mb-s { padding: 10px 4px; border: 1px solid #b9d3dc; border-radius: 10px; background: #fff; font-size: 13px; cursor: pointer; }
+.mb-ai { margin-top: 10px; padding: 10px; border: 1px solid #e0e8ec; border-radius: 10px; background: #fafcfd; }
+.mb-pt { font-size: 12px; color: #4c6670; margin: 8px 0; word-break: break-word; }
+.mb-ed { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mb-ed input, .mb-ed select, .mb-ed textarea { font-size: 15px; padding: 8px 10px; border: 1px solid #b9d3dc; border-radius: 8px; width: 100%; box-sizing: border-box; }
+.mb-msg { margin: 10px 0 0; padding: 8px 10px; background: #fff7e0; border-radius: 8px; font-size: 14px; }
+.mb-cv { width: 100%; height: auto; border: 1px solid #d6e2e7; border-radius: 12px; background: #fff; touch-action: none; cursor: grab; }
+@media (max-width: 899px) { .mb { grid-template-columns: 1fr; } .mb-r { order: -1; } }

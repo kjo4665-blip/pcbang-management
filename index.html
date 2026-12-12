@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=282" />
+  <link rel="stylesheet" href="css/style.css?v=283" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -148,6 +148,7 @@
       <button data-tab="recipe" class="tab" style="--o:51"><span class="ti">🍳</span><span class="tl">레시피</span></button>
       <button data-tab="cost" class="tab" style="--o:52"><span class="ti">🧮</span><span class="tl">원가율</span></button>
       <button data-tab="ingcost" class="tab" style="--o:53"><span class="ti">🥣</span><span class="tl">재료 원가</span></button>
+      <button data-tab="menuboard" class="tab" style="--o:54"><span class="ti">🖼</span><span class="tl">메뉴판 만들기</span></button>
       <button data-tab="chat" class="tab" style="--o:12"><span class="ti">💬</span><span class="tl">채팅</span> <span class="tb" hidden></span></button>
       <button data-tab="suggest" class="tab" style="--o:14"><span class="ti">💡</span><span class="tl">건의/오류 게시판</span></button>
       <button data-tab="guide" class="tab" style="--o:16"><span class="ti">📖</span><span class="tl">이용 가이드</span></button>
@@ -838,6 +839,7 @@
       <section id="view-cost" class="view"><div id="cost-root"><div class="card"><p class="muted">불러오는 중…</p></div></div></section>
 
       <section id="view-recipebook" class="view"><div id="rb-root"></div></section>
+      <section id="view-menuboard" class="view"><div id="mb-root"><div class="card"><p class="muted">불러오는 중…</p></div></div></section>
       <section id="view-recipe" class="view">
         <div class="card">
           <h2>레시피</h2>
@@ -876,8 +878,9 @@
   <script defer src="js/suggest.js?v=3"></script>
   <script defer src="js/board.js?v=4"></script>
   <script defer src="js/calendar.js?v=6"></script>
-  <script defer src="js/recipebook.js?v=7"></script>
+  <script defer src="js/recipebook.js?v=8"></script>
   <script defer src="js/recipevoice.js?v=6"></script>
+  <script defer src="js/menuboard.js?v=2"></script>
   <script defer src="js/pclogout.js?v=1"></script>
   <script defer src="js/notifyforce.js?v=2"></script>
   <script defer src="js/appguard.js?v=1"></script>
