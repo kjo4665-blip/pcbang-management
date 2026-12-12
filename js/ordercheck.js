@@ -7,6 +7,16 @@
   const post = (m) => window.postMessage(Object.assign({ src: "pcb-app" }, m), location.origin);
   let extReady = false, timer = null, days = 3, tab = "all", pick = "all", mode = "all"; // mode: paid(결제완료/입고확인 메뉴) · unpaid(결제 전 메뉴) · all
   const scan = {}; // vendor -> { status, note, log, items, at, days, sample }
+  // ---- 음성 안내: "쿠팡 입고 확인합니다" → "쿠팡 입고 확인 완료되었습니다" (설정에서 음성을 끄면 조용) ----
+  const speak = (t) => {
+    try {
+      if (window.StockData && window.StockData.say) return window.StockData.say(t);
+      if (!("speechSynthesis" in window) || localStorage.getItem("pcb_voice") === "0") return;
+      const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  let act = "주문내역 확인", said = {}, warnSaid = false;   // act: 화면에 맞는 말 (입고 확인 / 결제 확인)
+  const sayOnce = (v, k, t) => { const o = (said[v] = said[v] || {}); if (o[k]) return; o[k] = 1; speak(t); };
   window.addEventListener("message", (e) => { if (e.source === window && e.data && e.data.src === "pcb-ext" && e.data.type === "ready") extReady = true; });
   const VN = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" }, VL = ["coupang", "naver", "bigfood"];
   const vkey = (v) => /쿠팡/.test(v || "") ? "coupang" : /네이버|naver|스마트스토어/i.test(v || "") ? "naver" : /빅푸드|백운|100woon/.test(v || "") ? "bigfood" : "";
@@ -121,6 +131,7 @@
     fin = { auto: nothing, n: 10 }; const k = $("#oc-body"); if (k) k.dataset.k = ""; draw();
     const bar = $("#oc-finbar"); if (bar) bar.hidden = false;
     beepDone();
+    { const parts = []; if (stat.deliv) parts.push(`배송 도착 ${stat.deliv}건`); if (stat.paidNow) parts.push(`결제 확인 ${stat.paidNow}건`); speak(parts.length ? parts.join(", ") + "입니다" : "새로 확인된 내용은 없습니다"); }
     const body = `배송 도착 ${stat.deliv}건 · 결제 확인 ${stat.paidNow}건`;
     try { if ("Notification" in window && Notification.permission === "granted") new Notification("🔎 주문내역 확인 끝났어요", { body }); } catch (e) {}
     try { await Store.client().functions.invoke("send-push", { body: { msgs: [{ key: "ordchk:" + batch, title: "🔎 주문내역 확인 끝났어요", body }] } }); } catch (e) {}   // 화면이 꺼진 폰에도 알림
@@ -131,6 +142,8 @@
 
   async function start(vendors) {
     imported = 0; stopFin(); fin = null; { const fb = $("#oc-finbar"); if (fb) fb.hidden = true; }
+    act = mode === "paid" ? "입고 확인" : mode === "unpaid" ? "결제 확인" : "주문내역 확인"; said = {}; warnSaid = false;
+    if (vendors[0]) sayOnce(vendors[0], "s", `${VN[vendors[0]]} ${act}합니다`);   // 버튼을 누른 바로 그 순간 말해요
     const d = $("#oc-dlg"); if (!d) return; const lock = (v) => d.querySelectorAll("[data-go], #oc-run").forEach((b) => (b.disabled = v)); lock(true);
     try {
       const batch = crypto.randomUUID();
@@ -144,12 +157,17 @@
         const { data } = await Store.client().from("order_scans").select("vendor,status,note,log,result").eq("batch_id", batch).order("created_at");
         if (!data) return;
         data.forEach((x) => { scan[x.vendor] = { status: x.status, note: x.note, log: x.log || "", items: x.result ? x.result.items || [] : (scan[x.vendor] || {}).items, sample: x.result ? x.result.sample : "", at: x.result ? x.result.at : "", days }; });
+        data.forEach((x) => {   // 업체 차례가 되면 "…합니다", 끝나면 "…완료되었습니다"
+          if (["running", "done", "failed"].includes(x.status)) sayOnce(x.vendor, "s", `${VN[x.vendor]} ${act}합니다`);
+          if (x.status === "done") sayOnce(x.vendor, "d", `${VN[x.vendor]} ${act} 완료되었습니다`);
+          else if (x.status === "failed") sayOnce(x.vendor, "d", `${VN[x.vendor]} ${act}에 실패했습니다`);
+        });
         const done = data.filter((x) => ["done", "failed"].includes(x.status)).length;
         say(`${done}/${data.length} 완료 · ` + data.map((x) => `${VN[x.vendor]} ${x.status === "done" ? "✅" : x.status === "failed" ? "⚠️" : x.status === "running" ? "🔄" : "⏳"}`).join("  "));
         $("#oc-log").textContent = data.map((x) => `[${VN[x.vendor]}] ${x.status === "pending" ? "대기 중" : (x.log || x.note || "").split("\n").slice(-4).join("\n  ")}`).join("\n");
         draw();
         if (done === data.length || Date.now() - t0 > 6 * 60000) { clearInterval(timer); lock(false); refreshPick(); finish(batch); }
-        else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.1)이 있는지 확인하세요");
+        else if (Date.now() - t0 > 40000 && done === 0 && data.every((x) => x.status === "pending")) { if (!warnSaid) { warnSaid = true; speak("40초가 지나도 시작되지 않았습니다. PC와 확장 프로그램을 확인해 주세요"); } say("⚠️ 40초째 시작 안 됨 — PC가 켜져 있고 크롬에 확장 프로그램(1.7.1)이 있는지 확인하세요"); }
       };
       await tick(); timer = setInterval(tick, 2000);
     } catch (e) { say("시작 실패: " + (e.message || e)); lock(false); refreshPick(); }
