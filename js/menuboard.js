@@ -178,7 +178,7 @@
       if (p.mode === "edit" && S.img) { const c = document.createElement("canvas"), k = Math.min(1, 1024 / Math.max(S.img.width, S.img.height)); c.width = Math.round(S.img.width * k); c.height = Math.round(S.img.height * k); c.getContext("2d").drawImage(S.img, 0, 0, c.width, c.height); body.image = c.toDataURL("image/jpeg", 0.9); }
       const { data, error } = await store().client().functions.invoke("menuboard-ai", { body });
       if (error) throw new Error(error.message || String(error));
-      if (data && data.error === "no_key") S.msg = "AI 키가 아직 등록되지 않았어요. 관리자가 Supabase에 키(OPENAI_API_KEY)를 넣으면 쓸 수 있어요. 지금은 '내 사진 그대로'로 만들 수 있어요.";
+      if (data && data.error === "no_key") S.msg = "AI 키가 아직 등록되지 않았어요. 관리자가 Supabase에 키(GEMINI_API_KEY)를 넣으면 쓸 수 있어요. 지금은 '내 사진 그대로'로 만들 수 있어요.";
       else if (data && data.error) S.msg = "AI 오류: " + data.error;
       else if (data && data.image) { if (!S.orig) S.orig = S.img; S.img = await loadImg(data.image); S.msg = "✅ 완성! 마음에 안 들면 '원본 사진으로'를 누르거나 다시 만들어 보세요."; }
       else S.msg = "AI 결과를 받지 못했어요.";
