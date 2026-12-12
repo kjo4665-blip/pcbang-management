@@ -2554,6 +2554,7 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .hm-wl::after { content: " · "; }
 .a-m { display: none; }
 .hm-n .a-all { font-size: 22px; font-weight: 800; }
+.hm-attnote { display: block; color: #c0392b; font-weight: 700; line-height: 1.45; }
 @media (max-width: 700px) { .hm-n .a-all { font-size: 19px; } }
 @media (max-width: 700px) {
   .a-pc { display: none; } .a-m { display: inline; }

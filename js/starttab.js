@@ -6,21 +6,35 @@
   const cached = () => { try { return localStorage.getItem(LS) || "home"; } catch (e) { return "home"; } };
   const goTab = (k) => { const b = document.querySelector('#tabs .tab[data-tab="' + k + '"]'); if (b && !b.hidden && !b.classList.contains("ml-locked")) b.click(); };
   // 한 번만(브라우저 탭·앱을 새로 열 때) 첫 화면으로 이동. 이후 자동 새로고침 때는 보던 화면 유지
+  // 폰 브라우저는 오래 둔 탭을 다시 열 때 페이지를 새로 불러오면서 예전 주소(#stock 등)와 세션을 그대로 살려 둡니다.
+  // 그래서 "3분 넘게 화면을 안 본 뒤 새로 불러온 경우"도 새로 연 것으로 보고 첫 화면으로 보냅니다.
+  const HID = "pcb_hidden_at";
+  let startedTab = "", startedAt = 0;
   try {
-    if (!sessionStorage.getItem(SS)) { sessionStorage.setItem(SS, "1"); const k = cached(); if (k && (location.hash || "#home") !== "#" + k) setTimeout(() => goTab(k), 0); }
+    const t0 = Number(sessionStorage.getItem(HID) || 0), stale = !document.hidden && t0 && Date.now() - t0 >= 3 * 60000;
+    if (!sessionStorage.getItem(SS) || stale) {
+      sessionStorage.setItem(SS, "1"); if (!document.hidden) sessionStorage.removeItem(HID);
+      const k = cached(); startedTab = k; startedAt = Date.now();
+      if (k && (location.hash || "#home") !== "#" + k) setTimeout(() => goTab(k), 0);
+    }
   } catch (e) {}
   // 앱을 오래(3분 넘게) 닫아 뒀다가 다시 열 때도 첫 화면으로 (브라우저·설치한 앱 모두)
-  const HID = "pcb_hidden_at";
   document.addEventListener("visibilitychange", () => {
     try {
-      if (document.hidden) { localStorage.setItem(HID, String(Date.now())); return; }
-      const t0 = Number(localStorage.getItem(HID) || 0); if (!t0 || Date.now() - t0 < 3 * 60000) return;
+      if (document.hidden) { localStorage.setItem(HID, String(Date.now())); sessionStorage.setItem(HID, String(Date.now())); return; }
+      const t0 = Number(localStorage.getItem(HID) || 0); localStorage.removeItem(HID); sessionStorage.removeItem(HID); if (!t0 || Date.now() - t0 < 3 * 60000) return;   // 다시 보이면 기록을 지워 둠 (그 뒤 새로고침 때 첫 화면으로 튀지 않게)
       if (document.querySelector("dialog[open]")) return;
       const k = cached(), cur = document.querySelector(".tab.is-active"); if (k && (!cur || cur.dataset.tab !== k)) goTab(k);
     } catch (e) {}
   });
   async function opts() { try { const { data } = await sb().from("store_settings").select("opts_json").maybeSingle(); return (data && data.opts_json) || {}; } catch (e) { return {}; } }
-  setTimeout(async () => { const o = await opts(); if (o.startTab) { try { localStorage.setItem(LS, o.startTab); } catch (e) {} } }, 3000);
+  setTimeout(async () => {
+    const o = await opts(); if (!o.startTab) return;
+    try { localStorage.setItem(LS, o.startTab); } catch (e) {}
+    // 이 기기에 저장돼 있던 첫 화면이 예전 값이었으면, 방금 새로 연 경우에 한해 서버에 저장된 첫 화면으로 바로 옮김 (그사이 다른 메뉴를 눌렀으면 그대로 둠)
+    const cur = document.querySelector(".tab.is-active");
+    if (startedAt && Date.now() - startedAt < 15000 && o.startTab !== startedTab && cur && cur.dataset.tab === (startedTab || "home")) goTab(o.startTab);
+  }, 3000);
   async function render() {
     const box = document.getElementById("st-card"); if (!box) return;
     const o = await opts(), cur = o.startTab || "home";
