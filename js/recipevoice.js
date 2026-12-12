@@ -152,28 +152,56 @@
     return t.replace(/\s+/g, " ").trim();
   }
   const RATES = [["느리게", 0.75], ["보통", 0.95], ["빠르게", 1.2]], PAUSE_MS = 1200;
-  let rateIdx = 1, timer = 0, runId = 0, lastBox = null;
+  let rateIdx = 1, timer = 0, runId = 0, lastBox = null, cur = null;   // cur = 지금 읽는 레시피 { box, parts, idx }
   try { const v = Number(localStorage.getItem("pcb_rv_rate")); if (v >= 0 && v < RATES.length && localStorage.getItem("pcb_rv_rate") !== null) rateIdx = v; } catch (e) {}
-  function stopRead() { runId++; clearTimeout(timer); timer = 0; reading = false; try { if (TTS) TTS.cancel(); } catch (e) {} syncRead(); }
   const catOf = (box) => ((box.querySelector(".rb-tag:not(.new), .rbf-tg span:not(.n)") || {}).textContent || "").trim();
   const sayName = (box, shown) => { const a = aliases.get(catOf(box) + "|" + shown); return a && a.say ? a.say : shown; };
-  function startRead(box) {
+  function mark(i) {   // 읽는 단계를 화면에서 강조
+    if (!cur) return;
+    const st = [...cur.box.querySelectorAll(".rb-st, .rbf-st")];
+    st.forEach((el, k) => el.classList.toggle("rv-cur", k + 1 === i));
+    const el = st[i - 1]; if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
+  }
+  function stopRead() { runId++; clearTimeout(timer); timer = 0; reading = false; try { if (TTS) TTS.cancel(); } catch (e) {} if (cur) { cur.box.querySelectorAll(".rv-cur").forEach((x) => x.classList.remove("rv-cur")); } syncRead(); }
+  function play(i) {   // i번째 부분부터 끝까지 읽기 (0 = 제목, 1.. = 단계, 마지막 = 끝)
+    if (!TTS || !cur) return;
+    runId++; clearTimeout(timer); timer = 0; try { TTS.cancel(); } catch (e) {}
+    const my = runId, parts = cur.parts; reading = true; syncRead();
+    const say = (k) => {
+      if (my !== runId) return;
+      cur.idx = k; mark(k);
+      if (k >= parts.length) { reading = false; syncRead(); if (cur) cur.box.querySelectorAll(".rv-cur").forEach((x) => x.classList.remove("rv-cur")); return; }
+      const u = new SpeechSynthesisUtterance(speakText(parts[k])); u.lang = "ko-KR"; u.rate = RATES[rateIdx][1];
+      const next = () => { if (my !== runId) return; timer = setTimeout(() => say(k + 1), k === 0 || k >= parts.length - 2 ? 400 : PAUSE_MS); };   // 단계 사이 잠깐 쉬기
+      u.onend = next; u.onerror = () => { if (my === runId && k === i) { reading = false; syncRead(); } };
+      try { TTS.speak(u); } catch (e) { stopRead(); }
+    };
+    say(i);
+  }
+  function startRead(box, from) {
     if (!TTS) return;
     lastBox = box;
     const shown = (box.querySelector(".rb-dt h2, .rbf-nm") || {}).textContent || "", name = sayName(box, shown);
     const vb = box.querySelector(".rb-vb.on, .rbf-vb.on"), variant = vb ? vb.textContent.replace(/[^가-힣A-Za-z]/g, "") : "";
     const steps = [...box.querySelectorAll(".rb-st p, .rbf-st p")].map((p) => p.textContent);
     const parts = [name + (variant ? " " + variant : "") + " 만드는 법입니다."].concat(steps.length ? steps.map((t, i) => `${sinoInt(i + 1)}단계. ${t}`) : ["등록된 조리 순서가 없어요."], ["끝입니다."]);
-    stopRead(); const my = runId; reading = true; syncRead();
-    const say = (i) => {
-      if (my !== runId) return;
-      if (i >= parts.length) { reading = false; syncRead(); return; }
-      const u = new SpeechSynthesisUtterance(speakText(parts[i])); u.lang = "ko-KR"; u.rate = RATES[rateIdx][1];
-      const next = () => { if (my !== runId) return; timer = setTimeout(() => say(i + 1), i === 0 || i >= parts.length - 2 ? 400 : PAUSE_MS); };   // 단계 사이 잠깐 쉬기
-      u.onend = next; u.onerror = () => { if (my === runId && i === 0) { reading = false; syncRead(); } };
-      try { TTS.speak(u); } catch (e) { stopRead(); }
-    };
-    say(0);
+    cur = { box, parts, idx: 0, n: steps.length };
+    play(from || 0);
+  }
+  // 큰 버튼: ⏮ 이전 단계 / 🔁 다시(지금 단계) / ⏭ 다음 단계
+  function control(kind, box) {
+    const live = cur && cur.box && cur.box.isConnected && reading;
+    if (!live) {   // 읽고 있지 않을 때: 다음 = 1단계부터, 이전 = 마지막 단계, 다시 = 처음부터
+      const n = box.querySelectorAll(".rb-st p, .rbf-st p").length; cur = null;
+      startRead(box, kind === "next" ? 1 : kind === "prev" ? Math.max(1, n) : 0); return;
+    }
+    const last = cur.parts.length - 2;   // 마지막 단계(끝입니다 바로 앞)
+    let k = cur.idx;
+    if (kind === "next") k = Math.min(Math.max(1, k + 1), cur.n ? last : 0);
+    else if (kind === "prev") k = Math.max(1, k - 1);
+    else k = Math.max(1, k);   // again: 지금 단계 다시
+    if (!cur.n) k = 0;
+    play(k);
   }
   function syncRead() {
     document.querySelectorAll(".rv-read").forEach((b) => { b.classList.toggle("on", reading); b.textContent = reading ? "⏹ 읽기 멈춤" : "🔊 읽어주기"; });
@@ -185,12 +213,16 @@
       if (box.querySelector(".rv-read")) return;
       const b = document.createElement("button"); b.type = "button"; b.className = "rv-read"; b.textContent = reading ? "⏹ 읽기 멈춤" : "🔊 읽어주기";
       b.addEventListener("click", (ev) => { ev.stopPropagation(); if (reading) stopRead(); else { const bx = box.classList.contains("rbf-l") ? box.parentElement : box; loadNames().then(() => startRead(bx)); } });
+      const bx = box.classList.contains("rbf-l") ? box.parentElement : box;
+      const ctl = document.createElement("div"); ctl.className = "rv-ctl";
+      ctl.innerHTML = `<button type="button" data-ctl="prev">⏮ 이전</button><button type="button" data-ctl="again">🔁 다시</button><button type="button" data-ctl="next">다음 ⏭</button>`;
+      ctl.addEventListener("click", (ev) => { const k = ev.target.closest("[data-ctl]"); if (!k) return; ev.stopPropagation(); control(k.dataset.ctl, bx); });
       let ed = null;
       if (isAdmin()) { ed = document.createElement("button"); ed.type = "button"; ed.className = "rv-rate rv-alias"; ed.textContent = "✏ 읽는 말";
         ed.addEventListener("click", (ev) => { ev.stopPropagation(); editAlias(box.classList.contains("rbf-l") ? box.parentElement : box); }); }
       const r = document.createElement("button"); r.type = "button"; r.className = "rv-rate"; r.textContent = "속도: " + RATES[rateIdx][0];
-      r.addEventListener("click", (ev) => { ev.stopPropagation(); rateIdx = (rateIdx + 1) % RATES.length; try { localStorage.setItem("pcb_rv_rate", String(rateIdx)); } catch (e) {} syncRead(); if (reading && lastBox) startRead(lastBox); });   // 읽는 중이면 바뀐 속도로 처음부터 다시
-      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { if (ed) h.insertAdjacentElement("afterend", ed); h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { if (ed) box.insertBefore(ed, box.firstChild); box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
+      r.addEventListener("click", (ev) => { ev.stopPropagation(); rateIdx = (rateIdx + 1) % RATES.length; try { localStorage.setItem("pcb_rv_rate", String(rateIdx)); } catch (e) {} syncRead(); if (reading && cur) play(Math.max(0, cur.idx)); });   // 읽는 중이면 바뀐 속도로 처음부터 다시
+      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { h.insertAdjacentElement("afterend", ctl); if (ed) h.insertAdjacentElement("afterend", ed); h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { box.insertBefore(ctl, box.firstChild); if (ed) box.insertBefore(ed, box.firstChild); box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
     });
   }
 

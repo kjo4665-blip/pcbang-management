@@ -2595,3 +2595,31 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .rv-rate { display: inline-flex; align-items: center; border: 1px solid #b9d3dc; border-radius: 12px; background: #fff; color: #12333d; font-size: 15px; font-weight: 700; padding: 10px 14px; min-height: 44px; margin: 4px 0 10px 8px; cursor: pointer; }
 .rv-auto { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #b9d3dc; border-radius: 12px; background: #fff; color: #12333d; font-size: 15px; font-weight: 700; cursor: pointer; }
 .rv-auto.on { background: #e8f5ff; border-color: #2563eb; color: #1e40af; }
+
+/* 읽어주기: 큰 이전·다시·다음 버튼, 읽는 단계 강조 */
+.rv-ctl { display: flex; gap: 10px; margin: 2px 0 12px; width: 100%; }
+.rv-ctl button { flex: 1; min-height: 64px; border: 0; border-radius: 14px; background: #0b6e63; color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rv-ctl button[data-ctl="again"] { background: #475569; }
+.rv-ctl button:active { filter: brightness(.9); }
+.rb-st.rv-cur, .rbf-st.rv-cur { outline: 3px solid #2563eb; background: #e0ecff !important; }
+
+/* 레시피 북 왼쪽 분류·검색 목록 키우기 */
+.rb .rb-wrap { grid-template-columns: 440px 1fr; }
+.rb .rb-tab { font-size: 18px; padding: 13px 18px; }
+.rb .rb-tab i { font-size: 13px; }
+.rb .rb-q { font-size: 20px; padding: 15px 16px; }
+.rb .rb-it { padding: 12px; gap: 16px; }
+.rb:not(.sB):not(.sT) .rb-it .rb-th { width: 84px !important; height: 84px !important; font-size: 40px !important; }
+.rb .rb-it b { font-size: 22px; }
+.rb .rb-it small { font-size: 15px; }
+.rb .rb-it > span { font-size: 28px; }
+.rb.sT .rb-it b { font-size: 22px; } .rb.sT .rb-it small { font-size: 15px; }
+.rb.sT .rb-sec { font-size: 26px; }
+.rb.sT .rb-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+@media (max-width: 899px) {
+  .rb .rb-wrap { grid-template-columns: 1fr; }
+  .rb .rb-pill { font-size: 20px; padding: 15px 16px; }
+  .rb .rb-pill em { font-size: 14px; padding: 6px 12px; }
+  .rb .rb-gc span { font-size: 28px; } .rb .rb-gc b { font-size: 16px; } .rb .rb-gc { padding: 12px 0; }
+  .rb .rb-it b { font-size: 21px; }
+}
