@@ -2578,3 +2578,4 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .pcb-sheet { position: fixed; inset: 0; z-index: 9000; background: #fff8ee; display: flex; flex-direction: column; }
 .pcb-sheet-bar { display: flex; justify-content: flex-end; padding: 8px 10px; background: #fff; border-bottom: 1px solid #f0c48a; }
 .pcb-sheet iframe { flex: 1; width: 100%; border: 0; }
+.chatwin-unlocked { background: #e8f7ea; color: #1e7b34; font-weight: 700; padding: 10px 12px; border-bottom: 1px solid #bfe5c6; font-size: 14px; }

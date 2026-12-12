@@ -299,7 +299,13 @@
       if (r === "bad") { $("#chat-close-pw").value = ""; return msg("비밀번호가 맞지 않습니다."); }
       if (r === "none" && !confirm("관리자 비밀번호가 아직 정해지지 않았습니다.\n(직원관리 메뉴에서 정할 수 있어요) 그래도 끌까요?")) return;
       closeOK = true; try { window.postMessage({ src: "pcb-app", type: "guard-off", kind: "chat" }, location.origin); } catch (e) {} dlg.close(); try { localStorage.removeItem(LOCK); localStorage.removeItem(ALIVE); } catch (e) {} window.close();
-      setTimeout(() => { closeOK = false; }, 1500);
+      // 확장 프로그램이 다시 열어 준 창(또는 크롬을 다시 켜서 복원된 창)은 버튼으로 닫을 수 없게 크롬이 막습니다.
+      // 그래서 안 닫혔으면 잠금만 풀어 두고 "오른쪽 위 X로 닫으세요"라고 알려 줍니다 (이때 X로 닫으면 다시 열리지 않음). 2분 안에 안 닫으면 다시 잠급니다.
+      setTimeout(() => {
+        if (window.closed) return;
+        const b = document.querySelector(".chatwin-bar"); if (b) { const n = document.createElement("div"); n.className = "chatwin-unlocked"; n.textContent = "🔓 잠금을 풀었어요. 창 오른쪽 위 ✕ 를 눌러 닫아 주세요 (다시 열리지 않아요)"; b.after(n); setTimeout(() => n.remove(), 120000); }
+        setTimeout(() => { if (window.closed) return; closeOK = false; try { localStorage.setItem(LOCK, "1"); } catch (e) {} }, 120000);
+      }, 500);
     };
     $("#chat-close-ok").addEventListener("click", go);
     $("#chat-close-pw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
