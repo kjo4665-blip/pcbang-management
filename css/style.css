@@ -2649,3 +2649,24 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .mb-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .mb-hd h3 { margin: 0; }
 .mb-winbody .mb { max-width: 1400px; margin: 0 auto; }
+
+/* ===== 재고조사 폰 메인 / 썸네일 / 저장 완료 ===== */
+.mc-nm.has-th { display: flex; align-items: center; gap: 10px; min-width: 0; } .mc-nt { min-width: 0; }
+.mc-th { flex: none; width: 44px; height: 44px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(128,128,128,.3); background: #fff; }
+.mc-th.none { display: grid; place-items: center; font-size: 22px; background: rgba(245,166,0,.12); }
+.mc-thb { margin-left: auto; } .mc-thb + .mc-x { margin-left: 8px; }
+.mc-home { padding: 4px 0 0; }
+.mch-t { font-size: 13px; opacity: .7; margin: 10px 0 6px; }
+.mch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mch-c { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 15px; text-align: left; }
+.mch-c i { font-style: normal; opacity: .6; font-size: 13px; }
+.mch-low { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 10px; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 15px; }
+.mch-low b { font-size: 18px; }
+#btn-mcount.mc-big { display: block; width: 100%; min-height: 64px; margin: 4px 0 0; border-radius: 14px; font-size: 19px; font-weight: 700; background: #f5a600 !important; color: #3a2400 !important; order: 0 !important; }
+.aw-banner { font-size: 13px; padding: 6px 10px; margin-bottom: 6px; }
+.mc-done { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0,0,0,.45); padding: 20px; }
+.mc-done-box { width: min(92vw, 360px); background: var(--card, #fff); color: inherit; border-radius: 18px; padding: 22px 18px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.mc-done-ic { font-size: 40px; } .mc-done-box b { display: block; font-size: 20px; margin: 4px 0; } .mc-done-box p { margin: 0 0 14px; font-size: 14px; opacity: .7; }
+.mc-done-btns { display: grid; gap: 8px; }
+.mc-go, .mc-bk { min-height: 50px; border-radius: 12px; font-size: 16px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; }
+.mc-go { background: #f5a600; border-color: #f5a600; color: #3a2400; font-weight: 700; } .mc-go small { display: block; font-size: 12px; font-weight: 400; }
