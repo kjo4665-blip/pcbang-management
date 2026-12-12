@@ -2553,6 +2553,8 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 /* 홈: 출퇴근관리 칸 — 폰은 제목+줄바꿈, PC는 기존 숫자 */
 .hm-wl::after { content: " · "; }
 .a-m { display: none; }
+.hm-n .a-all { font-size: 22px; font-weight: 800; }
+@media (max-width: 700px) { .hm-n .a-all { font-size: 19px; } }
 @media (max-width: 700px) {
   .a-pc { display: none; } .a-m { display: inline; }
   .hm-n .a-m { font-size: 19px; font-weight: 800; }
