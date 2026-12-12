@@ -339,7 +339,7 @@
     const b = document.getElementById("btn-chatauto"); if (!b) return; b.hidden = false;
     const on = () => { try { return localStorage.getItem(LOCK) === "1"; } catch (e) { return false; } };
     const paint = () => { const v = on(); b.textContent = v ? "💬 채팅 자동켜기: ON" : "💬 채팅 자동켜기: OFF"; b.classList.toggle("is-on", v); };
-    paint(); setInterval(paint, 1500); window.addEventListener("storage", paint);
+    paint(); setInterval(() => { if (!document.hidden) paint(); }, 1500); window.addEventListener("storage", paint); document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
     b.addEventListener("click", async () => {
       if (!on()) { try { localStorage.setItem(LOCK, "1"); } catch (e) {} const w = openChatWin(); paint(); if (!w) alert("팝업이 차단되었어요. 주소창 오른쪽에서 이 사이트의 팝업을 '항상 허용'으로 바꿔 주세요."); return; }
       const pw = prompt("자동 켜기를 끄려면 관리자 비밀번호를 입력하세요.");

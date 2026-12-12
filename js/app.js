@@ -149,7 +149,8 @@
 
   function tickClock() { $("#clock-now").textContent = new Date().toLocaleString("ko-KR"); }
   tickClock();
-  setInterval(tickClock, 1000);
+  setInterval(() => { if (!document.hidden) tickClock(); }, 1000); // 화면이 가려져 있으면 시계를 갱신하지 않음
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tickClock(); });
 
   // 모듈 로딩 (로그인 후 한 번)
   window.loadAllModules = function () {
@@ -190,5 +191,6 @@ document.getElementById("btn-refresh").addEventListener("click", async () => {
       b.append(i, t);
     });
   }
-  setInterval(fix, 1500); setTimeout(fix, 500);
+  setInterval(() => { if (!document.hidden) fix(); }, 1500); setTimeout(fix, 500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) fix(); });
 })();

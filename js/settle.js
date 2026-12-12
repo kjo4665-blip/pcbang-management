@@ -125,7 +125,8 @@
     } catch (e) { /* 음성 실패는 무시 */ }
   }
   let punching = false;
-  setInterval(tickClock, 1000);
+  setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tickClock(); });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-punch]"); if (!b) return;
     if (punching) return; punching = true; setTimeout(() => (punching = false), 1500); // 연타 방지
