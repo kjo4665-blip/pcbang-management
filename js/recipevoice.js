@@ -8,13 +8,18 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const TTS = "speechSynthesis" in window ? window.speechSynthesis : null;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let names = [], namesAt = 0, rec = null, listening = false, status = "", chips = [], reading = false;
+  let names = [], namesAt = 0, rec = null, listening = false, status = "", chips = [], reading = false, aliases = new Map(), uidOf = "", wantAuto = 0;
+  let autoOn = true; try { autoOn = localStorage.getItem("pcb_rv_auto") !== "0"; } catch (e) {}   // 메뉴를 열면 바로 읽기 (기본 켜짐)
+  const isAdmin = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
 
   // ---------- 메뉴 이름 불러오기 (읽기만) ----------
   async function loadNames() {
-    if (names.length && Date.now() - namesAt < 5 * 60000) return;
+    if (names.length && Date.now() - namesAt < 60000) return;
     try {
-      const { data } = await window.Store.client().from("recipe_menus").select("cat,name").limit(1000);
+      const c = window.Store.client();
+      const { data } = await c.from("recipe_menus").select("cat,name,user_id").limit(1000);
+      try { const { data: ex } = await c.from("recipe_extras").select("id,cat,title,data").eq("kind", "readname").limit(1000); aliases = new Map((ex || []).map((e) => [e.cat + "|" + e.title, { id: e.id, say: String((e.data && e.data.say) || "") }])); } catch (e) {}
+      if (data && data[0]) uidOf = data[0].user_id || "";
       const seen = new Set(); names = [];
       (data || []).forEach((r) => { const k = r.cat + "|" + r.name; if (!seen.has(k) && r.name) { seen.add(k); names.push({ key: k, cat: r.cat, name: r.name, n: norm(r.name) }); } });
       namesAt = Date.now();
@@ -50,6 +55,7 @@
     const inp = root.querySelector("#rb-q"); if (!inp) return;
     inp.value = m.name; inp.dispatchEvent(new Event("input", { bubbles: true }));   // 기존 검색칸을 그대로 이용 (목록이 이 이름으로 좁혀짐)
     const it = [...root.querySelectorAll("[data-k]")].find((x) => x.dataset.k === m.key) || root.querySelector(".rb-it");
+    wantAuto = Date.now();
     if (it) it.click();
     try { if (document.activeElement && document.activeElement.id === "rb-q") document.activeElement.blur(); } catch (e) {}   // 태블릿 자판이 뜨지 않게
     chips = []; setStatus("✅ " + m.name + " 열었어요"); paint();
@@ -95,7 +101,8 @@
   function barHtml() {
     const mic = SR ? `<button type="button" class="rv-mic${listening ? " on" : ""}" data-rv="mic">${listening ? "⏹ 듣는 중 (누르면 멈춤)" : "🎤 말로 찾기"}</button>` : "";
     const chipsHtml = chips.length ? `<div class="rv-chips">${chips.map((m, i) => `<button type="button" class="rv-chip" data-rv="pick" data-i="${i}">${esc(m.name)}<small>${esc(m.cat)}</small></button>`).join("")}</div>` : "";
-    return `${mic}<div class="rv-st" id="rv-st">${esc(status || (SR ? "버튼을 누르고 메뉴 이름을 말해 보세요 (예: 사이다)" : "이 기기는 음성 인식을 지원하지 않아요. 아래 검색칸을 써 주세요."))}</div>${chipsHtml}`;
+    const auto = TTS ? `<button type="button" class="rv-auto${autoOn ? " on" : ""}" data-rv="auto">${autoOn ? "🔊 메뉴 읽기: 켜짐 (누르면 끔)" : "🔇 메뉴 읽기: 꺼짐 (누르면 켬)"}</button>` : "";
+    return `${mic}${auto}<div class="rv-st" id="rv-st">${esc(status || (SR ? "버튼을 누르고 메뉴 이름을 말해 보세요 (예: 사이다)" : "이 기기는 음성 인식을 지원하지 않아요. 아래 검색칸을 써 주세요."))}</div>${chipsHtml}`;
   }
   function paintStatus() { const s = document.getElementById("rv-st"); if (s) s.textContent = status; }
   function paint() {
@@ -107,8 +114,12 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rv]"); if (!b) return;
     if (b.dataset.rv === "mic") start();
+    else if (b.dataset.rv === "auto") { autoOn = !autoOn; try { localStorage.setItem("pcb_rv_auto", autoOn ? "1" : "0"); } catch (x) {} if (!autoOn) stopRead(); setStatus(autoOn ? "메뉴를 열면 바로 읽어 드려요" : "메뉴를 열어도 읽지 않아요 (🔊 읽어주기 버튼으로 직접 읽기)"); paint(); }
     else if (b.dataset.rv === "pick") { const m = chips[Number(b.dataset.i)]; if (m) openMenu(m); }
   });
+
+  // 목록에서 메뉴를 누르거나 ‹ › 로 넘길 때도 자동 읽기 (화면이 처음 열릴 때 저절로 보이는 메뉴는 읽지 않음)
+  document.addEventListener("click", (e) => { if (e.target.closest(".rb-it[data-k], .rbf-a, .rv-chip")) wantAuto = Date.now(); }, true);
 
   // ---------- 🔊 읽어주기 ----------
   // 숫자를 말로: 개·조각·펌프… 는 "한 개, 두 조각"(고유어), g·ml·분… 는 "삼백 그램"(한자어), 분수는 "이분의 일"
@@ -144,10 +155,12 @@
   let rateIdx = 1, timer = 0, runId = 0, lastBox = null;
   try { const v = Number(localStorage.getItem("pcb_rv_rate")); if (v >= 0 && v < RATES.length && localStorage.getItem("pcb_rv_rate") !== null) rateIdx = v; } catch (e) {}
   function stopRead() { runId++; clearTimeout(timer); timer = 0; reading = false; try { if (TTS) TTS.cancel(); } catch (e) {} syncRead(); }
+  const catOf = (box) => ((box.querySelector(".rb-tag:not(.new), .rbf-tg span:not(.n)") || {}).textContent || "").trim();
+  const sayName = (box, shown) => { const a = aliases.get(catOf(box) + "|" + shown); return a && a.say ? a.say : shown; };
   function startRead(box) {
     if (!TTS) return;
     lastBox = box;
-    const name = (box.querySelector(".rb-dt h2, .rbf-nm") || {}).textContent || "";
+    const shown = (box.querySelector(".rb-dt h2, .rbf-nm") || {}).textContent || "", name = sayName(box, shown);
     const vb = box.querySelector(".rb-vb.on, .rbf-vb.on"), variant = vb ? vb.textContent.replace(/[^가-힣A-Za-z]/g, "") : "";
     const steps = [...box.querySelectorAll(".rb-st p, .rbf-st p")].map((p) => p.textContent);
     const parts = [name + (variant ? " " + variant : "") + " 만드는 법입니다."].concat(steps.length ? steps.map((t, i) => `${sinoInt(i + 1)}단계. ${t}`) : ["등록된 조리 순서가 없어요."], ["끝입니다."]);
@@ -171,19 +184,45 @@
     document.querySelectorAll(".rb-dt, .rbf-l").forEach((box) => {
       if (box.querySelector(".rv-read")) return;
       const b = document.createElement("button"); b.type = "button"; b.className = "rv-read"; b.textContent = reading ? "⏹ 읽기 멈춤" : "🔊 읽어주기";
-      b.addEventListener("click", (ev) => { ev.stopPropagation(); if (reading) stopRead(); else startRead(box.classList.contains("rbf-l") ? box.parentElement : box); });
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); if (reading) stopRead(); else { const bx = box.classList.contains("rbf-l") ? box.parentElement : box; loadNames().then(() => startRead(bx)); } });
+      let ed = null;
+      if (isAdmin()) { ed = document.createElement("button"); ed.type = "button"; ed.className = "rv-rate rv-alias"; ed.textContent = "✏ 읽는 말";
+        ed.addEventListener("click", (ev) => { ev.stopPropagation(); editAlias(box.classList.contains("rbf-l") ? box.parentElement : box); }); }
       const r = document.createElement("button"); r.type = "button"; r.className = "rv-rate"; r.textContent = "속도: " + RATES[rateIdx][0];
       r.addEventListener("click", (ev) => { ev.stopPropagation(); rateIdx = (rateIdx + 1) % RATES.length; try { localStorage.setItem("pcb_rv_rate", String(rateIdx)); } catch (e) {} syncRead(); if (reading && lastBox) startRead(lastBox); });   // 읽는 중이면 바뀐 속도로 처음부터 다시
-      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
+      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { if (ed) h.insertAdjacentElement("afterend", ed); h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { if (ed) box.insertBefore(ed, box.firstChild); box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
     });
   }
 
+  async function editAlias(box) {
+    await loadNames();
+    const shown = (box.querySelector(".rb-dt h2, .rbf-nm") || {}).textContent || "", cat = catOf(box), key = cat + "|" + shown, cur = aliases.get(key);
+    const v = prompt(`"${shown}" 를 소리로 읽을 때 쓸 말을 적어 주세요.\n예) 만렙치킨 → 만렙 치킨\n(비우면 원래 이름 그대로 읽어요)`, cur && cur.say ? cur.say : shown);
+    if (v === null) return;
+    const say = v.trim();
+    try {
+      if (!say || say === shown) { if (cur) { await window.Store.remove("recipe_extras", cur.id); aliases.delete(key); } setStatus("읽는 말을 원래 이름으로 되돌렸어요"); }
+      else if (cur) { await window.Store.update("recipe_extras", cur.id, { data: { say } }); cur.say = say; setStatus('✅ 이제 "' + say + '" 라고 읽어요'); }
+      else { const row = await window.Store.insert("recipe_extras", Object.assign({ kind: "readname", cat, title: shown, data: { say }, sort: 0 }, uidOf ? { user_id: uidOf } : {})); aliases.set(key, { id: row.id, say }); setStatus('✅ 이제 "' + say + '" 라고 읽어요'); }
+      paint();
+      if (TTS && say && say !== shown) { stopRead(); try { const u = new SpeechSynthesisUtterance(speakText(say)); u.lang = "ko-KR"; u.rate = RATES[rateIdx][1]; TTS.speak(u); } catch (e) {} }   // 바로 들어 보기
+    } catch (e) { alert("저장하지 못했어요: " + (e.message || e)); }
+  }
+  // 메뉴를 찾았거나 골랐으면 바로 읽기 (켜져 있을 때만)
+  function autoRead() {
+    if (!wantAuto) return;
+    if (Date.now() - wantAuto > 2500 || !autoOn || !TTS) { wantAuto = 0; return; }   // 꺼져 있을 때 눌린 건 버리기 (나중에 켰을 때 저절로 읽지 않게)
+    const dlg = document.querySelector("#rb-dlg[open]"), box = dlg ? (dlg.querySelector(".rbf") || dlg.querySelector(".rb-dt")) : root.querySelector(".rb-main .rb-dt");
+    if (!box) return;
+    wantAuto = 0; loadNames().then(() => startRead(box));
+  }
+
   // ---------- 화면이 다시 그려질 때마다 다시 붙이기 ----------
-  let raf = 0; const again = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!root.querySelector(".rv-bar") && root.querySelector(".rb-side")) paint(); ensureRead(); }); };
+  let raf = 0; const again = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!root.querySelector(".rv-bar") && root.querySelector(".rb-side")) paint(); ensureRead(); autoRead(); }); };
   new MutationObserver(again).observe(root, { childList: true, subtree: true });
   function watchDlg() { const d = document.getElementById("rb-dlg"); if (!d || d.__rv) return; d.__rv = 1; new MutationObserver(again).observe(d, { childList: true, subtree: true }); d.addEventListener("close", stopRead); }
   new MutationObserver(() => { watchDlg(); again(); }).observe(document.body, { childList: true });
   window.addEventListener("pagehide", stopRead);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopRead(); });
-  watchDlg(); again();
+  watchDlg(); again(); setTimeout(loadNames, 2500);
 })();

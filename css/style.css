@@ -2593,3 +2593,5 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .rv-read.on { background: #e5484d; }
 .rbf-l .rv-read { margin: 8px 0 4px; }
 .rv-rate { display: inline-flex; align-items: center; border: 1px solid #b9d3dc; border-radius: 12px; background: #fff; color: #12333d; font-size: 15px; font-weight: 700; padding: 10px 14px; min-height: 44px; margin: 4px 0 10px 8px; cursor: pointer; }
+.rv-auto { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #b9d3dc; border-radius: 12px; background: #fff; color: #12333d; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rv-auto.on { background: #e8f5ff; border-color: #2563eb; color: #1e40af; }

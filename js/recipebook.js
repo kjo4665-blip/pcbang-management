@@ -248,7 +248,7 @@
         else await Store.insert("recipe_menus", { user_id: uid, cat: m.cat, name: m.name, variant: m.variant || "", steps: m.steps, is_new: m.is_new, sort: m.sort });
       }
       if (replace) for (const x of have.values()) await Store.remove("recipe_menus", x.id);
-      for (const e of extras.filter((x) => x.kind !== "link")) await Store.remove("recipe_extras", e.id);
+      for (const e of extras.filter((x) => x.kind !== "link" && x.kind !== "readname")) await Store.remove("recipe_extras", e.id);   // 링크·"읽을 때 쓰는 말"은 시트 다시 불러와도 유지
       for (const e of d.extras) await Store.insert("recipe_extras", { user_id: uid, kind: e.kind, cat: e.cat, title: e.title, data: e.data, sort: e.sort });
       await load();
     } catch (e) { msg("불러오기 실패: " + (e.message || e)); alert("불러오기 실패: " + (e.message || e)); }
