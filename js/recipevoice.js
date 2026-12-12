@@ -151,9 +151,10 @@
     t = t.replace(/\d+(?:\.\d+)?/g, (m) => sinoNum(m));   // 남은 숫자는 한자어로
     return t.replace(/\s+/g, " ").trim();
   }
-  const RATES = [["느리게", 0.75], ["보통", 0.95], ["빠르게", 1.2]], PAUSE_MS = 1200;
-  let rateIdx = 1, timer = 0, runId = 0, lastBox = null, cur = null;   // cur = 지금 읽는 레시피 { box, parts, idx }
+  const RATES = [["느리게", 0.75], ["보통", 0.95], ["빠르게", 1.2]], PAUSES = [["짧게", 500], ["보통", 1200], ["길게", 2500], ["아주 길게", 4000]];
+  let pauseIdx = 1, rateIdx = 1, timer = 0, runId = 0, lastBox = null, cur = null;   // cur = 지금 읽는 레시피 { box, parts, idx }
   try { const v = Number(localStorage.getItem("pcb_rv_rate")); if (v >= 0 && v < RATES.length && localStorage.getItem("pcb_rv_rate") !== null) rateIdx = v; } catch (e) {}
+  try { const p = localStorage.getItem("pcb_rv_pause"); if (p !== null && Number(p) >= 0 && Number(p) < PAUSES.length) pauseIdx = Number(p); } catch (e) {}
   const catOf = (box) => ((box.querySelector(".rb-tag:not(.new), .rbf-tg span:not(.n)") || {}).textContent || "").trim();
   const sayName = (box, shown) => { const a = aliases.get(catOf(box) + "|" + shown); return a && a.say ? a.say : shown; };
   function mark(i) {   // 읽는 단계를 화면에서 강조
@@ -172,7 +173,7 @@
       cur.idx = k; mark(k);
       if (k >= parts.length) { reading = false; syncRead(); if (cur) cur.box.querySelectorAll(".rv-cur").forEach((x) => x.classList.remove("rv-cur")); return; }
       const u = new SpeechSynthesisUtterance(speakText(parts[k])); u.lang = "ko-KR"; u.rate = RATES[rateIdx][1];
-      const next = () => { if (my !== runId) return; timer = setTimeout(() => say(k + 1), k === 0 || k >= parts.length - 2 ? 400 : PAUSE_MS); };   // 단계 사이 잠깐 쉬기
+      const next = () => { if (my !== runId) return; timer = setTimeout(() => say(k + 1), k === 0 || k >= parts.length - 2 ? 400 : PAUSES[pauseIdx][1]); };   // 단계 사이 잠깐 쉬기
       u.onend = next; u.onerror = () => { if (my === runId && k === i) { reading = false; syncRead(); } };
       try { TTS.speak(u); } catch (e) { stopRead(); }
     };
@@ -206,6 +207,7 @@
   function syncRead() {
     document.querySelectorAll(".rv-read").forEach((b) => { b.classList.toggle("on", reading); b.textContent = reading ? "⏹ 읽기 멈춤" : "🔊 읽어주기"; });
     document.querySelectorAll(".rv-rate").forEach((b) => { b.textContent = "속도: " + RATES[rateIdx][0]; });
+    document.querySelectorAll(".rv-pause").forEach((b) => { b.textContent = "쉬는 시간: " + PAUSES[pauseIdx][0]; });
   }
   function ensureRead() {
     if (!TTS) return;
@@ -218,11 +220,13 @@
       ctl.innerHTML = `<button type="button" data-ctl="prev">⏮ 이전</button><button type="button" data-ctl="again">🔁 다시</button><button type="button" data-ctl="next">다음 ⏭</button>`;
       ctl.addEventListener("click", (ev) => { const k = ev.target.closest("[data-ctl]"); if (!k) return; ev.stopPropagation(); control(k.dataset.ctl, bx); });
       let ed = null;
-      if (isAdmin()) { ed = document.createElement("button"); ed.type = "button"; ed.className = "rv-rate rv-alias"; ed.textContent = "✏ 읽는 말";
+      if (isAdmin()) { ed = document.createElement("button"); ed.type = "button"; ed.className = "rv-alias"; ed.textContent = "✏ 읽는 말";
         ed.addEventListener("click", (ev) => { ev.stopPropagation(); editAlias(box.classList.contains("rbf-l") ? box.parentElement : box); }); }
       const r = document.createElement("button"); r.type = "button"; r.className = "rv-rate"; r.textContent = "속도: " + RATES[rateIdx][0];
       r.addEventListener("click", (ev) => { ev.stopPropagation(); rateIdx = (rateIdx + 1) % RATES.length; try { localStorage.setItem("pcb_rv_rate", String(rateIdx)); } catch (e) {} syncRead(); if (reading && cur) play(Math.max(0, cur.idx)); });   // 읽는 중이면 바뀐 속도로 처음부터 다시
-      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { h.insertAdjacentElement("afterend", ctl); if (ed) h.insertAdjacentElement("afterend", ed); h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { box.insertBefore(ctl, box.firstChild); if (ed) box.insertBefore(ed, box.firstChild); box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
+      const ps = document.createElement("button"); ps.type = "button"; ps.className = "rv-pause"; ps.textContent = "쉬는 시간: " + PAUSES[pauseIdx][0];
+      ps.addEventListener("click", (ev) => { ev.stopPropagation(); pauseIdx = (pauseIdx + 1) % PAUSES.length; try { localStorage.setItem("pcb_rv_pause", String(pauseIdx)); } catch (e) {} syncRead(); });   // 다음 단계부터 바로 적용
+      const h = box.querySelector(".rb-dt h2, .rbf-nm"); if (h && h.parentNode === box) { h.insertAdjacentElement("afterend", ctl); if (ed) h.insertAdjacentElement("afterend", ed); h.insertAdjacentElement("afterend", ps); h.insertAdjacentElement("afterend", r); h.insertAdjacentElement("afterend", b); } else { box.insertBefore(ctl, box.firstChild); if (ed) box.insertBefore(ed, box.firstChild); box.insertBefore(ps, box.firstChild); box.insertBefore(r, box.firstChild); box.insertBefore(b, box.firstChild); }
     });
   }
 
