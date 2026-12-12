@@ -1,0 +1,20 @@
+// 📦 부족 재고 개수의 "한 가지 기준": 홈 칸·부족재고 화면·알림창이 모두 이걸 씁니다.
+// 기준 = 재고 ≤ 최소수량(최소수량 0 초과) 이면서, 이미 주문해서 입고를 기다리는 품목과 최근 24시간 안에 자동 담기로 처리된 품목은 제외.
+(function () {
+  async function handledIds() {
+    const ids = new Set();
+    try {
+      const c = window.Store.client(), since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const [cjr, odr] = await Promise.all([
+        c.from("cart_jobs").select("product_id,status,note").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).limit(500),
+        c.from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000),
+      ]);
+      (cjr.data || []).forEach((j) => { if (j.product_id && !(j.status === "skipped" && /중지/.test(j.note || ""))) ids.add(j.product_id); });
+      (odr.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) ids.add(o.product_id); });
+    } catch (e) {}
+    return ids;
+  }
+  const isLow = (p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
+  async function list(prods) { const h = await handledIds(); return prods.filter((p) => isLow(p) && !h.has(p.id)); }
+  window.LowCount = { handledIds, isLow, list };
+})();

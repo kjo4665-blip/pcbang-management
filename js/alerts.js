@@ -77,7 +77,7 @@
       }
       if (cfg.types.low) {
         const ps = await Store.list("products", { order: "name", ascending: true });
-        const low = ps.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
+        const low = window.LowCount ? await window.LowCount.list(ps) : ps.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));   // 홈·부족재고 화면과 같은 기준
         if (low.length) once("low:" + low.map((p) => p.id + ":" + p.qty).sort().join(",").slice(0, 400), `📦 부족 재고 ${low.length}개`, low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외" : ""), "stock", "재고가 부족합니다. " + low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외 " + (low.length - 3) + "개" : ""));
       }
       if (cfg.types.missing) {
