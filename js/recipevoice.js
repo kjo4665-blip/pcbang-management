@@ -204,7 +204,13 @@
     if (!cur.n) k = 0;
     play(k);
   }
+  // 읽는 동안 화면이 꺼지지 않게 (지원하는 브라우저만. 다 읽거나 멈추면 바로 풀어 줌)
+  let wl = null;
+  async function holdScreen() { try { if (!navigator.wakeLock || wl) return; const l = await navigator.wakeLock.request("screen"); if (!reading) { try { l.release(); } catch (e) {} return; } wl = l; try { l.addEventListener("release", () => { if (wl === l) wl = null; }); } catch (e) {} } catch (e) {} }
+  function freeScreen() { try { if (wl) { const l = wl; wl = null; l.release(); } } catch (e) {} }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && reading) holdScreen(); });   // 화면을 숨겼다 돌아오면 다시 잡음
   function syncRead() {
+    if (reading) holdScreen(); else freeScreen();
     document.querySelectorAll(".rv-read").forEach((b) => { b.classList.toggle("on", reading); b.textContent = reading ? "⏹ 읽기 멈춤" : "🔊 읽어주기"; });
     document.querySelectorAll(".rv-rate").forEach((b) => { b.textContent = "속도: " + RATES[rateIdx][0]; });
     document.querySelectorAll(".rv-pause").forEach((b) => { b.textContent = "쉬는 시간: " + PAUSES[pauseIdx][0]; });
