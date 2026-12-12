@@ -62,6 +62,7 @@
 
   // ---- 확인 ----
   async function check() {
+    if (document.body.classList.contains("is-counter")) return;   // 카운터 PC는 채팅 알림만 받습니다 (재고·공지 등 팝업·음성 없음)
     const fresh = [];
     const once = (key, title, body, tab, say) => { if (cfg.done[key]) return; cfg.done[key] = Date.now(); fresh.push([title, body, tab, say]); };
     try {

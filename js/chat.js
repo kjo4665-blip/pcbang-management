@@ -246,9 +246,11 @@
     } catch (e) {}
     try { setTimeout(() => { const u = new SpeechSynthesisUtterance(say || "메시지가 도착했습니다"); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); }, 450); } catch (e) {}
   }
-  // 카운터 전용 큰 알림: 관리자(집 PC·폰)가 보낸 글이 오면 30초마다 소리 반복 + 가운데 창 + 탭 제목 깜빡임, 확인을 누르면 멈춤
-  let alertEl = null, alertTimer = null, flashTimer = null, baseTitle = "";
-  function stopAlert() { if (alertTimer) clearInterval(alertTimer); if (flashTimer) clearInterval(flashTimer); alertTimer = flashTimer = null; if (alertEl) { alertEl.remove(); alertEl = null; } if (baseTitle) { document.title = baseTitle; baseTitle = ""; } try { speechSynthesis.cancel(); } catch (e) {} }
+  // 카운터 전용 큰 알림: 사장님(집 PC·폰)이 보낸 글이 오면 "사장님 메시지가 도착했습니다" → 확인 안 하면 5분마다 "채팅창을 확인해주세요"
+  // 5분 넘게 확인 안 한 상태에서 사장님이 또 보내면 "채팅창을 확인 후 응답해 주세요"
+  const MSG_FIRST = "사장님 메시지가 도착했습니다", MSG_REPEAT = "채팅창을 확인해주세요", MSG_AGAIN = "채팅창을 확인 후 응답해 주세요", REPEAT_MS = 300000;
+  let alertEl = null, alertTimer = null, flashTimer = null, baseTitle = "", alertSince = 0;
+  function stopAlert() { if (alertTimer) clearInterval(alertTimer); if (flashTimer) clearInterval(flashTimer); alertTimer = flashTimer = null; alertSince = 0; if (alertEl) { alertEl.remove(); alertEl = null; } if (baseTitle) { document.title = baseTitle; baseTitle = ""; } try { speechSynthesis.cancel(); } catch (e) {} }
   function counterAlert(m) {
     const txt = m.body ? m.body : (m.image_path ? "(사진)" : "");
     // 카운터가 이 채팅창을 보고 있거나 글을 쓰는 중이면 방해하지 않는다: 짧은 소리만 내고 큰 알림·창 이동·반복은 하지 않음
@@ -256,14 +258,18 @@
     try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {}   // 확장 프로그램이 있으면 최소화된 창을 중앙 맨 앞으로
     if (!alertEl) {
       alertEl = document.createElement("div"); alertEl.className = "ctr-alert";
-      alertEl.innerHTML = '<div class="ctr-alert-box"><div class="ctr-alert-ic">🔔</div><div class="ctr-alert-t">관리자 메시지가 도착하였습니다.</div><div class="ctr-alert-m"></div><button class="btn primary" id="ctr-alert-ok">확인</button></div>';
+      alertEl.innerHTML = '<div class="ctr-alert-box"><div class="ctr-alert-ic">🔔</div><div class="ctr-alert-t">사장님 메시지가 도착했습니다.</div><div class="ctr-alert-m"></div><button class="btn primary" id="ctr-alert-ok">확인</button></div>';
       document.body.appendChild(alertEl);
       alertEl.querySelector("#ctr-alert-ok").addEventListener("click", () => { stopAlert(); const t = document.querySelector('.tab[data-tab="chat"]'); if (t) t.click(); });
       alertEl.style.pointerEvents = "none"; alertEl.querySelector(".ctr-alert-box").style.pointerEvents = "auto";   // 알림 뒤쪽 채팅 입력창도 눌러서 글을 쓸 수 있게
       const ci = document.querySelector("#chat-input"); if (ci) { const quiet = () => { ci.removeEventListener("input", quiet); stopAlert(); }; ci.addEventListener("input", quiet); }   // 글을 쓰기 시작하면 확인한 것으로 보고 알림을 끈다
-      chime("관리자 메시지가 도착했습니다"); alertTimer = setInterval(() => { if (document.visibilityState === "visible" && (isChatWin || chatVisible())) return; chime("관리자 메시지가 도착했습니다"); try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {} }, 180000);   // 확인을 안 누르면 3분마다 반복 (카운터가 채팅창을 쓰는 중이면 건너뜀)
+      alertSince = Date.now(); chime(MSG_FIRST); alertTimer = setInterval(() => { if (document.visibilityState === "visible" && (isChatWin || chatVisible())) return; chime(MSG_REPEAT); try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {} }, REPEAT_MS);   // 확인을 안 누르면 5분마다 반복 (카운터가 채팅창을 쓰는 중이면 건너뜀)
       baseTitle = document.title.replace(/^\(\d+\)\s*/, ""); let on = false;
-      flashTimer = setInterval(() => { on = !on; document.title = on ? "🔔 관리자 메시지 도착!" : baseTitle; }, 900);
+      flashTimer = setInterval(() => { on = !on; document.title = on ? "🔔 사장님 메시지 도착!" : baseTitle; }, 900);
+    } else if (alertSince && Date.now() - alertSince >= REPEAT_MS) {
+      // 5분 넘게 확인하지 않았는데 사장님이 또 보냄
+      chime(MSG_AGAIN); try { window.postMessage({ src: "pcb-app", type: "raise-chat" }, location.origin); } catch (e) {}
+      const tt = alertEl.querySelector(".ctr-alert-t"); if (tt) tt.textContent = MSG_AGAIN + ".";
     }
     const mm = alertEl.querySelector(".ctr-alert-m"); mm.textContent = txt.length > 120 ? txt.slice(0, 120) + "…" : txt;
   }
