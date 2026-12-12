@@ -121,7 +121,13 @@
   // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
   function openManual(k) {
     const its = cache.filter((p) => isLow(p) && lowKey(p) === k).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-    const w = window.open("", "pcb_manual_" + k, "width=560,height=800,left=80,top=40,resizable=yes,scrollbars=yes");
+    let w = null, ifr = null;
+    if (window.IS_MOBILE) {   // 폰: 새 창 대신 화면 안 창으로 (닫기 버튼으로 돌아옴)
+      const ov = document.createElement("div"); ov.className = "pcb-sheet";
+      ov.innerHTML = '<div class="pcb-sheet-bar"><button type="button" class="btn small">✕ 닫기</button></div><iframe title="수동 담기"></iframe>';
+      document.body.appendChild(ov); ov.querySelector("button").addEventListener("click", () => ov.remove());
+      ifr = ov.querySelector("iframe"); w = { document: ifr.contentDocument, focus() {} };
+    } else w = window.open("", "pcb_manual_" + k, "width=560,height=800,left=80,top=40,resizable=yes,scrollbars=yes");
     if (!w) return setMsg("팝업이 막혔어요. 주소창 오른쪽에서 이 사이트의 팝업을 허용해 주세요.");
     const E = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const rows = its.map((p) => { const need = Math.max(0, Number(p.target_qty || 0) - Number(p.qty || 0)), u = E(p.unit || "개");
@@ -130,6 +136,7 @@
     w.document.open();
     w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${E(k)} 수동 담기</title><style>body{font-family:system-ui,"Malgun Gothic",sans-serif;margin:0;background:#fff8ee;color:#2a2a2a}header{position:sticky;top:0;background:#fff;border-bottom:2px solid #f0c48a;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:18px;margin:0;flex:1}a.cart{background:#e8741f;color:#fff;padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px}ul{list-style:none;margin:0;padding:12px 14px;display:grid;gap:10px}li{display:flex;gap:12px;background:#fff;border:1px solid #ecd7b8;border-radius:12px;padding:10px}.ph{width:72px;height:72px;flex:none;border-radius:8px;background:#f3e8d6;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}.in{min-width:0}.m{color:#888;font-size:12px}.q{font-size:14px;margin:4px 0}.nd{color:#c0392b;font-weight:700}.lk{display:inline-block;background:#2b6cd8;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:700}.nl{color:#aaa;font-size:13px}.e{padding:30px;text-align:center;color:#888}</style></head><body><header><h1>✋ ${E(k)} 수동 담기 · ${its.length}종</h1>${cg ? `<a class="cart" href="${cg[1]}" target="_blank" rel="noopener">🛒 ${E(k)} 장바구니 가기</a>` : ""}</header>${its.length ? `<ul>${rows}</ul>` : `<p class="e">부족한 품목이 없어요.</p>`}</body></html>`);
     w.document.close(); w.focus();
+    if (ifr) ifr.contentDocument.querySelectorAll('a[target="_blank"]').forEach((a) => { a.target = "_top"; a.addEventListener("click", () => { try { window.__pcbMarkOut && window.__pcbMarkOut(); } catch (e) {} }); });   // 폰: 링크는 지금 화면에서 열기
   }
   function renderLowHead() {
     const el = $("#low-cards"); if (!el) return;

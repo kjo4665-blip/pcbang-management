@@ -35,7 +35,7 @@
     if (d && pw && !pw.closed) { try { pw.focus(); } catch (e) {} return d; }
     if (d && !pw) { d.hidden = false; return d; }
     pw = null; let w = null;
-    try { w = window.open("", "pcb_orderchk", `width=980,height=900,left=${Math.max(0, Math.round((screen.width - 980) / 2))},top=30`); } catch (e) {}
+    try { if (!window.IS_MOBILE) w = window.open("", "pcb_orderchk", `width=980,height=900,left=${Math.max(0, Math.round((screen.width - 980) / 2))},top=30`); } catch (e) {}
     if (w && w.document) {
       pw = w;
       w.document.open(); w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>주문내역 확인</title></head><body class="oc-winbody"></body></html>'); w.document.close();

@@ -10,8 +10,10 @@
   // 그래서 "3분 넘게 화면을 안 본 뒤 새로 불러온 경우"도 새로 연 것으로 보고 첫 화면으로 보냅니다.
   const HID = "pcb_hidden_at";
   let startedTab = "", startedAt = 0;
+  // 폰에서 상품·채팅 링크로 잠깐 나갔다가 뒤로 가기로 돌아온 경우는 첫 화면으로 보내지 않음 (mobilelinks.js가 표시)
+  const cameBack = () => { try { const t = Number(sessionStorage.getItem("pcb_nav_out") || 0); sessionStorage.removeItem("pcb_nav_out"); return t && Date.now() - t < 3 * 3600000; } catch (e) { return false; } };
   try {
-    const t0 = Number(sessionStorage.getItem(HID) || 0), stale = !document.hidden && t0 && Date.now() - t0 >= 3 * 60000;
+    const t0 = Number(sessionStorage.getItem(HID) || 0), stale = !document.hidden && t0 && Date.now() - t0 >= 3 * 60000 && !cameBack();
     if (!sessionStorage.getItem(SS) || stale) {
       sessionStorage.setItem(SS, "1"); if (!document.hidden) sessionStorage.removeItem(HID);
       const k = cached(); startedTab = k; startedAt = Date.now();
@@ -22,7 +24,7 @@
   document.addEventListener("visibilitychange", () => {
     try {
       if (document.hidden) { localStorage.setItem(HID, String(Date.now())); sessionStorage.setItem(HID, String(Date.now())); return; }
-      const t0 = Number(localStorage.getItem(HID) || 0); localStorage.removeItem(HID); sessionStorage.removeItem(HID); if (!t0 || Date.now() - t0 < 3 * 60000) return;   // 다시 보이면 기록을 지워 둠 (그 뒤 새로고침 때 첫 화면으로 튀지 않게)
+      const t0 = Number(localStorage.getItem(HID) || 0); localStorage.removeItem(HID); sessionStorage.removeItem(HID); if (!t0 || Date.now() - t0 < 3 * 60000 || cameBack()) return;   // 다시 보이면 기록을 지워 둠 (그 뒤 새로고침 때 첫 화면으로 튀지 않게)
       if (document.querySelector("dialog[open]")) return;
       const k = cached(), cur = document.querySelector(".tab.is-active"); if (k && (!cur || cur.dataset.tab !== k)) goTab(k);
     } catch (e) {}
