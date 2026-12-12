@@ -22,20 +22,21 @@ self.addEventListener("fetch", (e) => {
 // 매장 이름이 있으면 큰 배너 그림을 그 이름으로 직접 그립니다 (실패하면 기본 배너 사용).
 async function makeBanner(name) {
   try {
-    const W = 1024, H = 512;
+    // 알림창에서 너무 크게 보이지 않도록 납작한 띠 모양(약 3.6:1)으로 그립니다.
+    const W = 1024, H = 288;
     const c = new OffscreenCanvas(W, H), g = c.getContext("2d");
     const F = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
     g.fillStyle = "#f5a600"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#fff7ec";
-    const x = 28, y = 28, w = W - 56, h = H - 56, r = 36;
+    const x = 18, y = 18, w = W - 36, h = H - 36, r = 28;
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill();
     g.textAlign = "center"; g.textBaseline = "middle";
-    let size = 110;
+    let size = 84;
     g.fillStyle = "#4a2b0f";
-    do { g.font = "800 " + size + "px " + F; size -= 4; } while (g.measureText(name).width > W - 140 && size > 28);
-    g.fillText(name, W / 2, H / 2 - 20);
-    g.fillStyle = "#e8541c"; g.font = "700 46px " + F;
-    g.fillText("매장 알림", W / 2, H / 2 + 100);
+    do { g.font = "800 " + size + "px " + F; size -= 4; } while (g.measureText(name).width > W - 120 && size > 28);
+    g.fillText(name, W / 2, H / 2 - 24);
+    g.fillStyle = "#e8541c"; g.font = "700 38px " + F;
+    g.fillText("매장 알림", W / 2, H / 2 + 62);
     const blob = await c.convertToBlob({ type: "image/png" });
     const buf = new Uint8Array(await blob.arrayBuffer());
     let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
