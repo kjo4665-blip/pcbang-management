@@ -84,7 +84,35 @@
       } else { g.font = `700 ${fs}px ${f}`; g.fillText(nm || pr, W / 2, cy + fs * 0.35); }
     }
   }
-  const redraw = () => { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); };
+  const redraw = () => { if (drawQueued) return; drawQueued = true; const w = root.ownerDocument.defaultView || window; w.requestAnimationFrame(() => { drawQueued = false; draw(); }); };   // 새 창에 있을 땐 그 창의 타이머를 써야 멈추지 않음
+
+  // ---------- 새 창 (PC만) : 화면 전체를 새 창으로 옮겨 레시피북·사진 폴더 옆에 띄워 놓고 작업 ----------
+  let pw = null, pwTimer = 0;
+  const inWin = () => root.ownerDocument !== document;
+  const holder = () => document.getElementById("view-menuboard");
+  function popOut() {
+    if (pw && !pw.closed) { try { pw.focus(); } catch (e) {} return; }
+    let w = null;
+    try { w = window.open("", "pcb_menuboard", `width=1180,height=900,left=${Math.max(0, Math.round((screen.width - 1180) / 2))},top=30`); } catch (e) {}
+    if (!w || !w.document) { S.msg = "새 창이 막혀 있어요. 주소창 오른쪽의 팝업 차단을 풀어 주세요."; return render(); }
+    w.document.open(); w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>메뉴판 만들기</title></head><body class="mb-winbody"></body></html>'); w.document.close();
+    try { const st = w.document.createElement("style"); st.textContent = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join("\n"); } catch (e) { return ""; } }).join("\n"); w.document.head.appendChild(st); } catch (e) {}
+    try { const cs = getComputedStyle(document.body); w.document.body.style.cssText = `margin:0;padding:16px;background:${cs.backgroundColor};font-family:${cs.fontFamily};color:${cs.color}`; } catch (e) {}
+    try { w.document.body.dataset.theme = document.body.dataset.theme || ""; } catch (e) {}   // 색 변수(--accent 등)가 테마에 걸려 있어서 같이 맞춤
+    pw = w;
+    w.document.body.appendChild(w.document.adoptNode(root));   // 같은 화면 조각을 그대로 새 창으로 옮김 (입력한 내용·사진 유지)
+    const h = holder(); if (h) { const a = document.createElement("div"); a.id = "mb-away"; a.className = "card"; a.innerHTML = '<p>🗗 메뉴판 만들기를 새 창에서 작업 중이에요.</p><div class="mb-row"><button class="btn" id="mb-away-f">새 창 앞으로</button><button class="btn" id="mb-away-b">여기로 가져오기</button></div>'; h.appendChild(a);
+      a.querySelector("#mb-away-f").onclick = () => { try { pw.focus(); } catch (e) {} };
+      a.querySelector("#mb-away-b").onclick = () => { try { pw.close(); } catch (e) {} popIn(); }; }
+    try { w.addEventListener("pagehide", popIn); } catch (e) {}
+    clearInterval(pwTimer); pwTimer = setInterval(() => { if (!pw || pw.closed) popIn(); }, 700);
+    render(); try { w.focus(); } catch (e) {}
+  }
+  function popIn() {   // 새 창이 닫히면 화면 조각을 다시 앱으로 가져옴
+    if (!pw) return; pw = null; clearInterval(pwTimer); pwTimer = 0;
+    const h = holder(); try { const a = h && h.querySelector("#mb-away"); if (a) a.remove(); if (h) h.appendChild(document.adoptNode(root)); } catch (e) {}
+    render();
+  }
 
   // ---------- 화면 ----------
   function render() {
@@ -92,7 +120,7 @@
     root.innerHTML = `
     <div class="mb">
       <div class="mb-l card">
-        <h3>🖼 메뉴판 만들기</h3>
+        <div class="mb-hd"><h3>🖼 메뉴판 만들기</h3>${inWin() ? `<button class="btn small" data-a="popin">↩ 앱 화면으로 돌아가기</button>` : window.IS_MOBILE ? "" : `<button class="btn small" data-a="popout">🗗 새 창으로 열기</button>`}</div>
         <label class="mb-lb">1. 메뉴 이름 · 가격</label>
         <div class="mb-row"><input id="mb-name" list="mb-names" placeholder="메뉴 이름 (레시피북에서 고르기)" value="${esc(S.name)}" /><input id="mb-price" inputmode="numeric" placeholder="가격" value="${esc(S.price)}" style="max-width:110px;text-align:right" /></div>
         <datalist id="mb-names">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
@@ -159,6 +187,8 @@
   async function onClick(e) {
     const a = e.target.closest("[data-a]"); if (!a) return;
     const k = a.dataset.a;
+    if (k === "popout") return popOut();
+    if (k === "popin") { try { pw && pw.close(); } catch (x) {} return popIn(); }
     if (k === "mode") { S.mode = a.dataset.m; S.msg = ""; render(); if (S.mode === "ai" && aiOk === null) checkAi(); return; }
     if (k === "size") { S.size = a.dataset.s; S.ox = S.oy = 0; return render(); }
     if (k === "reset") { S.ox = S.oy = 0; S.scale = 100; return render(); }
@@ -178,7 +208,7 @@
       } catch (er) { S.msg = "저장 실패: " + (er.message || er); }
       return render();
     }
-    if (k === "save") { await rememberPrice(); const b = await blobOf(); const u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = fname(); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return; }
+    if (k === "save") { await rememberPrice(); const b = await blobOf(); const dd = root.ownerDocument, u = URL.createObjectURL(b), l = dd.createElement("a"); l.href = u; l.download = fname(); dd.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return; }
     if (k === "share") { await rememberPrice(); const b = await blobOf(), f = new File([b], fname(), { type: "image/png" }); try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: S.name || "메뉴판" }); else { S.msg = "이 기기는 공유를 지원하지 않아요. PNG로 저장을 눌러 주세요."; render(); } } catch (x) {} return; }
   }
   root.addEventListener("click", onClick);

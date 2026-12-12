@@ -2646,3 +2646,6 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .mb-msg { margin: 10px 0 0; padding: 8px 10px; background: #fff7e0; border-radius: 8px; font-size: 14px; }
 .mb-cv { width: 100%; height: auto; border: 1px solid #d6e2e7; border-radius: 12px; background: #fff; touch-action: none; cursor: grab; }
 @media (max-width: 899px) { .mb { grid-template-columns: 1fr; } .mb-r { order: -1; } }
+.mb-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mb-hd h3 { margin: 0; }
+.mb-winbody .mb { max-width: 1400px; margin: 0 auto; }
