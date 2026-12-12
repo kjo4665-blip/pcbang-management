@@ -6,8 +6,8 @@
     try {
       const c = window.Store.client(), since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const [cjr, odr] = await Promise.all([
-        c.from("cart_jobs").select("product_id,status,note").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).limit(500),
-        c.from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000),
+        window.Store.shared("cj24", () => c.from("cart_jobs").select("product_id,status,note,updated_at").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).order("updated_at", { ascending: true }).limit(500)),
+        window.Store.shared("openOrders", () => c.from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000)),
       ]);
       (cjr.data || []).forEach((j) => { if (j.product_id && !(j.status === "skipped" && /중지/.test(j.note || ""))) ids.add(j.product_id); });
       (odr.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) ids.add(o.product_id); });

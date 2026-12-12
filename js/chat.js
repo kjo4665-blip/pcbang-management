@@ -36,13 +36,16 @@
   let savedPc = "";
   const names = { pc: "까치산 레벨업PC", phone: "관리자" }; // 이름은 언제든 ✎ 이름 바꾸기로 변경 (서버에 저장되어 PC·폰에 같이 적용)
   const who = (d, sender, ctr) => { if (ctr) return { name: sender && sender !== "카운터" ? "카운터 · " + sender : "카운터", ic: '<i class="lv-ic ctr-ic">카운터</i>' }; const w = String(d || "").startsWith("💻") ? { name: names.pc, ic: '<i class="lv-ic">LV</i>' } : { name: names.phone, ic: '<i class="ph-ic">📱</i>' }; if (sender) w.name = sender; else w.name = "사장님"; return w; };   // 카운터가 아니고 보낸 사람 이름이 없는 글 = 사장님(예전 글 포함)
-  async function loadNames() {
+  let namesOk = false;
+  async function loadNames(again) {
+    if (again === true && namesOk) return;
     const { data } = await sb().from("chat_settings").select("pc_name,phone_name").maybeSingle();
+    namesOk = true;
     if (data) { savedPc = data.pc_name || ""; names.phone = data.phone_name || names.phone; }
     names.pc = savedPc || defPc();
     document.querySelectorAll(".cm").forEach((el) => { const w = who(el.dataset.dev, el.dataset.sender, el.dataset.ctr); const f = el.querySelector(".cm-from"); if (f) f.innerHTML = `${w.ic}<span>${esc(w.name)}</span>`; });
   }
-  setTimeout(() => { Promise.resolve().then(loadNames).catch(() => {}); }, 2500); setTimeout(() => { Promise.resolve().then(loadNames).catch(() => {}); }, 6000);
+  setTimeout(() => { Promise.resolve().then(loadNames).catch(() => {}); }, 2500); setTimeout(() => { Promise.resolve().then(() => loadNames(true)).catch(() => {}); }, 6000);
   async function renameDevices() {
     const a = prompt("💻 PC 이름 (채팅에 표시됩니다. 비우면 매장 이름으로 자동)", names.pc); if (a === null) return;
     const b = prompt("📱 폰 이름 (채팅에 표시됩니다)", names.phone); if (b === null) return;

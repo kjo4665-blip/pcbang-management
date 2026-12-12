@@ -24,11 +24,11 @@
   async function loadCj() {
     try {
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const { data } = await Store.client().from("cart_jobs").select("product_id,status,note,updated_at").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).order("updated_at", { ascending: true }).limit(500);
+      const { data } = await Store.shared("cj24", () => Store.client().from("cart_jobs").select("product_id,status,note,updated_at").gte("updated_at", since).in("status", ["added", "failed", "skipped", "soldout", "review"]).order("updated_at", { ascending: true }).limit(500));
       const m = {};
       (data || []).forEach((j) => { if (!j.product_id) return; if (j.status === "skipped" && /중지/.test(j.note || "")) return; m[j.product_id] = j; });
       try { // 물건이 아직 안 들어온 주문(결제 전·후 모두)이 있는 품목도 처리된 것으로 봅니다
-        const od = await Store.client().from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000);
+        const od = await Store.shared("openOrders", () => Store.client().from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000));
         (od.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) m[o.product_id] = { product_id: o.product_id, status: "ordered", note: "주문함·입고 기다리는 중" }; });
       } catch (e) {}
       cj = m;

@@ -44,6 +44,17 @@ window.Store = (function () {
     p.then(() => done(true), () => done(false));
     return p.then((d) => d.slice());
   }
+  // 같은 조회를 여러 화면이 동시에 하면 한 번만 보내고 나눠 씁니다 (진행 중일 때 + 앱을 연 직후 20초 동안 1.5초). 결과는 읽기 전용으로 쓰세요.
+  const shares = new Map();
+  function shared(key, fn) {
+    const e = shares.get(key);
+    if (e && (!e.doneAt || (performance.now() < 20000 && Date.now() - e.doneAt < 1500))) return e.p;
+    const ent = { p: Promise.resolve().then(fn), doneAt: 0 };
+    shares.set(key, ent);
+    const done = (ok) => { ent.doneAt = Date.now(); if (!ok && shares.get(key) === ent) shares.delete(key); };
+    ent.p.then(() => done(true), () => done(false));
+    return ent.p;
+  }
   async function insert(table, row) {
     dropTable(table);
     const { data, error } = await sb.from(table).insert(row).select().single();
@@ -75,5 +86,5 @@ window.Store = (function () {
     }
     dropTable(table);
   }
-  return { init, client, session, signIn, signUp, signOut, list, insert, update, remove, uid, upsert };
+  return { init, client, session, signIn, signUp, signOut, list, shared, insert, update, remove, uid, upsert };
 })();
