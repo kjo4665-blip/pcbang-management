@@ -133,6 +133,7 @@
         <div class="mb-ai">
           <div class="mb-row"><select id="mb-ps">${allPrompts().map((x) => `<option value="${esc(x.id)}" ${x.id === p.id ? "selected" : ""}>${esc(x.title)}${x.def ? " (기본)" : ""}</option>`).join("")}</select></div>
           <p class="mb-pt">${esc(p.text)}</p>
+          <div class="mb-row" style="margin-bottom:8px"><button class="btn small" data-a="pcopy">📋 문장 복사</button><button class="btn small" data-a="gpt">↗ ChatGPT 열기</button><span class="muted" style="font-size:12px">앱 AI 대신 ChatGPT로 고칠 때: 문장 복사 → ChatGPT에 사진과 함께 붙여넣기 → 결과 저장 → 위에서 "사진 올리기"</span></div>
           ${p.mode === "edit" && !S.img ? `<p class="muted">이 문장은 사진을 다듬는 용이에요. 먼저 사진을 올려 주세요.</p>` : ""}
           <div class="mb-row"><button class="btn primary" data-a="ai" ${S.busy ? "disabled" : ""}>${S.busy ? "AI가 만드는 중… (20~60초)" : "✨ AI로 만들기"}</button>
           ${adm ? `<button class="btn small" data-a="pnew">＋ 문장 추가</button>${p.def ? "" : `<button class="btn small" data-a="pedit">✏ 수정</button><button class="btn small" data-a="pdel">🗑 삭제</button>`}` : ""}</div>
@@ -187,6 +188,13 @@
   async function onClick(e) {
     const a = e.target.closest("[data-a]"); if (!a) return;
     const k = a.dataset.a;
+    if (k === "pcopy") {
+      const t = curPrompt().text.replace(/\{메뉴명\}/g, S.name.trim() || "menu");
+      try { await navigator.clipboard.writeText(t); S.msg = "✅ 문장을 복사했어요. ChatGPT에 붙여넣기 하세요."; }
+      catch (x) { try { const ta = root.ownerDocument.createElement("textarea"); ta.value = t; root.ownerDocument.body.appendChild(ta); ta.select(); root.ownerDocument.execCommand("copy"); ta.remove(); S.msg = "✅ 문장을 복사했어요. ChatGPT에 붙여넣기 하세요."; } catch (y) { S.msg = "복사하지 못했어요. 문장을 길게 눌러 직접 복사해 주세요."; } }
+      return render();
+    }
+    if (k === "gpt") { try { window.open("https://chatgpt.com/", "_blank", "noopener"); } catch (x) {} return; }
     if (k === "popout") return popOut();
     if (k === "popin") { try { pw && pw.close(); } catch (x) {} return popIn(); }
     if (k === "mode") { S.mode = a.dataset.m; S.msg = ""; render(); if (S.mode === "ai" && aiOk === null) checkAi(); return; }
