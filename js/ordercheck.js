@@ -147,7 +147,7 @@
     const d = $("#oc-dlg"); if (!d) return; const lock = (v) => d.querySelectorAll("[data-go], #oc-run").forEach((b) => (b.disabled = v)); lock(true);
     try {
       const batch = crypto.randomUUID();
-      const { error } = await Store.client().from("order_scans").insert(vendors.map((v) => ({ batch_id: batch, vendor: v, note: "days=" + days })));
+      const { error } = await Store.client().from("order_scans").insert(vendors.map((v) => ({ batch_id: batch, vendor: v, note: "days=" + days + ";manual" })));   // 사장님이 직접 누른 확인 → 확장프로그램이 업체 간격 제한을 1분으로 줄임
       if (error) throw error;
       vendors.forEach((v) => (scan[v] = { status: "pending", note: "대기 중", log: "" }));
       post({ type: "ping" }); await new Promise((r) => setTimeout(r, 500));

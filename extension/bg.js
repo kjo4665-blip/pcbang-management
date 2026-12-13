@@ -511,7 +511,7 @@ async function pollOrders() {
         // 업체 보호: 접속 차단 중이면 요청하지 않고, 같은 업체를 너무 자주 읽지 않으며, 업체 사이에 천천히 쉽니다
         const gs = (await chrome.storage.local.get("ordGuard")).ordGuard || {}, gv = gs[j.vendor] || {};
         if (gv.blockedUntil && gv.blockedUntil > Date.now()) throw new Error(`접속 차단(Access Denied) 상태라 쉬는 중 — 약 ${Math.ceil((gv.blockedUntil - Date.now()) / 60000)}분 뒤 다시`);
-        const COOL = 5 * 60000;
+        const manual = /manual/.test(j.note || ""), COOL = manual ? 60000 : 5 * 60000;   // 직접 누른 확인은 1분, 자동은 5분
         if (gv.lastAt && Date.now() - gv.lastAt < COOL) throw new Error(`${Math.ceil((Date.now() - gv.lastAt) / 60000)}분 전에 확인함 — 업체 차단 방지로 ${Math.ceil((COOL - (Date.now() - gv.lastAt)) / 60000)}분 뒤 가능`);
         gs[j.vendor] = Object.assign({}, gv, { lastAt: Date.now() }); await chrome.storage.local.set({ ordGuard: gs });
         const pause = 4000 + Math.random() * 6000; L(`업체 보호를 위해 ${Math.round(pause / 1000)}초 천천히 시작합니다…`); await sleep(pause);
