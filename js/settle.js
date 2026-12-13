@@ -168,14 +168,17 @@
     } catch (e) {}
   }
 
+  let csBusy = false;   // 같은 정산이 두 번 저장되는 것을 막습니다 (연속 터치·저장 버튼 2개)
   $("#btn-cs-add").addEventListener("click", async () => {
+    if (csBusy) return;
+    csBusy = true; setTimeout(() => { csBusy = false; }, 6000);
     const msg = (t) => { $("#cs-msg").textContent = t; const m2 = $("#cs-msg2"); if (m2) m2.textContent = t; };
     const actor = $("#cs-actor").value;
     const now = new Date(), pad = (n) => String(n).padStart(2, "0");
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const hh = now.getHours(), shift = hh >= 23 || hh < 7 ? "night" : hh >= 15 ? "afternoon" : "morning";
-    if (!actor) return msg("정산자를 선택해 주세요.");
-    if ($("#cs-system").value === "") return msg("월드클래스 시재를 입력해 주세요.");
+    if (!actor) { csBusy = false; return msg("정산자를 선택해 주세요."); }
+    if ($("#cs-system").value === "") { csBusy = false; return msg("월드클래스 시재를 입력해 주세요."); }
     const r = recalc();
     const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
@@ -190,7 +193,7 @@
       $("#cs-note").value = "";
       loadLast();
       window.ExtraModule && window.ExtraModule.render();
-    } catch (e) { msg("저장 실패: " + e.message); }
+    } catch (e) { csBusy = false; msg("저장 실패: " + e.message); }
   });
 
   $("#view-settle").addEventListener("click", (e) => { if (e.target.closest("[data-cssave]")) $("#btn-cs-add").click(); });

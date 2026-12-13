@@ -54,7 +54,7 @@
     order: (a) => `🛒 발주 요청 · ${names(a.map((x) => x.name))}`,
     pay: (a) => `💳 발주 결제 완료 · ${a.length}건`,
     cancel: (a) => `🚫 발주 취소 · ${a.length}건`,
-    settle: (a) => a.map((x) => `💰 정산 저장 · ${x.date || ""} ${x.shift || ""}${x.diff ? " · 차액 " + won(x.diff) : " · 차액 없음"}`).join("\n"),
+    settle: (a) => a.map((x) => { const sh = { morning: "오전", afternoon: "오후", night: "야간" }[x.shift] || x.shift || ""; const d = String(x.date || "").replace(/^\d{4}-0?(\d+)-0?(\d+)$/, "$1/$2"); return `💰 정산 저장 · ${x.actor ? x.actor + "님 · " : ""}${d} ${sh}${x.diff ? " · 차액 " + won(x.diff) : " · 차액 없음"}`; }).join("\n"),
     handover: (a) => a.map((x) => `📝 인수인계 · ${x.title}${x.urgent ? " (긴급)" : ""}`).join("\n"),
     notice: (a) => a.map((x) => `📢 공지 ${x.edit ? "수정" : "등록"} · ${x.title}`).join("\n"),
     suggest: (a) => a.map((x) => `💡 ${x.kind || "건의"} 접수 · ${x.title}`).join("\n"),
@@ -68,7 +68,7 @@
   function onInsert(table, row, res) {
     row = row || {};
     switch (table) {
-      case "cash_settlements": queue("settle", { date: row.date, shift: row.shift, diff: row.difference }, 1500); break;
+      case "cash_settlements": queue("settle", { date: row.date, shift: row.shift, actor: row.actor, diff: row.difference }, 1500); break;
       case "handovers": queue("handover", { title: row.title, urgent: row.urgent }, 1500); break;
       case "notices": queue("notice", { title: row.title }, 1500); break;
       case "suggestions": queue("suggest", { title: row.title, kind: row.kind === "bug" ? "기능 오류" : row.kind === "inconv" ? "매장 불편" : "건의" }, 1500); break;
