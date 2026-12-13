@@ -2670,3 +2670,7 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 .mc-done-btns { display: grid; gap: 8px; }
 .mc-go, .mc-bk { min-height: 50px; border-radius: 12px; font-size: 16px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; }
 .mc-go { background: #f5a600; border-color: #f5a600; color: #3a2400; font-weight: 700; } .mc-go small { display: block; font-size: 12px; font-weight: 400; }
+
+/* 재고 카드: 사진은 항상 오른쪽 끝에 붙이기 (위쪽에서 .sc-top을 왼쪽 정렬로 덮어쓰던 규칙 때문에 사진이 이름 옆에 떠 있었음) */
+.scard .sc-top { justify-content: space-between !important; }
+.scard:not(.ro) .sc-top .sc-photo { margin-left: auto; }
