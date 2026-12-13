@@ -1,6 +1,7 @@
 // 확장 프로그램 자동 업데이트: 폴더의 새 파일(버전 EXPECTED)이 있는데 크롬이 옛 버전이면, 앱이 확장에게 "다시 불러와"라고 요청합니다.
 (function () {
-  const EXPECTED = "1.9.12";
+  const EXPECTED = "1.9.13";
+  const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return true; };   // a >= b
   const K = "pcb_ext_reload_at";
   function banner(t) {
     let b = document.getElementById("ext-banner");
@@ -9,7 +10,7 @@
   }
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.src !== "pcb-ext" || e.data.type !== "ready") return;
-    const v = e.data.version; if (!v || v === EXPECTED) return;
+    const v = e.data.version; if (!v || newer(v, EXPECTED)) return;   // 같거나 더 새 버전이면 안내하지 않음
     let last = 0; try { last = Number(sessionStorage.getItem(K) || 0); } catch (x) {}
     if (Date.now() - last < 60000) return banner(`확장 프로그램이 ${v}이고 최신은 ${EXPECTED}입니다. chrome://extensions 에서 🔄를 한 번만 눌러 주세요. (이후엔 자동)`);
     try { sessionStorage.setItem(K, String(Date.now())); } catch (x) {}
