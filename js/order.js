@@ -8,7 +8,7 @@
     let ps;
     try { ps = await Store.list("products", { order: "name", ascending: true }); }
     catch (e) { return ($("#od-msg").textContent = "불러오기 실패: " + e.message); }
-    low = ps.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
+    low = ps.filter((p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
     $("#od-count").textContent = `부족 ${low.length}개`;
     const groups = {};
     low.forEach((p) => (groups[p.vendor || "구매처 없음"] ||= []).push(p));

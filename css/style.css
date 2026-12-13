@@ -2674,3 +2674,16 @@ body.fx-off .fx-sample, body.fx-off :is(.pcard, .plr), body.fx-off .fx-done [dat
 /* 재고 카드: 사진은 항상 오른쪽 끝에 붙이기 (위쪽에서 .sc-top을 왼쪽 정렬로 덮어쓰던 규칙 때문에 사진이 이름 옆에 떠 있었음) */
 .scard .sc-top { justify-content: space-between !important; }
 .scard:not(.ro) .sc-top .sc-photo { margin-left: auto; }
+
+/* 🙈 숨기기 — 관리자(사장·마스터)에게만 보임 */
+.sc-hide { display: none; }
+body.role-owner .sc-hide, body.role-master .sc-hide { display: inline-block; }
+.scard .sc-foot { flex-wrap: wrap; }
+.scard .sc-foot .sc-hide { margin-left: auto; }
+.sc-hidden-open { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
+.hidden-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 8px 0; background: #fafafa; }
+.hidden-box .hb-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.hidden-box .hb-head .btn { margin-left: auto; }
+.hidden-box .hb-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+@media (max-width: 759px) { .scard .sc-foot { flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px 10px; } .scard .sc-foot .sc-hide { margin-left: auto; } }

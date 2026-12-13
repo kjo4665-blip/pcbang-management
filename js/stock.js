@@ -2,7 +2,7 @@
   const { $, $$, esc } = window.UI;
   const T = "products";
   let auditMode = false;
-  let cache = [];
+  let cache = [], hiddenList = [];   // hiddenList: 숨긴 상품 (재고 체크·알림·발주·조사에서 모두 제외)
   let orders = [], ordersLoaded = false;   // 주문 기록은 "📥 주문 내역 불러오기"를 눌렀을 때만 가져옵니다
   let openOrd = null;
   let filter = "all";
@@ -13,7 +13,8 @@
   function setMsg(t) { $("#stock-msg").textContent = t; }
 
   async function load() {
-    cache = await Store.list(T, { order: "name", ascending: true });
+    const all = await Store.list(T, { order: "name", ascending: true });
+    cache = all.filter((p) => !p.hidden); hiddenList = all.filter((p) => p.hidden);
     await loadCj();
     if (ordersLoaded) orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
@@ -43,6 +44,31 @@
     box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b>${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span></summary>
       <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button></div>`).join("")}</div></details>`;
   }
+  // 🙈 숨기기 / 꺼내기 — 이 매장에서 안 쓰는 상품. 숨기면 재고 체크·부족 알림·발주·재고조사에서 빠지고, 수량은 그대로 둡니다.
+  const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
+  let hiddenOpen = false;
+  function renderHidden() {
+    let box = document.getElementById("hidden-box");
+    if (!hiddenList.length) hiddenOpen = false;
+    if (!hiddenOpen) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement("div"); box.id = "hidden-box"; box.className = "hidden-box"; const m = $("#stock-msg"); m.parentNode.insertBefore(box, m.nextSibling); }
+    box.innerHTML = `<div class="hb-head"><b>🙈 숨긴 상품 ${hiddenList.length}개</b><span class="muted">재고 체크·부족 알림·발주·재고조사에서 빠져 있어요</span><button type="button" class="btn small" data-hidden-close="1">닫기</button></div>`
+      + hiddenList.map((p) => `<div class="hb-row"><span><b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}</span></span><button type="button" class="btn small primary" data-unhide="${p.id}">꺼내기</button></div>`).join("");
+  }
+  async function setHidden(id, val) {
+    if (!isAdm()) return setMsg("숨기기는 관리자만 할 수 있어요.");
+    const p = (val ? cache : hiddenList).find((x) => x.id === id); if (!p) return;
+    if (val && !confirm(`'${p.name}' 상품을 숨길까요?\n\n재고 체크, 부족 알림, 발주, 재고조사에서 빠져요.\n언제든 다시 꺼낼 수 있어요.`)) return;
+    try { await Store.update(T, id, { hidden: val }); } catch (err) { return setMsg("저장 실패: " + err.message); }
+    await load(); setMsg(val ? `'${p.name}' 숨김 처리했어요` : `'${p.name}' 다시 꺼냈어요`); render();
+    try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (e) {}
+  }
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-hide]"); if (h) { setHidden(h.dataset.hide, true); return; }
+    const u = e.target.closest("[data-unhide]"); if (u) { setHidden(u.dataset.unhide, false); return; }
+    if (e.target.closest("#btn-hidden-open")) { hiddenOpen = !hiddenOpen; renderHidden(); return; }
+    if (e.target.closest("[data-hidden-close]")) { hiddenOpen = false; renderHidden(); }
+  });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
   window.addEventListener("pcb-cart-change", async () => { await loadCj(); if (typeof render === "function") render(); });
   async function loadOrders() {
@@ -95,7 +121,7 @@
       ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
-      ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button></div>
+      ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button><button type="button" class="sc-lnk sc-hide" data-hide="${p.id}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>
       <div class="sc-act">${auditMode ? `<button class="btn small primary" data-asave="${p.id}">저장</button>` : `<button class="btn small primary" data-qset="${p.id}">수량 입력</button>`}<button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>`}
       ${openOrd === p.id && !ro ? ordPanel(p) : ""}
     </div>`;
@@ -107,7 +133,7 @@
     const ph = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
     const name = `<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")}</small></span>`;
     if (sub === "all") {
-      return `<div class="lr fr">${ph}${name}<button type="button" class="lq${low ? " red" : ""}" data-qset="${p.id}" title="수량 입력">${p.qty}${esc(unit)}</button><span class="stp"><button type="button" class="btn small" data-dec="${p.id}">−</button><button type="button" class="btn small" data-inc="${p.id}">+</button></span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="bd"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span></span><span class="acts"><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed" data-ord="${p.id}" title="입고">📥 입고</button><button type="button" class="sc-ed" data-del="${p.id}" title="삭제">🗑</button></span></div>${openOrd === p.id ? `<div class="lr-ord">${ordPanel(p)}</div>` : ""}`;
+      return `<div class="lr fr">${ph}${name}<button type="button" class="lq${low ? " red" : ""}" data-qset="${p.id}" title="수량 입력">${p.qty}${esc(unit)}</button><span class="stp"><button type="button" class="btn small" data-dec="${p.id}">−</button><button type="button" class="btn small" data-inc="${p.id}">+</button></span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="bd"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span></span><span class="acts"><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed" data-ord="${p.id}" title="입고">📥 입고</button><button type="button" class="sc-ed sc-hide" data-hide="${p.id}" title="숨기기">🙈</button><button type="button" class="sc-ed" data-del="${p.id}" title="삭제">🗑</button></span></div>${openOrd === p.id ? `<div class="lr-ord">${ordPanel(p)}</div>` : ""}`;
     }
     return `<div class="lr">${ph}${name}<span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button></div>`;
   }
@@ -236,7 +262,8 @@
     if (sub === "all") renderAllPills();
     renderLowHead();
     renderBadges(); renderPending(); renderMissing(); renderStats();
-    $("#stock-count").textContent = `${rows.length}개 · 부족 ${cache.filter((p) => isLow(p) && !cjHide(p)).length}개`;
+    $("#stock-count").innerHTML = `${rows.length}개 · 부족 ${cache.filter((p) => isLow(p) && !cjHide(p)).length}개` + (hiddenList.length ? ` · <button type="button" class="sc-hidden-open" id="btn-hidden-open">🙈 숨긴 상품 ${hiddenList.length}개</button>` : "");
+    renderHidden();
     if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && (($("#unaud-box") && !$("#unaud-box").hidden) || ($("#cj-box") && !$("#cj-box").hidden))) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     if (newUI() && curView() === "list") {

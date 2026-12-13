@@ -14,7 +14,7 @@
     } catch (e) {}
     return ids;
   }
-  const isLow = (p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
+  const isLow = (p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
   async function list(prods) { const h = await handledIds(); return prods.filter((p) => isLow(p) && !h.has(p.id)); }
   window.LowCount = { handledIds, isLow, list };
 })();

@@ -29,7 +29,7 @@
       const pmap = new Map(prods.map((p) => [p.id, p]));
       // 부족 재고 화면과 같은 기준: 이미 주문해서 입고를 기다리는 품목, 최근 24시간 안에 자동 담기로 처리된 품목은 빼고 셉니다.
       const handled = await handledIds();
-      const low = prods.filter((p) => Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty) && !handled.has(p.id));
+      const low = prods.filter((p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty) && !handled.has(p.id));
       const sd = window.StockData && window.StockData.get ? window.StockData.get() : null, known = !!(sd && sd.ordersLoaded);   // 주문 기록은 재고 화면에서 불러온 뒤에만 센다
       const open = known ? sd.orders.filter((o) => !o.received && !o.cancelled) : [];
       const unpaid = open.filter((o) => !o.paid), waiting = open.filter((o) => o.paid);
