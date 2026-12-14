@@ -2,7 +2,7 @@ const SB = "https://edtkhjtqgrkkgvrnewsg.supabase.co";
 const KEY = "sb_publishable__dd7LnlZZ9ftkDoJjpbSUw_gOXcKaCX";
 const APP = "https://kjo4665-blip.github.io/pcbang-management/*";
 let running = false;
-const MAX_PER_RUN = 30, COOLDOWN_MS = 10 * 60 * 1000;
+const MAX_PER_RUN = 30, COOLDOWN_MS = 3 * 60 * 1000;
 const BLOCK = /(access denied|captcha|보안\s*문자|로봇이 아닙니다|비정상적인 (접근|트래픽)|접근이 (제한|차단)|자동 ?입력 ?방지|잠시 후 다시 시도|too many requests|request blocked|보안 확인)/i;
 // ---- 크롬 프로필 이름: 확장 프로그램 아이콘에서 한 번 적어 두면 배지·제목·앱 위쪽에 표시됩니다 ----
 async function paintBadge() {
@@ -221,7 +221,7 @@ async function pollAndRun() {
         await api(`/rest/v1/cart_jobs?status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "중지됨" }) }).catch(() => {});
         await chrome.storage.local.set({ stop: false }); break;
       }
-      if (n >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 10분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
+      if (n >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 3분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
       const next = await api(`/rest/v1/cart_jobs?status=eq.pending&order=created_at&limit=1`);
       if (!next.length) break;
       const claimed = await api(`/rest/v1/cart_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
@@ -705,7 +705,7 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 });
 // 30초마다 서버를 확인합니다 (폰에서 만든 작업도 이어받기 위해)
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
-chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); });
+chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); chrome.storage.local.set({ cooldownUntil: 0 }); });   // 새 버전을 불러오면 쉬는 시간도 풀려 바로 이어서 담습니다
 chrome.runtime.onStartup.addListener(() => { setAlarm(); paintBadge(); });
 chrome.storage.onChanged.addListener((c) => { if (c.profileName) paintBadge(); });
 paintBadge();
