@@ -2723,3 +2723,12 @@ body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
 .mc-lay-rail .mc-row .mc-q input, .mc-lay-btn .mc-row .mc-q input { flex: 1; width: auto; min-width: 0; }
 .mc-lay-rail .mc-row .mc-sv, .mc-lay-btn .mc-row .mc-sv { width: 68px; }
 .mc-row.mc-next { animation: mcnext 1.6s ease-out; } @keyframes mcnext { 0%, 60% { background: rgba(245,166,0,.28); } 100% { background: transparent; } }
+
+.rq-list { display: grid; gap: 6px; margin: 8px 0 12px; }
+.rq-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.rq-row.on { border-color: var(--primary, #1c6fd1); background: rgba(28, 111, 209, .06); }
+.rq-ck { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.rq-ck input { width: 20px; height: 20px; }
+.rq-opt { display: none; align-items: center; gap: 8px; }
+.rq-row.on .rq-opt { display: inline-flex; }
+.rq-opt select, .rq-opt input { padding: 5px 6px; }
