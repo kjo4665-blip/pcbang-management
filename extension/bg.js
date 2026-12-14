@@ -4,6 +4,15 @@ const APP = "https://kjo4665-blip.github.io/pcbang-management/*";
 let running = false;
 const MAX_PER_RUN = 30, COOLDOWN_MS = 10 * 60 * 1000;
 const BLOCK = /(access denied|captcha|보안\s*문자|로봇이 아닙니다|비정상적인 (접근|트래픽)|접근이 (제한|차단)|자동 ?입력 ?방지|잠시 후 다시 시도|too many requests|request blocked|보안 확인)/i;
+// ---- 크롬 프로필 이름: 확장 프로그램 아이콘에서 한 번 적어 두면 배지·제목·앱 위쪽에 표시됩니다 ----
+async function paintBadge() {
+  try {
+    const { profileName } = await chrome.storage.local.get("profileName"), nm = String(profileName || "").trim();
+    await chrome.action.setBadgeText({ text: nm.slice(0, 3) });
+    if (nm) chrome.action.setBadgeBackgroundColor({ color: "#1c6fd1" });
+    chrome.action.setTitle({ title: nm ? "자동 담기 · 프로필: " + nm : "자동 담기" });
+  } catch (e) {}
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hms = () => new Date().toLocaleTimeString("ko-KR", { hour12: false });
 
@@ -14,7 +23,7 @@ async function refreshTok(S) {
   const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: S.refresh }) });
   if (!r.ok) { chrome.action.setBadgeText({ text: "!" }); throw new Error("NEEDLOGIN"); }
   const j = await r.json(); const n = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
-  await setS(n); chrome.action.setBadgeText({ text: "" }); return n;
+  await setS(n); paintBadge(); return n;
 }
 async function api(path, opt = {}, retry = true) {
   let S = await getS(); if (!S) throw new Error("NOSESSION");
@@ -80,10 +89,51 @@ function closeTabs() {
   }
 }
 
+// ---- 쇼핑몰 계정 확인 (쿠팡): 이 크롬의 쿠팡이 이 매장 계정인지 담기 전에 확인 ----
+//  쿠팡은 이름 가운데를 *로 가려 보여줘서(예: 김*오) 첫 글자·끝 글자·글자 수로 비교합니다.
+//  매장마다(로그인한 계정 id 기준) 따로 저장하고, 처음 읽은 이름은 그 매장 계정으로 자동 등록해 앱에 알려 줍니다.
+const acctDone = {};   // 이번 작업에서 이미 확인한 사이트
+const maskKey = (n) => { n = String(n || "").replace(/\s*님.*$/, "").trim(); return n ? n[0] + "|" + n[n.length - 1] + "|" + n.length : ""; };
+async function myUid() { try { const S = await getS(); return JSON.parse(atob(S.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || ""; } catch (e) { return ""; } }
+async function readCoupangName(tabId) {
+  try {
+    return (await chrome.scripting.executeScript({ target: { tabId }, func: () => {
+      const a = document.querySelector(".mycoupang-link"); let t = a ? (a.textContent || "") : "";
+      if (!t) { const m = (document.body ? document.body.innerText : "").slice(0, 4000).match(/([^\s]{1,12})\s*님/); t = m ? m[1] : ""; }
+      const out = !t && !!document.querySelector('a[href*="login.coupang.com/login"]');
+      return { name: t.replace(/\s*님.*$/, "").trim(), loggedOut: out, title: document.title.slice(0, 40) };
+    } }))[0].result;
+  } catch (e) { return null; }
+}
+async function checkCoupangAccount(tabId, L) {
+  const host = "www.coupang.com"; if (acctDone[host]) return;
+  acctDone[host] = true;
+  // 상품 페이지가 아닌 쿠팡 첫 화면에서 이름을 읽습니다 (한 번만)
+  await gotoInPage(tabId, "https://www.coupang.com/", 25000); await sleep(1200 + Math.random() * 800);
+  let r = await readCoupangName(tabId);
+  if (!r || (!r.name && !r.loggedOut)) { await sleep(2500); r = await readCoupangName(tabId); }
+  const uid = await myUid(), store = (await chrome.storage.local.get("accts")).accts || {}, mine = store[uid] || {};
+  if (!r || !r.name) {
+    const why = !r ? "쿠팡 화면을 읽지 못했어요" : r.loggedOut ? "이 크롬의 쿠팡에 로그인이 안 돼 있어요" : "쿠팡 화면에서 계정 이름을 찾지 못했어요 (쿠팡 화면이 바뀌었을 수 있어요)";
+    L("계정 확인 못 함: " + why);
+    await notifyApp({ type: "acct", kind: "warn", vendor: "쿠팡", why, hint: mine.coupang ? "이 매장 쿠팡 계정은 " + mine.coupang + " 로 등록돼 있어요. 직접 확인해 주세요." : "" });
+    return;
+  }
+  if (!mine.coupang) {
+    store[uid] = Object.assign(mine, { coupang: r.name }); await chrome.storage.local.set({ accts: store });
+    L("쿠팡 계정을 이 매장 계정으로 등록: " + r.name);
+    await notifyApp({ type: "acct", kind: "registered", vendor: "쿠팡", name: r.name });
+    return;
+  }
+  if (maskKey(mine.coupang) !== maskKey(r.name)) { const e = new Error("ACCT_MISMATCH"); e.expected = mine.coupang; e.actual = r.name; throw e; }
+  L("쿠팡 계정 확인 OK: " + r.name);
+}
+
 async function doJob(j, L) {
   L("상품 페이지로 이동");
   const t0 = Date.now();
   const tabId = await getTab(j.link, L);
+  if (/(^|\.)coupang\.com$/.test(new URL(j.link).hostname)) await checkCoupangAccount(tabId, L);
   const timedOut = await gotoInPage(tabId, j.link, 30000);
   if (timedOut) L("지연: 페이지가 30초 넘게 로딩 중 (계속 진행)");
   else if (Date.now() - t0 > 12000) L(`지연: 페이지 로딩 ${Math.round((Date.now() - t0) / 1000)}초`);
@@ -160,7 +210,7 @@ async function pollAndRun() {
   if (running) return;
   const cd = (await chrome.storage.local.get("cooldownUntil")).cooldownUntil || 0;
   if (Date.now() < cd) return;
-  running = true;
+  running = true; Object.keys(acctDone).forEach((k) => delete acctDone[k]);
   const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
     const old = new Date(Date.now() - 10 * 60000).toISOString();
@@ -196,7 +246,12 @@ async function pollAndRun() {
           await notifyApp({ type: "error", note: "사이트가 접근을 막았습니다(로봇 확인 등). 담기를 중지했고 30분간 쉽니다. 크롬에서 사이트를 직접 열어 확인해 주세요." });
           break;
         }
-        L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) };
+        if (String(e.message) === "ACCT_MISMATCH") {
+          const note = `쿠팡 계정이 달라요 (이 매장 ${e.expected} / 지금 크롬 ${e.actual})`;
+          L("중단: " + note); r = { status: "failed", note };
+          await api(`/rest/v1/cart_jobs?status=eq.pending&link=like.*coupang.com*`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "쿠팡 계정 확인 필요로 중지됨" }) }).catch(() => {});
+          await notifyApp({ type: "acct", kind: "mismatch", vendor: "쿠팡", expected: e.expected, actual: e.actual });
+        } else { L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) }; }
       }
       await patch(j.id, { status: r.status, note: r.note || "", log: lines.join("\n") });
       if (r.status === "added") await makePendingOrder(j).catch(() => {}); // 담은 상품은 「결제 전 입고 대기」로 넘깁니다
@@ -643,13 +698,15 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
-  if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => chrome.action.setBadgeText({ text: "" }));
+  if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => paintBadge());
   if (m.type === "cart-start") pollAndRun();
   if (m.type === "cart-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "reload-ext") setTimeout(() => chrome.runtime.reload(), 300); // 앱이 새 버전을 감지하면 확장 프로그램을 스스로 다시 불러옵니다
 });
 // 30초마다 서버를 확인합니다 (폰에서 만든 작업도 이어받기 위해)
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
-chrome.runtime.onInstalled.addListener(setAlarm);
-chrome.runtime.onStartup.addListener(setAlarm);
+chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); });
+chrome.runtime.onStartup.addListener(() => { setAlarm(); paintBadge(); });
+chrome.storage.onChanged.addListener((c) => { if (c.profileName) paintBadge(); });
+paintBadge();
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).catch(() => {}); });

@@ -2762,3 +2762,11 @@ body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
 .cs-pop.bad .cs-pop-ok{background:#e0302c}
 @keyframes csBlink{0%,100%{box-shadow:0 0 0 0 #e0302c00}25%,75%{box-shadow:0 0 0 4px #e0302c}50%{box-shadow:0 0 0 4px #e0302c44}}
 .cs-blink{animation:csBlink .65s ease 4;border-radius:12px}
+
+#pf-chip { position: fixed; z-index: 8000; top: 6px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; font-size: 12px; background: #e8f1ff; color: #14407a; border: 1px solid #9ec0f0; pointer-events: none; max-width: 92vw; }
+#pf-chip.pf-bad { top: 0; left: 0; right: 0; transform: none; border-radius: 0; background: #d62f2f; color: #fff; border: 0; text-align: center; font-size: 14px; padding: 8px 12px; max-width: none; pointer-events: auto; }
+html.chatwin #pf-chip { display: none; }
+#pf-dlg { position: fixed; inset: 0; z-index: 9500; background: rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; }
+#pf-dlg .pf-card { width: min(460px, 92vw); background: #fff; border-radius: 14px; padding: 20px 22px; border: 3px solid #e0a400; }
+#pf-dlg.pf-mismatch .pf-card { border-color: #d62f2f; } #pf-dlg.pf-registered .pf-card { border-color: #1f8f4a; }
+#pf-dlg h3 { margin: 0 0 8px; font-size: 18px; } #pf-dlg p { margin: 6px 0; line-height: 1.55; } #pf-dlg .btn { margin-top: 10px; width: 100%; }

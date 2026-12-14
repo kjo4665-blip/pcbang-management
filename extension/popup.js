@@ -13,3 +13,24 @@ document.getElementById("bfsave").onclick = () => {
   chrome.storage.local.set({ bfCred: { id, pw }, bfLoginAt: 0 }, () => { document.getElementById("bfpw").value = ""; bfs.textContent = "저장됨 ✅ (" + id + ")"; });
 };
 document.getElementById("bfdel").onclick = () => chrome.storage.local.remove("bfCred", () => { document.getElementById("bfid").value = ""; bfs.textContent = "지웠어요"; });
+
+// ---- 프로필 이름 ----
+const pfs = document.getElementById("pfs");
+chrome.storage.local.get("profileName", ({ profileName }) => { if (profileName) { document.getElementById("pfn").value = profileName; pfs.textContent = "저장됨 ✅ (" + profileName + ")"; } });
+document.getElementById("pfsave").onclick = () => {
+  const v = document.getElementById("pfn").value.trim();
+  chrome.storage.local.set({ profileName: v }, () => { pfs.textContent = v ? "저장됨 ✅ (" + v + ") — 앱을 새로고침하면 위쪽에 보여요" : "지웠어요"; });
+};
+// ---- 등록된 쇼핑몰 계정 (이 매장 것만) ----
+const uidOf = (S) => { try { return JSON.parse(atob(S.access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || ""; } catch (e) { return ""; } };
+function paintAcct() {
+  chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
+    const uid = sess ? uidOf(sess) : "", m = (accts && accts[uid]) || {};
+    document.getElementById("acs").textContent = !uid ? "앱을 한 번 열면 매장이 표시돼요" : m.coupang ? "쿠팡: " + m.coupang : "쿠팡: 아직 등록 안 됨 (처음 담을 때 자동 등록)";
+  });
+}
+paintAcct();
+document.getElementById("acdel").onclick = () => chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
+  const uid = sess ? uidOf(sess) : ""; if (!uid || !accts || !accts[uid]) return;
+  delete accts[uid].coupang; chrome.storage.local.set({ accts }, paintAcct);
+});

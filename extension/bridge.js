@@ -4,11 +4,13 @@
   const alive = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
   const ver = () => { try { return chrome.runtime.getManifest().version; } catch (e) { return null; } };
   const stale = () => post({ type: "error", note: "확장 프로그램이 업데이트됐습니다. 이 페이지를 새로고침(F5) 해주세요." });
-  if (alive()) post({ type: "ready", version: ver() });
+  const sendProfile = () => { try { chrome.storage.local.get("profileName", (r) => post({ type: "profile", name: (r && r.profileName) || "" })); } catch (e) {} };
+  if (alive()) { post({ type: "ready", version: ver() }); sendProfile(); }
+  try { chrome.storage.onChanged.addListener((c) => { if (c.profileName) sendProfile(); }); } catch (e) {}
   window.addEventListener("message", (e) => {
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.src !== "pcb-app") return;
     if (!alive()) return stale();
-    if (e.data.type === "ping") return post({ type: "ready", version: ver() });
+    if (e.data.type === "ping") { post({ type: "ready", version: ver() }); return sendProfile(); }
     if (["cart-start", "cart-stop", "session", "reload-ext", "price-start", "price-stop", "order-start", "raise-chat", "guard-on", "guard-off", "chatwin-check", "gm-stash", "img-fetch"].includes(e.data.type)) {
       try { chrome.runtime.sendMessage(e.data).catch(stale); } catch (err) { stale(); }
     }
