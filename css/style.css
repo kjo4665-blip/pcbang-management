@@ -1752,8 +1752,8 @@ html.chatwin #view-chat, html.chatwin #app, html.chatwin main { height: auto; mi
 .mc-lay-rail .mc-cat { height: auto; min-height: 48px; border: 0; border-radius: 0; border-left: 3px solid transparent; text-align: left; padding: 8px 8px; font-size: 13px; line-height: 1.25; word-break: keep-all; }
 .mc-lay-rail .mc-cat i { display: block; margin: 2px 0 0; }
 .mc-lay-rail .mc-cat.on { background: var(--bg, #fff); border-left-color: #f5a600; color: inherit; }
-.mc-lay-rail .mc-cols, .mc-lay-rail .mc-row { grid-template-columns: 1fr; }
-.mc-lay-rail .mc-cols { display: none; }
+.mc-lay-rail .mc-cols, .mc-lay-rail .mc-row, .mc-lay-btn .mc-cols, .mc-lay-btn .mc-row { grid-template-columns: 1fr; }   /* 버튼형도 줄을 위아래로 (사진 때문에 이름 칸이 너무 좁아지던 문제) */
+.mc-lay-rail .mc-cols, .mc-lay-btn .mc-cols { display: none; }
 .mc-lay-rail .mc-prow { grid-template-columns: 56px 1fr; }
 .mc-lay-rail .mc-ph { width: 56px; height: 56px; }
 .mc-lay-rail .mc-photo .mc-nm b, .mc-lay-rail.mc-photo .mc-nm b { font-size: 16px; }
@@ -2691,9 +2691,9 @@ body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
 /* 재고조사: 품목 이름 오른쪽 끝에 마지막 조사자·날짜 (세로바형), 버튼형은 이름 아래 한 줄. 분류 목록에 분류별 마지막 조사일 */
 .mc-nm .mc-au { display: block; font-size: 11px; line-height: 1.3; opacity: .6; margin-top: 1px; }
 .mc-nm .mc-au.none { opacity: .45; }
-.mc-lay-rail .mc-nm { position: relative; } .mc-lay-rail .mc-nm .mc-nt { padding-right: 76px; }
-.mc-lay-rail .mc-nm .mc-au { position: absolute; right: 0; top: 0; margin: 0; text-align: right; white-space: nowrap; }
-.mc-lay-rail .mc-nm .mc-au span { display: block; }
+#mc-ov .mc-nm { position: relative; } #mc-ov .mc-nm .mc-nt { padding-right: 76px; }
+#mc-ov .mc-nm .mc-au { position: absolute; right: 0; top: 0; margin: 0; text-align: right; white-space: nowrap; }
+#mc-ov .mc-nm .mc-au span { display: block; }
 .mc-cat em { display: none; font-style: normal; font-size: 10px; opacity: .55; margin-top: 1px; }
 .mc-lay-rail .mc-cat em { display: block; }
 
