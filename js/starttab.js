@@ -1,5 +1,6 @@
 // 🏁 첫 화면: 앱을 새로 열 때(한 번) 보여줄 메뉴. 기본은 홈. 관리자 설정에서 바꾸면 store_settings.opts_json.startTab 에 저장.
 (function () {
+  if (/[?&]chatwin=1/.test(location.search)) return;   // 별도 채팅창은 첫 화면(홈)으로 보내지 않음
   const sb = () => window.Store.client();
   const LS = "pcb_starttab", SS = "pcb_started";
   const tabs = () => [...document.querySelectorAll("#tabs .tab[data-tab]")].map((b) => ({ k: b.dataset.tab, t: ((b.querySelector(".ti") || {}).textContent || "").trim() + " " + ((b.querySelector(".tl") || {}).textContent || b.dataset.tab).trim() }));

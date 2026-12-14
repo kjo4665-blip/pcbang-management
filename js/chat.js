@@ -206,7 +206,12 @@
     document.querySelectorAll("[data-chat-win]").forEach((b) => b.addEventListener("click", () => { window.open(location.pathname + "?chatwin=1#chat", "pcbchat", "width=400,height=680,menubar=no,toolbar=no,location=no"); if (!panel.hidden) closePanel(); }));
     document.addEventListener("click", (e) => { if (e.target.closest('.tab[data-tab="chat"]')) setTimeout(() => { const v = $("#view-chat"); if (v && !panel.hidden) closePanel(); markRead(); scrollEnd(); }, 0); });
     if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "go" && e.data.hash === "#chat" && !(e.data.store && window.Team && window.Team.store() && window.Team.store().id !== e.data.store)) { const t = $('.tab[data-tab="chat"]'); if (t) t.click(); } });
-    if (isChatWin) { document.body.classList.add("chatwin"); const t = $('.tab[data-tab="chat"]'); if (t) t.click(); }
+    if (isChatWin) {
+      document.body.classList.add("chatwin"); const t = $('.tab[data-tab="chat"]'); if (t) t.click();
+      // 채팅창은 항상 채팅 화면이어야 함: 어떤 이유로 다른 메뉴(홈 등)로 넘어가면 바로 채팅으로 되돌림
+      const keep = () => { const cur = document.querySelector(".tab.is-active"), tb = $('.tab[data-tab="chat"]'); if (tb && (!cur || cur.dataset.tab !== "chat") && !document.querySelector("dialog[open]")) tb.click(); };
+      setInterval(keep, 2000); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(keep, 50); }); window.addEventListener("hashchange", () => setTimeout(keep, 50)); window.addEventListener("focus", () => setTimeout(keep, 50));
+    }
   }
 
   // ---------- 항상 별도 창 · 닫기 보호 · 알림음 ----------
