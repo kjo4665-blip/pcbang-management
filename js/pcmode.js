@@ -60,7 +60,7 @@
   new MutationObserver(() => { if (!admin()) guard(); else sync(); }).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   document.addEventListener("click", (e) => {
     if (admin()) return;
-    if (e.target.closest("#audit-x")) { e.preventDefault(); e.stopImmediatePropagation(); const h = tab("home"); if (h) h.click(); }   // 일반 모드의 '닫기'는 홈으로
+    if (e.target.closest("#audit-x")) { e.preventDefault(); e.stopImmediatePropagation(); window.Common && window.Common.say && window.Common.say("재고조사를 종료합니다", { force: true }); const h = tab("home"); if (h) h.click(); }   // 일반 모드의 '닫기'는 홈으로
     else if (e.target.closest("#stock-sub")) setTimeout(guard, 60);
   }, true);
 

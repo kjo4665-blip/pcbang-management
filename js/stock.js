@@ -440,7 +440,7 @@
     else { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
     render();
   }
-  document.addEventListener("click", (e) => { if (e.target.closest("#audit-x")) setSub("all"); });
+  document.addEventListener("click", (e) => { if (e.target.closest("#audit-x")) { if (sub === "audit") window.Common && window.Common.say && window.Common.say("재고조사를 종료합니다", { force: true }); setSub("all"); } });
   $("#stock-sub").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) setSub(b.dataset.sub); });
 
   function renderPending() {
@@ -759,6 +759,7 @@
 
   // 재고조사: 실제 센 수량을 입력하고 한 번에 저장
   $("#btn-stock-audit").addEventListener("click", async () => {
+    window.Common && window.Common.say && window.Common.say("재고조사를 일괄 저장합니다", { force: true });
     let changed = 0;
     try {
       for (const i of document.querySelectorAll("[data-count]")) {

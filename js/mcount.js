@@ -103,6 +103,7 @@
   }
   function close() {
     if (pend.size && !confirm("저장하지 않은 수량이 " + pend.size + "개 있어요. 닫을까요?")) return;
+    window.Common && window.Common.say && window.Common.say("재고조사를 종료합니다", { force: true });
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     if (ov) ov.remove(); ov = null; lock(false);
     if (window.StockChange) window.StockChange.reload();
@@ -157,6 +158,7 @@
   async function saveAll() {
     const b = ov.querySelector("#mc-all");
     if (!pend.size) { b.textContent = "저장할 변경이 없어요"; setTimeout(sum, 1500); return; }
+    window.Common && window.Common.say && window.Common.say("재고조사를 일괄 저장합니다", { force: true });
     b.dataset.busy = "1"; b.disabled = true;
     const ids = [...pend.keys()]; let ok = 0, fail = 0;
     for (const id of ids) {
