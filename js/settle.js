@@ -169,6 +169,22 @@
   }
 
   let csBusy = false;   // 같은 정산이 두 번 저장되는 것을 막습니다 (연속 터치·저장 버튼 2개)
+  // 화면 가운데 큰 알림창 (확인 버튼 하나). focus: 확인을 누르면 그 칸으로 이동해 빨갛게 깜빡임
+  function csPop(kind, title, lines, focus) {
+    const old = document.getElementById("cs-pop"); if (old) { try { old.close(); } catch (e) {} old.remove(); }
+    const d = document.createElement("dialog"); d.id = "cs-pop"; d.className = "cs-pop " + kind;
+    d.innerHTML = `<div class="cs-pop-ic">${kind === "ok" ? "✔" : "!"}</div><h3>${esc(title)}</h3>${(lines || []).map((l) => `<p>${esc(l)}</p>`).join("")}<button type="button" class="cs-pop-ok">확인</button>`;
+    document.body.appendChild(d);
+    const close = () => {
+      try { d.close(); } catch (e) {} d.remove();
+      if (focus) { const el = $(focus); if (el) { const box = el.closest("label, .st2-wcn, .st2-whohd") || el; box.scrollIntoView({ behavior: "smooth", block: "center" }); box.classList.remove("cs-blink"); void box.offsetWidth; box.classList.add("cs-blink"); setTimeout(() => box.classList.remove("cs-blink"), 2600); setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 350); } }
+    };
+    d.querySelector(".cs-pop-ok").addEventListener("click", close);
+    d.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    d.showModal(); setTimeout(() => d.querySelector(".cs-pop-ok").focus(), 30);
+  }
+  const saveBtns = () => [$("#btn-cs-add2"), ...document.querySelectorAll("[data-cssave]")].filter(Boolean);
+  const setSaving = (on) => saveBtns().forEach((b) => { if (on) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = "저장 중…"; b.disabled = true; } else { if (b.dataset.t) b.textContent = b.dataset.t; b.disabled = false; } });
   $("#btn-cs-add").addEventListener("click", async () => {
     if (csBusy) return;
     csBusy = true; setTimeout(() => { csBusy = false; }, 6000);
@@ -177,8 +193,9 @@
     const now = new Date(), pad = (n) => String(n).padStart(2, "0");
     const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const hh = now.getHours(), shift = hh >= 23 || hh < 7 ? "night" : hh >= 15 ? "afternoon" : "morning";
-    if (!actor) { csBusy = false; return msg("정산자를 선택해 주세요."); }
-    if ($("#cs-system").value === "") { csBusy = false; return msg("월드클래스 시재를 입력해 주세요."); }
+    if (!actor) { csBusy = false; msg("정산자를 선택해 주세요."); return csPop("bad", "근무자를 선택해 주세요", ["정산하는 사람을 먼저 골라야 저장돼요.", "확인을 누르면 정산자 칸으로 이동해요."], "#cs-actor"); }
+    if ($("#cs-system").value === "") { csBusy = false; msg("월드클래스 시재를 입력해 주세요."); return csPop("bad", "월드클래스 시재를 입력해 주세요", ["시재 칸이 비어 있어요. 0원이면 0을 써 주세요.", "확인을 누르면 시재 칸으로 이동해요."], "#cs-system"); }
+    setSaving(true);
     const r = recalc();
     const clean = (k) => extra[k].filter((x) => Number(x.amount));
     const payload = { counterMode: mode, counter: mode === "counts" ? counts("c") : [], counterDirect: mode === "direct" ? r.counter : 0,
@@ -189,11 +206,13 @@
         difference: r.diff, vault_total: r.vault, note: $("#cs-note").value.trim(), voided: false, payload,
       });
       msg(`저장됨 · 카운터 오차 ${won(r.diff)}`);
+      setSaving(false);
+      csPop("ok", "정산이 완료되었습니다", [`정산자: ${actor}`, `저장 시각: ${now.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })}`, `카운터 오차: ${r.diff > 0 ? "+" : ""}${won(r.diff)}`]);
       // 입력한 숫자(권종 수량·월드클래스 시재·지출·수입)는 저장 뒤에도 그대로 남겨 둡니다. 새로 시작할 때는 「입력 모두 지우기」.
       $("#cs-note").value = "";
       loadLast();
       window.ExtraModule && window.ExtraModule.render();
-    } catch (e) { csBusy = false; msg("저장 실패: " + e.message); }
+    } catch (e) { csBusy = false; setSaving(false); msg("저장 실패: " + e.message); csPop("bad", "저장하지 못했어요", [/fetch|network|Failed/i.test(e.message || "") ? "인터넷 연결을 확인해 주세요." : "이유: " + (e.message || e), "입력한 숫자는 그대로 있어요. 다시 「정산 저장」을 눌러 주세요."]); }
   });
 
   $("#view-settle").addEventListener("click", (e) => { if (e.target.closest("[data-cssave]")) $("#btn-cs-add").click(); });
