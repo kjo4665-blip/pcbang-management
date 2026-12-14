@@ -2696,3 +2696,22 @@ body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
 .mc-lay-rail .mc-nm .mc-au span { display: block; }
 .mc-cat em { display: none; font-style: normal; font-size: 10px; opacity: .55; margin-top: 1px; }
 .mc-lay-rail .mc-cat em { display: block; }
+
+/* 오래 안 센 품목 줄 + 기준 일수 팝업 */
+.mch-stale-row { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+.mch-stale-row .mch-stale { margin-top: 0; flex: 1; }
+.mch-stale.has { border-color: #f5a600; background: rgba(245,166,0,.12); }
+.mch-cfg { display: none; width: 52px; border-radius: 12px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 20px; }
+body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
+.mc-pop { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; }
+.mc-pop-bg { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.mc-pop-box { position: relative; width: min(92vw, 360px); background: var(--bg, #fff); color: inherit; border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 12px; }
+.mc-pop-box > b { font-size: 16px; }
+.mc-pop-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-pop-chips button, .mc-pop-act button, .mc-pop-row button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; font-size: 15px; }
+.mc-pop-chips button.on, .mc-pop-act button.on { background: #f5a600; border-color: #f5a600; color: #3a2400; font-weight: 600; }
+.mc-pop-row { display: flex; align-items: center; gap: 8px; font-size: 14px; } .mc-pop-row > span:first-child { min-width: 86px; opacity: .75; }
+.mc-pop-row input { height: 40px; text-align: center; font-size: 16px; min-width: 0; } .mc-pop-row input[type=number] { width: 64px; } .mc-pop-row input[type=date] { flex: 1; }
+.mc-pop-row button { width: 40px; padding: 0; font-size: 20px; }
+.mc-pop-hint { margin: 0; font-size: 12px; opacity: .65; }
+.mc-pop-act { display: flex; gap: 8px; justify-content: flex-end; }

@@ -2,7 +2,7 @@
 (function () {
   const { esc } = window.UI;
   const T = "products";
-  let ov = null, prods = [], cat = "", q = "", photo = false;
+  let ov = null, prods = [], cat = "", q = "", photo = false, staleMode = 0;   // staleMode: 0 = 일반, N = "N일 넘게 안 센 품목"만
   const LK = "pcbang.mc.layout";
   const getLay = () => { try { return localStorage.getItem(LK) === "rail" ? "rail" : "btn"; } catch (e) { return "btn"; } };
   const setLay = (v) => { try { localStorage.setItem(LK, v); } catch (e) {} };
@@ -11,14 +11,66 @@
   function lock(on) { document.documentElement.style.overflow = on ? "hidden" : ""; }
   const THK = "pcbang.mc.thumb";
   const thumbOn = () => { try { return localStorage.getItem(THK) !== "0"; } catch (e) { return true; } };
-  async function open(withPhoto, startCat) {
-    photo = !!withPhoto;
+  // ---- 오래 안 센 품목: 기준 일수는 관리자가 팝업에서 고르고 store_settings.opts_json.staleDays 에 저장 ----
+  const DAY = 86400000;
+  let staleDays = 3;
+  const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
+  const isStale = (p, d) => !p.audited_at || Date.now() - new Date(p.audited_at).getTime() >= d * DAY;
+  const staleOf = (list, d) => list.filter((p) => !p.hidden && isStale(p, d)).sort((a, b) => (a.audited_at ? new Date(a.audited_at).getTime() : 0) - (b.audited_at ? new Date(b.audited_at).getTime() : 0) || String(a.name).localeCompare(String(b.name), "ko"));
+  async function loadDays() {
+    try { const { data } = await Store.client().from("store_settings").select("opts_json").maybeSingle(); const n = Number(data && data.opts_json && data.opts_json.staleDays); if (n >= 1 && n <= 60) staleDays = Math.round(n); } catch (e) {}
+    return staleDays;
+  }
+  async function saveDays(n) {
+    const sb = Store.client();
+    const { data: row } = await sb.from("store_settings").select("user_id,opts_json").maybeSingle();
+    const v = Object.assign({}, (row && row.opts_json) || {}, { staleDays: n });
+    let er;
+    if (row) ({ error: er } = await sb.from("store_settings").update({ opts_json: v, updated_at: new Date().toISOString() }).eq("user_id", row.user_id));
+    else { const { data: s } = await sb.auth.getSession(); ({ error: er } = await sb.from("store_settings").insert({ user_id: s.session.user.id, opts_json: v })); }
+    if (er) throw er;
+    staleDays = n;
+  }
+  const ymd = (d) => d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+  function daysPopup(done) {
+    if (!isAdm()) return;
+    const old = document.getElementById("mc-stale-pop"); if (old) old.remove();
+    let n = staleDays;
+    const el = document.createElement("div"); el.id = "mc-stale-pop"; el.className = "mc-pop";
+    const paint = () => {
+      const cut = new Date(Date.now() - n * DAY);
+      el.innerHTML = `<div class="mc-pop-bg" data-x="1"></div><div class="mc-pop-box"><b>며칠 넘게 안 센 품목을 모을까요?</b>
+        <div class="mc-pop-chips">${[1, 2, 3, 5, 7, 14].map((d) => `<button type="button" class="${n === d ? "on" : ""}" data-d="${d}">${d}일</button>`).join("")}</div>
+        <div class="mc-pop-row"><span>직접 입력</span><button type="button" data-step="-1" aria-label="하루 줄이기">−</button><input type="number" min="1" max="60" id="mcp-n" value="${n}" /><span>일</span><button type="button" data-step="1" aria-label="하루 늘리기">+</button></div>
+        <div class="mc-pop-row"><span>날짜로 고르기</span><input type="date" id="mcp-date" value="${ymd(cut)}" max="${ymd(new Date(Date.now() - DAY))}" /></div>
+        <p class="mc-pop-hint">${ymd(cut)} 이전에 조사했거나 한 번도 안 센 품목이 모여요.</p>
+        <div class="mc-pop-act"><button type="button" data-x="1">취소</button><button type="button" class="on" id="mcp-ok">저장</button></div></div>`;
+    };
+    paint(); document.body.appendChild(el);
+    const clamp = (v) => Math.max(1, Math.min(60, Math.round(Number(v) || 1)));
+    el.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-x]")) { el.remove(); return; }
+      const d = e.target.closest("[data-d]"); if (d) { n = Number(d.dataset.d); paint(); return; }
+      const s = e.target.closest("[data-step]"); if (s) { n = clamp(n + Number(s.dataset.step)); paint(); return; }
+      if (e.target.closest("#mcp-ok")) {
+        const b = e.target.closest("#mcp-ok"); b.disabled = true; b.textContent = "저장 중…";
+        try { await saveDays(n); el.remove(); done && done(n); } catch (err) { b.disabled = false; b.textContent = "저장 실패 · 다시"; }
+      }
+    });
+    el.addEventListener("change", (e) => {
+      if (e.target.id === "mcp-n") { n = clamp(e.target.value); paint(); }
+      if (e.target.id === "mcp-date" && e.target.value) { const t = new Date(e.target.value + "T00:00:00"); n = clamp((Date.now() - t.getTime()) / DAY); paint(); }
+    });
+  }
+
+  async function open(withPhoto, startCat, stale) {
+    photo = !!withPhoto; staleMode = Number(stale) || 0;
     try { if (window.StockChange) await window.StockChange.reload(); } catch (e) {}
     prods = window.StockChange ? window.StockChange.products().slice() : [];
-    prods.sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
+    if (staleMode) prods = staleOf(prods, staleMode); else prods.sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
     pend.clear(); cat = startCat || ""; q = "";
     ov = document.createElement("div"); ov.id = "mc-ov"; ov.className = photo ? "mc-photo" : "";
-    ov.innerHTML = `<div class="mc-top"><b>${photo ? "📷 모바일 재고조사(사진)" : "📱 모바일 재고조사"}</b><span class="mc-sum" id="mc-sum"></span><button class="mc-x mc-thb" id="mc-thb"></button><button class="mc-x" id="mc-x">✕ 닫기</button></div>
+    ov.innerHTML = `<div class="mc-top"><b>${staleMode ? `🕒 ${staleMode}일 넘게 안 센 품목` : photo ? "📷 모바일 재고조사(사진)" : "📱 모바일 재고조사"}</b><span class="mc-sum" id="mc-sum"></span><button class="mc-x mc-thb" id="mc-thb"></button><button class="mc-x" id="mc-x">✕ 닫기</button></div>
       <div class="mc-lay"><span>분류 보기</span><div class="mc-seg"><button data-lay="btn">▦ 버튼형</button><button data-lay="rail">▤ 세로바형</button></div></div>
       <div class="mc-srch"><input id="mc-q" type="search" placeholder="🔍 품목명 검색" autocomplete="off" /><button class="mc-catbtn" id="mc-catbtn">▦ 분류 · 전체 ▾</button></div>
       <div class="mc-body">
@@ -170,7 +222,8 @@
     const badge = () => { const t = document.getElementById("sb-low"); const n = t ? parseInt(t.textContent, 10) : NaN; return Number.isFinite(n) ? n : null; };   // 부족재고 메뉴에 붙는 숫자와 항상 같게
     let low = badge();
     if (low === null) { low = 0; try { if (window.LowCount) low = (await window.LowCount.list(prs)).length; } catch (e) {} }
-    box.innerHTML = `<div class="mch-t">분류별로 골라서 조사</div><div class="mch-grid">${cats.map((c) => `<button type="button" class="mch-c" data-mc-cat="${esc(c)}"><span>${esc(window.UI.icon(c) + " " + c)}</span><i>${prs.filter((p) => p.cat === c).length}</i></button>`).join("")}</div>` +
+    const days = await loadDays(), nStale = staleOf(prs, days).length;
+    box.innerHTML = `<div class="mch-stale-row"><button type="button" class="mch-low mch-stale${nStale ? " has" : ""}" data-mc-stale><span>🕒 ${days}일 넘게 안 센 품목 <b>${nStale}</b>개</span><span>조사하기 ›</span></button><button type="button" class="mch-cfg" data-mc-stale-cfg aria-label="기준 일수 바꾸기">⚙</button></div><div class="mch-t">분류별로 골라서 조사</div><div class="mch-grid">${cats.map((c) => `<button type="button" class="mch-c" data-mc-cat="${esc(c)}"><span>${esc(window.UI.icon(c) + " " + c)}</span><i>${prs.filter((p) => p.cat === c).length}</i></button>`).join("")}</div>` +
       `<button type="button" class="mch-low" data-mc-low><span>⚠️ 부족 재고 <b>${low}</b>개</span><span>발주 목록 ›</span></button>`;
   }
   function mount() {
@@ -184,6 +237,8 @@
     head.after(home);
     home.addEventListener("click", (e) => {
       const c = e.target.closest("[data-mc-cat]"); if (c) { open(false, c.dataset.mcCat); return; }
+      if (e.target.closest("[data-mc-stale-cfg]")) { daysPopup(() => paintHome(hbody)); return; }
+      if (e.target.closest("[data-mc-stale]")) { open(false, "", staleDays); return; }
       if (e.target.closest("[data-mc-low]")) { const t = document.querySelector('#stock-sub .sub[data-sub="low"]'); if (t) t.click(); }
     });
     const sbl = document.getElementById("sb-low");
