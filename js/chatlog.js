@@ -34,7 +34,8 @@
     try {
       const c = (await getCfg())[type]; if (!c || !c.on) return;
       const uid = await window.Store.uid();
-      const w = who(); const body = text + (w ? " (" + w + ")" : "");
+      const w = who(); const nl = type === "stockaudit" ? text.indexOf("\n") : -1;
+      const body = nl > 0 ? text.slice(0, nl) + (w ? " (" + w + ")" : "") + text.slice(nl) : text + (w ? " (" + w + ")" : "");   // 재고조사는 여러 줄이라 저장자 이름을 첫 줄 끝에
       const { data, error } = await sb().from("chat_messages").insert({ user_id: uid, device: DEVICE, body, sender: w }).select().single();
       if (error || !data) return;
       if (c.push) { try { await sb().functions.invoke("send-push", { body: { msgs: [{ key: "sys:" + data.id, title: "🤖 " + TYPES[type].label, body: text, url: "#chat" }] } }); } catch (e) {} }
@@ -49,7 +50,10 @@
   }
   const names = (arr, n) => { const u = [...new Set(arr.filter(Boolean))]; return u.length <= (n || 3) ? u.join(", ") : u.slice(0, n || 3).join(", ") + " 외 " + (u.length - (n || 3)) + "개"; };
   const FMT = {
-    stockaudit: (a) => `📋 재고조사 저장 · ${a.length}개 품목`,
+    stockaudit: (a) => {   // 품목 이름과 저장한 뒤의 현재 수량까지 보여줌 (같은 품목이 두 번 들어와도 한 번만)
+      const ids = [...new Set(a.map((x) => String(x.id)))], ps = ids.map(prodOf).filter(Boolean), MAX = 15;
+      return `📋 재고조사 저장 · ${ids.length}개 품목` + (ps.length ? "\n" + ps.slice(0, MAX).map((p) => `· ${p.name} ${p.qty}${p.unit || "개"}`).join("\n") + (ps.length > MAX ? `\n외 ${ps.length - MAX}개` : "") : "");
+    },
     receive: (a) => `🚚 입고 완료 · ${names(a.map((x) => x.name))}${a.length === 1 && a[0].n ? " " + a[0].n + "개" : ""}`,
     order: (a) => `🛒 발주 요청 · ${names(a.map((x) => x.name))}`,
     pay: (a) => `💳 발주 결제 완료 · ${a.length}건`,
@@ -63,6 +67,7 @@
     schedule: () => "🗓️ 근무 스케줄이 변경되었습니다",
     attendance: (a) => a.map((x) => `${x.type === "in" ? "🟢 출근" : "🔴 퇴근"} · ${x.worker}`).join("\n"),
   };
+  const prodOf = (id) => { try { return window.StockChange && window.StockChange.products().find((x) => String(x.id) === String(id)) || null; } catch (e) { return null; } };
   const prodName = (id) => { try { const p = window.StockChange && window.StockChange.products().find((x) => String(x.id) === String(id)); return p ? p.name : ""; } catch (e) { return ""; } };
 
   function onInsert(table, row, res) {
