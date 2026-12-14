@@ -170,7 +170,35 @@
 
   let csBusy = false;   // 같은 정산이 두 번 저장되는 것을 막습니다 (연속 터치·저장 버튼 2개)
   // 화면 가운데 큰 알림창 (확인 버튼 하나). focus: 확인을 누르면 그 칸으로 이동해 빨갛게 깜빡임
+  // 소리 + 음성: 성공은 딩동(올라가는 2음), 안내·실패는 낮은 삐삐. 그다음 제목을 한국어로 읽어 줘요 (PC·폰 공통)
+  let actx = null;
+  function audioUnlock() {   // 버튼을 누른 순간에 소리 장치를 깨워 둬야 폰에서도 나중에 울려요
+    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; if (!actx) actx = new A(); if (actx.state === "suspended") actx.resume(); } catch (e) {}
+    try { if (window.speechSynthesis && !audioUnlock.sp) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); audioUnlock.sp = 1; } } catch (e) {}
+  }
+  function csSound(kind, say) {
+    let dur = 0;
+    try {
+      audioUnlock(); if (actx) {
+        const notes = kind === "ok" ? [[880, 0, .16], [1320, .17, .28]] : [[440, 0, .14], [440, .2, .14], [330, .4, .22]];
+        notes.forEach(([f, t, d]) => {
+          const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + t;
+          o.type = kind === "ok" ? "sine" : "square"; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(kind === "ok" ? 0.35 : 0.18, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+          o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + d + 0.05); dur = Math.max(dur, t + d);
+        });
+      }
+    } catch (e) {}
+    try {
+      if (say && window.speechSynthesis) {
+        const u = new SpeechSynthesisUtterance(say); u.lang = "ko-KR"; u.rate = 1.05;
+        const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith("ko")); if (v) u.voice = v;
+        setTimeout(() => { try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }, Math.round(dur * 1000) + 120);
+      }
+    } catch (e) {}
+  }
   function csPop(kind, title, lines, focus) {
+    csSound(kind, title + (kind === "ok" ? "." : ""));
     const old = document.getElementById("cs-pop"); if (old) { try { old.close(); } catch (e) {} old.remove(); }
     const d = document.createElement("dialog"); d.id = "cs-pop"; d.className = "cs-pop " + kind;
     d.innerHTML = `<div class="cs-pop-ic">${kind === "ok" ? "✔" : "!"}</div><h3>${esc(title)}</h3>${(lines || []).map((l) => `<p>${esc(l)}</p>`).join("")}<button type="button" class="cs-pop-ok">확인</button>`;
@@ -186,6 +214,7 @@
   const saveBtns = () => [$("#btn-cs-add2"), ...document.querySelectorAll("[data-cssave]")].filter(Boolean);
   const setSaving = (on) => saveBtns().forEach((b) => { if (on) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = "저장 중…"; b.disabled = true; } else { if (b.dataset.t) b.textContent = b.dataset.t; b.disabled = false; } });
   $("#btn-cs-add").addEventListener("click", async () => {
+    audioUnlock();
     if (csBusy) return;
     csBusy = true; setTimeout(() => { csBusy = false; }, 6000);
     const msg = (t) => { $("#cs-msg").textContent = t; const m2 = $("#cs-msg2"); if (m2) m2.textContent = t; };
