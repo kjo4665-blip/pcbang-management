@@ -208,6 +208,8 @@
         r.querySelector(".mc-nm small").textContent = `현재 ${p.qty}${p.unit || "개"} · ${p.cat || "분류 없음"}`;
         { const au = r.querySelector(".mc-au"); if (au) { au.innerHTML = audTxt(p); au.classList.remove("none"); } }
         sum();
+        { const nx = r.nextElementSibling; const ni = nx && nx.classList.contains("mc-row") ? nx.querySelector(".mc-q input") : null;   // 저장하면 다음 품목 수량 칸으로 이동
+          if (ni) { try { nx.scrollIntoView({ block: "nearest", behavior: "smooth" }); ni.focus({ preventScroll: true }); ni.select(); } catch (x) {} } }
       } catch (err) { btn.textContent = "실패 · 다시"; btn.classList.add("on"); }
       btn.disabled = false;
     }
