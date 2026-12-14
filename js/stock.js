@@ -247,8 +247,8 @@
     const q = $("#stock-search").value.trim().toLowerCase();
     const rows = cache
       .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
-      .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))
-      .filter((p) => !catFilter || (p.cat || "") === catFilter)
+      .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : q ? true : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))   // 검색할 땐 구매처·부족만 필터와 상관없이 전체에서 찾습니다
+      .filter((p) => (q && sub !== "low") || !catFilter || (p.cat || "") === catFilter)
       .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
       .filter((p) => !(sub === "low" && cjHide(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
     renderUnaud(q); renderCj();
