@@ -65,19 +65,22 @@
   function paintCats() {
     const cats = [...new Set(prods.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const has = prods.some((p) => !p.cat);
-    const chip = (c, label, n) => `<button class="mc-cat${cat === c ? " on" : ""}" data-c="${esc(c)}">${label} <i>${n}</i></button>`;
-    const html = chip("", "전체", prods.length) + cats.map((c) => chip(c, esc(window.UI.icon(c) + " " + c), prods.filter((p) => p.cat === c).length)).join("") + (has ? chip("__none", "분류 없음", prods.filter((p) => !p.cat).length) : "");
+    const chip = (c, label, n, last) => `<button class="mc-cat${cat === c ? " on" : ""}" data-c="${esc(c)}">${label} <i>${n}</i>${last ? `<em>${last}</em>` : ""}</button>`;
+    const html = chip("", "전체", prods.length) + cats.map((c) => chip(c, esc(window.UI.icon(c) + " " + c), prods.filter((p) => p.cat === c).length, catLast(prods.filter((p) => p.cat === c)))).join("") + (has ? chip("__none", "분류 없음", prods.filter((p) => !p.cat).length, catLast(prods.filter((p) => !p.cat))) : "");
     ov.querySelector("#mc-cats").innerHTML = html; ov.querySelector("#mc-grid").innerHTML = html;
     ov.querySelector("#mc-catbtn").textContent = "▦ 분류 · " + catName() + " ▾";
   }
   function shown() {
     return prods.filter((p) => (!cat || (cat === "__none" ? !p.cat : p.cat === cat)) && (!q || (p.name + " " + (p.cat || "")).toLowerCase().includes(q)));
   }
+  const two = (n) => String(n).padStart(2, "0");
+  const audTxt = (p) => { if (!p.audited_at) return "조사 기록 없음"; const d = new Date(p.audited_at); return (p.audited_by ? `<span>${esc(p.audited_by)}</span> ` : "") + `<span>${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}</span>`; };   // 마지막 조사자 · 날짜
+  const catLast = (list) => { let m = 0; list.forEach((p) => { const t = p.audited_at ? new Date(p.audited_at).getTime() : 0; if (t > m) m = t; }); if (!m) return "조사 전"; const d = new Date(m); return (d.getMonth() + 1) + "/" + d.getDate(); };   // 분류에서 가장 최근 조사일
   function row(p) {
     const cur = pend.has(p.id) ? pend.get(p.id) : Number(p.qty);
     const dirty = pend.has(p.id) && pend.get(p.id) !== Number(p.qty);
     const th = photo || !thumbOn() ? "" : (p.photo_url ? `<img class="mc-th" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="mc-th none">${esc(window.UI.icon(p.cat))}</span>`);
-    const info = `<div class="mc-nm${th ? " has-th" : ""}">${th}<div class="mc-nt"><b>${esc(p.name)}</b><small>현재 ${p.qty}${esc(p.unit || "개")} · ${esc(p.cat || "분류 없음")}</small></div></div>`;
+    const info = `<div class="mc-nm${th ? " has-th" : ""}">${th}<div class="mc-nt"><b>${esc(p.name)}</b><small>현재 ${p.qty}${esc(p.unit || "개")} · ${esc(p.cat || "분류 없음")}</small></div><span class="mc-au${p.audited_at ? "" : " none"}">${audTxt(p)}</span></div>`;
     const ctl = `<div class="mc-q"><button data-d="-1" aria-label="빼기">−</button><input type="number" inputmode="numeric" min="0" value="${cur}" /><button data-d="1" aria-label="더하기">+</button></div>`;
     const sv = `<button class="mc-sv${dirty ? " on" : ""}" data-save>저장</button>`;
     if (!photo) return `<div class="mc-row" data-id="${p.id}">${info}${ctl}${sv}</div>`;
@@ -151,6 +154,7 @@
         await saveOne(p, v);
         btn.className = "mc-sv done"; btn.textContent = "저장됨";
         r.querySelector(".mc-nm small").textContent = `현재 ${p.qty}${p.unit || "개"} · ${p.cat || "분류 없음"}`;
+        { const au = r.querySelector(".mc-au"); if (au) { au.innerHTML = audTxt(p); au.classList.remove("none"); } }
         sum();
       } catch (err) { btn.textContent = "실패 · 다시"; btn.classList.add("on"); }
       btn.disabled = false;

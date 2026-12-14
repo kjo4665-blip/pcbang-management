@@ -2687,3 +2687,12 @@ body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
 .hidden-box .hb-head .btn { margin-left: auto; }
 .hidden-box .hb-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 @media (max-width: 759px) { .scard .sc-foot { flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px 10px; } .scard .sc-foot .sc-hide { margin-left: auto; } }
+
+/* 재고조사: 품목 이름 오른쪽 끝에 마지막 조사자·날짜 (세로바형), 버튼형은 이름 아래 한 줄. 분류 목록에 분류별 마지막 조사일 */
+.mc-nm .mc-au { display: block; font-size: 11px; line-height: 1.3; opacity: .6; margin-top: 1px; }
+.mc-nm .mc-au.none { opacity: .45; }
+.mc-lay-rail .mc-nm { position: relative; } .mc-lay-rail .mc-nm .mc-nt { padding-right: 76px; }
+.mc-lay-rail .mc-nm .mc-au { position: absolute; right: 0; top: 0; margin: 0; text-align: right; white-space: nowrap; }
+.mc-lay-rail .mc-nm .mc-au span { display: block; }
+.mc-cat em { display: none; font-style: normal; font-size: 10px; opacity: .55; margin-top: 1px; }
+.mc-lay-rail .mc-cat em { display: block; }
