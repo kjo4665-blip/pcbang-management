@@ -55,16 +55,16 @@
     box.innerHTML = `<div class="hb-head"><b>🙈 숨긴 상품 ${hiddenList.length}개</b><span class="muted">재고 체크·부족 알림·발주·재고조사에서 빠져 있어요</span><button type="button" class="btn small" data-hidden-close="1">닫기</button></div>`
       + hiddenList.map((p) => `<div class="hb-row"><span><b>${esc(p.name)}</b> <span class="muted">${esc(p.cat || "")}</span></span><button type="button" class="btn small primary" data-unhide="${p.id}">꺼내기</button></div>`).join("");
   }
-  async function setHidden(id, val) {
+  async function setHidden(id, val, nm) {
     if (!isAdm()) return setMsg("숨기기는 관리자만 할 수 있어요.");
-    const p = (val ? cache : hiddenList).find((x) => x.id === id); if (!p) return;
+    const p = (val ? cache : hiddenList).find((x) => x.id === id) || (nm ? { id, name: nm } : null); if (!p) return;
     if (val && !confirm(`'${p.name}' 상품을 숨길까요?\n\n재고 체크, 부족 알림, 발주, 재고조사에서 빠져요.\n언제든 다시 꺼낼 수 있어요.`)) return;
     try { await Store.update(T, id, { hidden: val }); } catch (err) { return setMsg("저장 실패: " + err.message); }
     await load(); setMsg(val ? `'${p.name}' 숨김 처리했어요` : `'${p.name}' 다시 꺼냈어요`); render();
     try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (e) {}
   }
   document.addEventListener("click", (e) => {
-    const h = e.target.closest("[data-hide]"); if (h) { setHidden(h.dataset.hide, true); return; }
+    const h = e.target.closest("[data-hide]"); if (h) { setHidden(h.dataset.hide, true, h.dataset.hname); return; }
     const u = e.target.closest("[data-unhide]"); if (u) { setHidden(u.dataset.unhide, false); return; }
     if (e.target.closest("#btn-hidden-open")) { hiddenOpen = !hiddenOpen; renderHidden(); return; }
     if (e.target.closest("[data-hidden-close]")) { hiddenOpen = false; renderHidden(); }
@@ -117,7 +117,7 @@
     return `<div class="scard${low ? " is-low" : ""}${ro ? " ro" : ""}">
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
       <div class="sc-mid">${qtyCell}${auditMode ? `<span class="sc-step"><button class="btn small" data-adec="${p.id}">−</button><button class="btn small" data-ainc="${p.id}">+</button></span>` : ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
-      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span>${ro ? `<button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️ 수정</button>` : ""}</div>
+      <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span>${ro ? `<button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️ 수정</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button>` : ""}</div>
       ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
@@ -135,7 +135,7 @@
     if (sub === "all") {
       return `<div class="lr fr">${ph}${name}<button type="button" class="lq${low ? " red" : ""}" data-qset="${p.id}" title="수량 입력">${p.qty}${esc(unit)}</button><span class="stp"><button type="button" class="btn small" data-dec="${p.id}">−</button><button type="button" class="btn small" data-inc="${p.id}">+</button></span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="bd"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span></span><span class="acts"><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed" data-ord="${p.id}" title="입고">📥 입고</button><button type="button" class="sc-ed sc-hide" data-hide="${p.id}" title="숨기기">🙈</button><button type="button" class="sc-ed" data-del="${p.id}" title="삭제">🗑</button></span></div>${openOrd === p.id ? `<div class="lr-ord">${ordPanel(p)}</div>` : ""}`;
     }
-    return `<div class="lr">${ph}${name}<span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button></div>`;
+    return `<div class="lr">${ph}${name}<span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>`;
   }
   function renderAllPills() {
     const el = $("#stock-vendors"); if (!el) return;
@@ -224,7 +224,7 @@
         ${p.photo_url ? `<img class="ua-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="ua-ph none">${window.UI.icon(p.cat)}</div>`}
         <div class="ua-nm"><b>${esc(p.name)}</b> <span class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "")}</span><div class="muted">앱 수량 ${p.qty}${esc(p.unit || "개")} · 최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0} · ${esc(vOf(p))}</div></div>
         <div class="ua-in"><button type="button" class="ua-b" data-udec>−</button><input type="number" min="0" inputmode="numeric" class="ua-q" placeholder="?" /><button type="button" class="ua-b" data-uinc>+</button><span class="muted">${esc(p.unit || "개")}</span></div>
-        <button type="button" class="btn primary ua-go" data-usave>✔ 조사 저장</button></div>`).join("")}</div>`;
+        <button type="button" class="btn primary ua-go" data-usave>✔ 조사 저장</button><button type="button" class="btn small hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>`).join("")}</div>`;
   }
   async function saveUnaud(row) {
     const p = findP(row.dataset.uid), inp = row.querySelector(".ua-q"); if (!p) return;

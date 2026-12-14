@@ -2770,3 +2770,5 @@ html.chatwin #pf-chip { display: none; }
 #pf-dlg .pf-card { width: min(460px, 92vw); background: #fff; border-radius: 14px; padding: 20px 22px; border: 3px solid #e0a400; }
 #pf-dlg.pf-mismatch .pf-card { border-color: #d62f2f; } #pf-dlg.pf-registered .pf-card { border-color: #1f8f4a; }
 #pf-dlg h3 { margin: 0 0 8px; font-size: 18px; } #pf-dlg p { margin: 6px 0; line-height: 1.55; } #pf-dlg .btn { margin-top: 10px; width: 100%; }
+
+body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }

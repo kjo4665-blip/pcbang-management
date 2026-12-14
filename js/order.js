@@ -22,7 +22,7 @@
             <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span></span></span>
             <span class="prod-actions"><input type="number" min="1" value="${need}" data-od-qty="${p.id}" style="max-width:80px" />
               ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 상품 열기</a>` : ""}
-              <button class="btn small" data-od-done="${p.id}">✔️ 주문함</button></span></li>`;
+              <button class="btn small" data-od-done="${p.id}">✔️ 주문함</button><button type="button" class="btn small hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></span></li>`;
         }).join("")}</ul></div>`).join("");
     $("#od-list").innerHTML = html || '<p class="muted">부족한 품목이 없습니다. 👍</p>';
   }
@@ -30,6 +30,7 @@
   const qtyOf = (id) => Number(document.querySelector(`[data-od-qty="${id}"]`).value) || 1;
   const byVendor = (v) => low.filter((p) => (p.vendor || "구매처 없음") === v);
 
+  window.addEventListener("pcb-cart-change", () => { if ($("#od-list") && $("#od-list").offsetParent) render(); });   // 숨기기 등으로 바뀌면 발주 목록 새로고침
   $("#od-list").addEventListener("click", async (e) => {
     const t = e.target;
     if (t.dataset.odOpen) {
