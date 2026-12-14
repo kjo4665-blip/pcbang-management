@@ -22,8 +22,10 @@
   const remember = (name) => { ok = { name, until: Date.now() + KEEP }; return name; };
 
   // 이름을 돌려줍니다. 막혔으면 안내 창을 띄우고 null.
+  const isAdm = () => /\brole-(owner|master)\b/.test(document.body.className) || !!(window.Staff && window.Staff.id === "admin");   // 사장·마스터 로그인, 또는 폰에서 "관리자로 들어가기"
   async function who() {
     if (ok && ok.until > Date.now()) return ok.name;
+    if (isAdm()) return remember("관리자");   // 사장(관리자) 로그인은 출근 기록 없이도 재고조사 가능
     let list;
     try { list = await clockedIn(); } catch (e) { await notice("출근 기록을 확인하지 못했어요. 인터넷을 확인하고 다시 해 주세요."); return null; }
     if (isMobile) {
@@ -56,7 +58,7 @@
     const v = document.getElementById("view-stock"); if (!v) return;
     let b = document.getElementById("aw-banner");
     const s = window.Staff;
-    if (!s) { if (b) b.remove(); return; }
+    if (!s || isAdm()) { if (b) b.remove(); return; }
     let on = true; try { on = (await clockedIn()).includes(s.name); } catch (e) { return; }
     if (on) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("div"); b.id = "aw-banner"; b.className = "aw-banner"; v.prepend(b); }
