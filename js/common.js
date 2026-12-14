@@ -51,5 +51,18 @@
     return xl;
   }
 
-  window.Common = { esc, askAdmin, clockedIn, loadXLSX };
+  // 짧은 안내 음성 (PC·폰). 사람이 버튼을 누른 순간에만 읽고, 같은 말은 3초 안에 두 번 읽지 않아요.
+  let lastSay = { t: "", at: 0 };
+  function say(text, opt) {
+    try {
+      if (!text || !window.speechSynthesis) return;
+      const ua = navigator.userActivation; if (!(opt && opt.force) && ua && !ua.isActive) return;
+      if (lastSay.t === text && Date.now() - lastSay.at < 3000) return; lastSay = { t: text, at: Date.now() };
+      const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.05;
+      const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith("ko")); if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  window.Common = { esc, askAdmin, clockedIn, loadXLSX, say };
 })();

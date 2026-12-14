@@ -64,6 +64,7 @@
   }
 
   async function open(withPhoto, startCat, stale) {
+    if (window.Common && window.Common.say) window.Common.say("재고 조사를 시작합니다");   // 시작할 때만 (버튼을 누른 경우)
     photo = !!withPhoto; staleMode = Number(stale) || 0;
     try { if (window.StockChange) await window.StockChange.reload(); } catch (e) {}
     prods = window.StockChange ? window.StockChange.products().slice() : [];

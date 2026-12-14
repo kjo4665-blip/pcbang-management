@@ -413,6 +413,7 @@
   }
   function setSub(name) {
     const openTools = name === "manage"; if (openTools) name = "all";
+    if (name === "audit" && sub !== "audit" && !window.matchMedia("(max-width: 900px)").matches && window.Common && window.Common.say) window.Common.say("재고 조사를 시작합니다");   // PC: 재고조사 화면을 열 때 (폰은 「재고조사 시작하기」를 누를 때)
     sub = name;
     { const sl = $("#sv-list"); if (sl) { sl.classList.toggle("is-low", name === "low"); sl.classList.toggle("is-all", name === "all"); } }
     if (openTools) { const t = $("#mg-tools"); if (t) { t.hidden = false; $("#btn-mgtools").textContent = "⚙️ 관리 도구 ▴"; } }
