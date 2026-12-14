@@ -2715,3 +2715,10 @@ body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
 .mc-pop-row button { width: 40px; padding: 0; font-size: 20px; }
 .mc-pop-hint { margin: 0; font-size: 12px; opacity: .65; }
 .mc-pop-act { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* 재고조사: 위 한 줄 = 사진·이름·마지막 조사 / 아래 한 줄 = − 수량 + 저장 (버튼형·세로바형 공통) */
+.mc-lay-rail .mc-row, .mc-lay-btn .mc-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 8px; }
+.mc-lay-rail .mc-row > .mc-nm, .mc-lay-btn .mc-row > .mc-nm { grid-column: 1 / -1; }
+.mc-lay-rail .mc-row .mc-q, .mc-lay-btn .mc-row .mc-q { min-width: 0; }
+.mc-lay-rail .mc-row .mc-q input, .mc-lay-btn .mc-row .mc-q input { flex: 1; width: auto; min-width: 0; }
+.mc-lay-rail .mc-row .mc-sv, .mc-lay-btn .mc-row .mc-sv { width: 68px; }
