@@ -1,5 +1,5 @@
 // 📅 근무 스케줄: 주간/월간 보기, 이름 칸을 눌러 근무자 선택(목록에 없으면 직접 추가), 주별 저장, 다음주 날짜 적용(기본 근무자 채우기),
-// 빈 칸·아무도 없는 시간 표시. 날짜는 월요일부터 자동 계산(토=파랑, 일=빨강).
+// 빈 칸·아무도 없는 시간 표시, 📧 메일 전송(지금 보이는 주를 표로 보냄). 날짜는 월요일부터 자동 계산(토=파랑, 일=빨강).
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = window.Common.esc;
@@ -135,7 +135,7 @@
     const emp = hasNames(cells), gp = emp ? gapsOf(ws, cells) : null, req = emp ? emptyRequired(cells) : [];
     const reqSet = new Set(req.map(([i, d]) => key(i, d)));
     let h = `<div class="sc-bar"><button class="btn sc-b" data-nav="-1">◀ 지난주</button><span class="sc-wk">${ws.getMonth() + 1}월 ${ws.getDate()}일 (월) ~ ${we.getMonth() + 1}월 ${we.getDate()}일 (일)</span><button class="btn sc-b" data-nav="1">다음주 ▶</button><button class="btn sc-b" data-nav="0">이번 주</button><span class="sc-sp"></span>
-      <button class="btn sc-b grn" data-next="1">⏭ 다음주 날짜 적용</button><button class="btn sc-b" data-defs="1">⚙️ 기본 근무자</button><button class="btn sc-b pri" data-save="1">💾 현재 스케줄 저장</button></div>
+      <button class="btn sc-b grn" data-next="1">⏭ 다음주 날짜 적용</button><button class="btn sc-b" data-defs="1">⚙️ 기본 근무자</button><button class="btn sc-b pri" data-save="1">💾 현재 스케줄 저장</button><button class="btn sc-b sc-mail" data-mail="1">📧 메일 전송</button></div>
       <div class="sc-st ${dirty ? "bad" : ""}">${dirty ? "● 저장 안 됨 — 위의 「현재 스케줄 저장」을 눌러 주세요" : savedAt ? "✔ 저장됨 · " + savedAt : filled ? "" : "아직 안 짠 주예요."}</div>`;
     if (!filled && !emp) h += `<div class="sc-new">아직 이 주의 스케줄이 없어요. <button class="btn sc-b grn" data-fill="1">기본 근무자로 채우기</button> 또는 칸을 눌러 직접 정해요.</div>`;
     h += `<div class="sc-wrap"><div class="sc-grid"><div></div>`;
@@ -328,6 +328,78 @@
     });
   }
 
+  // ---------- 📧 메일 전송: 지금 보이는 주의 스케줄을 표로 만들어 메일로 보내요 ----------
+  const MAILKEY = "sc_mail_to";
+  function mailContent() {
+    const we = addDays(ws, 6), cells = cur.cells, store = (window.APP_CONFIG && window.APP_CONFIG.storeName) || "";
+    const range = `${ws.getMonth() + 1}/${ws.getDate()}(월) ~ ${we.getMonth() + 1}/${we.getDate()}(일)`;
+    const subject = `[${store || "근무 스케줄"}] 근무 스케줄 ${range}`;
+    const vis = defs.slots.map((s, i) => [s, i]).filter(([s, i]) => !s.hidden || Array.from({ length: 7 }, (_, d) => cells[key(i, d)]).some((c) => c && c.n));
+    const td = "border:1px solid #d8d2c8;padding:8px 6px;text-align:center;font-size:14px;";
+    const hc = (d) => (d === 5 ? "background:#2f6fde;color:#fff;" : d === 6 ? "background:#d93a2f;color:#fff;" : "background:#efeae2;color:#222;");
+    let h = `<div style="font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#222"><h2 style="margin:0 0 4px;font-size:18px">📅 근무 스케줄</h2><p style="margin:0 0 12px;color:#555">${esc(store)} · ${esc(range)}</p>`;
+    h += `<table style="border-collapse:collapse;width:100%;max-width:760px"><tr><th style="${td}background:#f7f4ef"></th>`;
+    for (let d = 0; d < 7; d++) h += `<th style="${td}${hc(d)}">${DN[d]}<br><span style="font-weight:400;font-size:12px">${md(addDays(ws, d))}</span></th>`;
+    h += `</tr>`;
+    const lines = [subject, ""];
+    vis.forEach(([s, i]) => {
+      h += `<tr><td style="${td}background:#f7f4ef;font-weight:700;white-space:nowrap">${esc(lbl(s))}</td>`;
+      for (let d = 0; d < 7; d++) { const c = cells[key(i, d)]; h += c && c.n ? `<td style="${td}"><b>${esc(c.n)}</b><br><span style="color:#666;font-size:12px">${esc(shortT(c.t))}</span></td>` : `<td style="${td}color:#bbb">-</td>`; }
+      h += `</tr>`;
+    });
+    if (Object.keys(cur.tags || {}).length) {
+      h += `<tr><td style="${td}background:#f7f4ef;font-weight:700">특이사항</td>`;
+      for (let d = 0; d < 7; d++) h += `<td style="${td}font-size:12px">${(cur.tags[d] || []).map(esc).join("<br>") || ""}</td>`;
+      h += `</tr>`;
+    }
+    h += `</table>`;
+    for (let d = 0; d < 7; d++) {
+      const ps = vis.map(([s, i]) => cells[key(i, d)]).filter((c) => c && c.n).map((c) => `${c.n} ${shortT(c.t)}`);
+      const tg = (cur.tags[d] || []).join(", ");
+      lines.push(`${DN[d]} ${md(addDays(ws, d))}: ${ps.join(" / ") || "-"}${tg ? "  [" + tg + "]" : ""}`);
+    }
+    h += `<p style="margin:12px 0 0;color:#888;font-size:12px">보낸 사람: ${esc(me())} · 관리 앱에서 보낸 메일이에요.</p></div>`;
+    return { subject, html: h, text: lines.join("\n") };
+  }
+  function mailDlg() {
+    if (!hasNames(cur.cells)) { alert("이 주에는 아직 근무자가 없어요. 스케줄을 먼저 짜 주세요."); return; }
+    let last = ""; try { last = localStorage.getItem(MAILKEY) || ""; } catch (e) {}
+    const we = addDays(ws, 6);
+    const dlg = modal(`<div class="sc-dh"><h3>📧 스케줄 메일 보내기</h3><button class="btn sc-b" data-x="1">✕</button></div>
+      <p class="muted" style="margin:0 0 8px">${ws.getMonth() + 1}/${ws.getDate()}(월) ~ ${we.getMonth() + 1}/${we.getDate()}(일) 스케줄을 표로 보내요.${dirty ? '<br><b style="color:#e0302c">저장 안 한 변경도 화면에 보이는 그대로 보내져요.</b>' : ""}</p>
+      <div class="sc-add" style="flex-direction:column;align-items:stretch"><label style="font-weight:700">받는 사람 이메일 <small class="muted">(여러 명은 쉼표로)</small></label>
+      <input id="sc-mto" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="${esc(last)}" style="font-size:16px" /></div>
+      <p id="sc-mfrom" class="muted" style="margin:6px 0 0;font-size:13px">보내는 메일 확인 중…</p>
+      <p id="sc-mmsg" style="margin:6px 0 0;font-size:14px;font-weight:700"></p>
+      <div class="sc-ft"><button type="button" class="btn sc-b" data-x="1">닫기</button><button type="button" class="btn sc-b pri" id="sc-msend">📨 전송</button></div>`);
+    const inp = $("#sc-mto", dlg), msg = $("#sc-mmsg", dlg), btn = $("#sc-msend", dlg);
+    setTimeout(() => inp.focus(), 50);
+    inp.addEventListener("input", () => { msg.textContent = ""; });
+    sb().functions.invoke("send-email", { body: { ping: true } }).then(({ data }) => {
+      const f = $("#sc-mfrom", dlg); if (!f) return;
+      if (data && data.configured) f.textContent = "보내는 메일: " + data.from;
+      else { f.innerHTML = '<span style="color:#e0302c">보내는 메일이 아직 설정되지 않았어요 (사장님이 Gmail 앱 비밀번호를 등록해야 해요)</span>'; }
+    }).catch(() => {});
+    const send = async () => {
+      const to = inp.value.trim(), list = to.split(/[,;\s]+/).filter(Boolean);
+      if (!list.length) { msg.style.color = "#e0302c"; msg.textContent = "받는 사람 이메일을 써 주세요."; inp.focus(); return; }
+      if (!list.every((x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x))) { msg.style.color = "#e0302c"; msg.textContent = "이메일 주소 형식을 확인해 주세요."; inp.focus(); return; }
+      btn.disabled = true; btn.textContent = "보내는 중…"; msg.style.color = "#555"; msg.textContent = "";
+      try {
+        const c = mailContent();
+        const { data, error } = await sb().functions.invoke("send-email", { body: Object.assign({ to: list.join(","), from_name: (window.APP_CONFIG && window.APP_CONFIG.storeName) || "근무 스케줄" }, c) });
+        let err = error ? (data && data.error) || "" : data && !data.ok ? data.error : "";
+        if (error && !err) { try { const j = await error.context.json(); err = j.error || error.message; } catch (e2) { err = error.message || String(error); } }
+        if (err) throw new Error(err);
+        try { localStorage.setItem(MAILKEY, list.join(", ")); } catch (e) {}
+        msg.style.color = "#1d7a40"; msg.textContent = "✔ 보냈어요 → " + list.join(", ");
+        btn.textContent = "📨 다시 보내기"; btn.disabled = false;
+      } catch (e) { msg.style.color = "#e0302c"; msg.textContent = "✕ " + (e.message || e); btn.textContent = "📨 전송"; btn.disabled = false; }
+    };
+    btn.addEventListener("click", send);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
+  }
+
   // ---------- 클릭 ----------
   view.addEventListener("click", async (e) => {
     const c = e.target;
@@ -337,6 +409,7 @@
     const gw = c.closest("[data-gow]"); if (gw) { const d = new Date(gw.dataset.gow + "T00:00:00"); if (!(await guard())) return; mode = "week"; openWeek(d, false); return paint(); }
     if (c.closest("[data-save]")) return void (await saveWeek(false));
     if (c.closest("[data-defs]")) return defsDlg();
+    if (c.closest("[data-mail]")) return mailDlg();
     if (c.closest("[data-fill]")) { fillDefaults(); return paint(); }
     if (c.closest("[data-next]")) {
       if (!(await guard())) return;
