@@ -2738,3 +2738,15 @@ body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
 .sc-sl small { display: block; font-weight: 500; font-size: 10px; color: #c4281e; }
 .sc-dx .btn { padding: 6px 4px; font-size: 12px; width: 100%; }
 @media (max-width: 640px) { .sc-dgx { grid-template-columns: 70px repeat(3, minmax(0, 1fr)) 40px; gap: 4px; } .sc-dgx .sc-dc input, .sc-dgx .sc-dc select { font-size: 11px; padding: 5px 2px; } }
+
+#ra-box { position: fixed; z-index: 9000; left: 0; right: 0; }
+#ra-box.ra-s1 { top: 0; } #ra-box.ra-s2, #ra-box.ra-s3 { top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35); }
+#ra-box[hidden] { display: none; }
+.ra-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 16px; background: #ffe08a; color: #4a3200; font-weight: 700; border-bottom: 2px solid #e0a400; }
+.ra-bar ul { margin: 0; padding: 0; list-style: none; display: flex; gap: 12px; flex-wrap: wrap; flex: 1; } .ra-bar li span { font-weight: 500; opacity: .85; margin-left: 4px; }
+.ra-card { width: min(560px, 92vw); background: #fff; border-radius: 16px; padding: 22px 24px; border: 4px solid #ef7d00; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); animation: raPulse 1.2s ease-in-out infinite; }
+.ra-s3 .ra-card { border-color: #d62f2f; } .ra-card h2 { margin: 0 0 10px; font-size: 22px; } .ra-s3 .ra-card h2 { color: #d62f2f; }
+.ra-card ul { margin: 0 0 16px; padding: 0 0 0 18px; font-size: 17px; line-height: 1.8; } .ra-card li span { display: block; font-size: 13px; color: #666; }
+.ra-btns { display: flex; gap: 10px; flex-wrap: wrap; } .ra-card small, .ra-bar small { display: block; margin-top: 8px; color: #8a5a00; }
+@keyframes raPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012); } }
+@media (prefers-reduced-motion: reduce) { .ra-card { animation: none; } }

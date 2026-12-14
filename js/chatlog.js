@@ -19,6 +19,7 @@
     fixed:      { label: "고장 처리 완료", on: true, push: false },
     schedule:   { label: "근무 스케줄 변경", on: true, push: false },
     attendance: { label: "출근·퇴근", on: false, push: false },
+    reqstock:   { label: "필수 재고조사 미완료", on: true, push: true },
   };
   let cfg = null, cfgAt = 0;
   const who = () => { const s = window.Staff && window.Staff.name; return s && s !== "관리자" ? s : ""; };
