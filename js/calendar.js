@@ -94,6 +94,7 @@
 
   // ---------- 상태 ----------
   const LS = "pcbang.cal.ui";
+  let slotNames = ["오전", "오후A", "오후B", "오후C", "야간"];
   let me = null, events = [], board = [], sched = new Map(), emps = [], loaded = false, busy = false;
   let cfg = { holidays: true, sound: true, popup: true, defRemind: [30] }, cfgRow = null;
   let ui = { mode: "month", layers: { owner: true, master: true, hol: true, board: true, sched: false } };
@@ -108,16 +109,18 @@
     if (busy) return; busy = true;
     try {
       const ses = window.Store && (await window.Store.session()); if (!ses || !canUse()) return; me = ses.user.id;
-      const [ev, bd, wk, em, st] = await Promise.all([
+      const [ev, bd, wk, em, st, sd] = await Promise.all([
         sb().from(T).select("*").order("start_date", { ascending: true }).limit(3000),
         sb().from("board_tasks").select("id,title,cat,who,due,start_on,done").eq("done", false).limit(500),
         sb().from("schedule_weeks").select("week_start,cells").limit(300),
         sb().from("employees").select("name,active").order("name", { ascending: true }),
         sb().from("store_settings").select("user_id,cal_json").maybeSingle(),
+        sb().from("schedule_defaults").select("data").limit(1),
       ]);
       if (ev.error) throw ev.error;
       events = ev.data || []; board = (bd.data || []).filter((b) => b.due); emps = ((em.data || []).filter((e) => e.active && e.name !== "관리자")).map((e) => e.name);
       sched = new Map((wk.data || []).map((r) => [String(r.week_start).slice(0, 10), r.cells || {}]));
+      try { const sl = sd && sd.data && sd.data[0] && sd.data[0].data && sd.data[0].data.slots; if (Array.isArray(sl) && sl.length) slotNames = sl.map((x) => x.name || x.key); } catch (e) {}
       cfgRow = st.data || null; if (st.data && st.data.cal_json) cfg = Object.assign({}, cfg, st.data.cal_json);
       loaded = true; paint(); checkAlerts();
     } catch (e) { const r = $("#cal-root"); if (r && !loaded) r.innerHTML = `<p class="muted">불러오지 못했어요: ${esc(e.message || e)}</p>`; } finally { busy = false; }
@@ -142,7 +145,7 @@
     if (!ui.layers.sched) return [];
     const d = pd(ds), mon = addDays(d, -((d.getDay() + 6) % 7)), cells = sched.get(ymd(mon)); if (!cells) return [];
     const di = (d.getDay() + 6) % 7, out = [];
-    ["오전", "오후A", "오후B", "오후C", "야간"].forEach((s, i) => { const c = cells[i + "_" + di]; if (c && c.n) out.push({ slot: s, n: c.n, t: c.t || "" }); });
+    slotNames.forEach((s, i) => { const c = cells[i + "_" + di]; if (c && c.n) out.push({ slot: s, n: c.n, t: c.t || "" }); });
     return out;
   }
   const dayItems = (ds) => itemsFor(ds, ds).sort((a, b) => (a.time || "").localeCompare(b.time || ""));

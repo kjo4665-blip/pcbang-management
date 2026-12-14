@@ -5,7 +5,11 @@
   const esc = window.Common.esc;
   const view = $("#view-schedule"); if (!view) return;
   const TW = "schedule_weeks", TD = "schedule_defaults";
-  const SLOTS = ["오전", "오후A", "오후B", "오후C", "야간"];
+  // 근무칸: 번호(배열 순서)는 저장된 근무표의 칸 번호와 같아서 절대 바꾸지 않아요. 삭제는 hidden 표시만 하고, 새 칸은 맨 뒤에 붙여요.
+  // key = 기본 근무자를 저장하는 이름표(처음 5칸은 예전 이름 그대로), name = 화면에 보이는 이름(고칠 수 있음)
+  const BASE = () => ["오전", "오후A", "오후B", "오후C", "야간"].map((k) => ({ key: k, name: k, hidden: false }));
+  const lbl = (s) => String((s && s.name) || "근무칸").replace(/^오후(?=[A-Za-z])/, "오후 ");
+  const dfOf = (t, s) => ((defs[t] || {})[s.key]) || {};
   const DN = ["월", "화", "수", "목", "금", "토", "일"];
   const TAGS = [["대타", "#4374ff"], ["사장님출근", "#c00000"], ["교육", "#34a853"], ["땜빵구해야됨", "#d9a400"]];
   const PAL = ["#5b8def", "#35a36b", "#9a6bd6", "#e08a00", "#d6477a", "#2aa6b8", "#8a6d3b", "#6c7a89"];
@@ -16,7 +20,7 @@
     sun: { "오전": { n: "김민서", t: "09:00-16:00" }, "오후A": { n: "송민석", t: "14:00-19:00" }, "오후B": { n: "", t: "" }, "오후C": { n: "박승언", t: "19:00-24:00" }, "야간": { n: "손지환", t: "23:00-09:00" } },
     names: ["송민석"],
   };
-  let defs = JSON.parse(JSON.stringify(INIT)), defId = null, emps = [], ephone = {}, weeks = new Map(), loaded = false, busy = false;
+  let defs = Object.assign(JSON.parse(JSON.stringify(INIT)), { slots: BASE() }), defId = null, emps = [], ephone = {}, weeks = new Map(), loaded = false, busy = false;
   let mode = "week", ws = mondayOf(new Date()), cur = { id: null, cells: {}, tags: {} }, dirty = false, savedAt = "", filled = false;
   let mY = new Date().getFullYear(), mM = new Date().getMonth();
 
@@ -49,7 +53,7 @@
         window.Store.list("employees", { order: "name", ascending: true }).catch(() => []),
       ]);
       weeks = new Map(rows.map((r) => [String(r.week_start).slice(0, 10), r]));
-      if (ds && ds[0]) { defId = ds[0].id; const d = ds[0].data || {}; defs = { wk: d.wk || INIT.wk, sat: d.sat || INIT.sat, sun: d.sun || INIT.sun, names: d.names || INIT.names, phones: d.phones || {} }; }
+      if (ds && ds[0]) { defId = ds[0].id; const d = ds[0].data || {}; defs = { wk: d.wk || INIT.wk, sat: d.sat || INIT.sat, sun: d.sun || INIT.sun, names: d.names || INIT.names, phones: d.phones || {}, slots: Array.isArray(d.slots) && d.slots.length ? d.slots.map((x) => ({ key: x.key, name: x.name || x.key, hidden: !!x.hidden })) : BASE() }; }
       const ea = es.filter((e) => e.active && e.name !== "관리자"); emps = ea.map((e) => e.name); ephone = Object.fromEntries(ea.map((e) => [e.name, e.phone || ""]));
       if (!loaded || force) { loaded = true; openWeek(ws, false); }
       paint();
@@ -63,7 +67,7 @@
   }
   function fillDefaults() {
     const c = {};
-    for (let d = 0; d < 7; d++) SLOTS.forEach((s, i) => { const x = defs[dtype(d)][s]; if (x && x.n) c[key(i, d)] = { n: x.n, t: x.t || "" }; });
+    for (let d = 0; d < 7; d++) defs.slots.forEach((s, i) => { if (s.hidden) return; const x = dfOf(dtype(d), s); if (x && x.n) c[key(i, d)] = { n: x.n, t: x.t || "" }; });
     cur.cells = c; cur.tags = {}; filled = true; dirty = true;
   }
   async function saveWeek(silent) {
@@ -76,7 +80,7 @@
     } catch (e) { alert("저장하지 못했어요: " + (e.message || e)); return false; }
   }
   async function saveDefs() {
-    const data = { wk: defs.wk, sat: defs.sat, sun: defs.sun, names: defs.names, phones: defs.phones || {} };
+    const data = { wk: defs.wk, sat: defs.sat, sun: defs.sun, names: defs.names, phones: defs.phones || {}, slots: defs.slots };
     try { if (defId) await window.Store.update(TD, defId, { data, updated_at: new Date().toISOString() }); else { const r = await window.Store.insert(TD, { data }); defId = r.id; } return true; }
     catch (e) { alert("기본 근무자를 저장하지 못했어요: " + (e.message || e)); return false; }
   }
@@ -91,16 +95,16 @@
   function cellsOf(w) { const r = weeks.get(ymd(w)); return (ymd(w) === ymd(ws) ? cur.cells : r && r.cells) || null; }
   function dayIntervals(cells, prevSun, d) {   // 그날(0~1440분)에 근무가 있는 구간들 [a,b,이름]
     const out = [];
-    SLOTS.forEach((s, i) => { const c = cells && cells[key(i, d)]; if (c && c.n) { const p = parseT(c.t); if (p) out.push([p[0], Math.min(p[1], 1440), c.n]); } });
+    defs.slots.forEach((s, i) => { const c = cells && cells[key(i, d)]; if (c && c.n) { const p = parseT(c.t); if (p) out.push([p[0], Math.min(p[1], 1440), c.n]); } });
     const pc = d > 0 ? cells : prevSun;   // 어제 야간이 오늘 새벽으로 넘어온 부분
     const pd = d > 0 ? d - 1 : 6;
-    SLOTS.forEach((s, i) => { const c = pc && pc[key(i, pd)]; if (c && c.n) { const p = parseT(c.t); if (p && p[1] > 1440) out.push([0, p[1] - 1440, c.n]); } });
+    defs.slots.forEach((s, i) => { const c = pc && pc[key(i, pd)]; if (c && c.n) { const p = parseT(c.t); if (p && p[1] > 1440) out.push([0, p[1] - 1440, c.n]); } });
     return out;
   }
   function prevSunCells(w) {
     const pr = weeks.get(ymd(addDays(w, -7)));
     if (pr) return pr.cells || {};
-    const c = {}; SLOTS.forEach((s, i) => { const x = defs.sun[s]; if (x && x.n) c[key(i, 6)] = { n: x.n, t: x.t || "" }; }); return c;
+    const c = {}; defs.slots.forEach((s, i) => { if (s.hidden) return; const x = dfOf("sun", s); if (x && x.n) c[key(i, 6)] = { n: x.n, t: x.t || "" }; }); return c;
   }
   function gapsOf(w, cells) {
     const prev = prevSunCells(w), res = [];
@@ -113,7 +117,7 @@
   }
   function emptyRequired(cells) {   // 기본 근무자가 정해진 칸인데 비어 있는 곳
     const r = [];
-    for (let d = 0; d < 7; d++) SLOTS.forEach((s, i) => { const x = defs[dtype(d)][s]; const c = cells[key(i, d)]; if (x && x.n && !(c && c.n)) r.push([i, d]); });
+    for (let d = 0; d < 7; d++) defs.slots.forEach((s, i) => { if (s.hidden) return; const x = dfOf(dtype(d), s); const c = cells[key(i, d)]; if (x && x.n && !(c && c.n)) r.push([i, d]); });
     return r;
   }
   const hasNames = (cells) => Object.values(cells || {}).some((c) => c && c.n);
@@ -136,12 +140,13 @@
     if (!filled && !emp) h += `<div class="sc-new">아직 이 주의 스케줄이 없어요. <button class="btn sc-b grn" data-fill="1">기본 근무자로 채우기</button> 또는 칸을 눌러 직접 정해요.</div>`;
     h += `<div class="sc-wrap"><div class="sc-grid"><div></div>`;
     for (let d = 0; d < 7; d++) { const dd = addDays(ws, d); h += `<div class="sc-hd ${d === 5 ? "sat" : d === 6 ? "sun" : ""} ${ymd(dd) === tdy ? "today" : ""}">${DN[d]}<small>${md(dd)}${ymd(dd) === tdy ? " · 오늘" : ""}</small></div>`; }
-    SLOTS.forEach((s, i) => {
-      h += `<div class="sc-sl">${s.replace("오후", "오후 ")}</div>`;
+    defs.slots.forEach((s, i) => {
+      if (s.hidden && !Array.from({ length: 7 }, (_, d) => cells[key(i, d)]).some((c) => c && c.n)) return;   // 삭제한 칸은 그 주에 기록이 남아 있을 때만 보여줌
+      h += `<div class="sc-sl">${esc(lbl(s))}${s.hidden ? "<small>(삭제된 칸)</small>" : ""}</div>`;
       for (let d = 0; d < 7; d++) {
         const c = cells[key(i, d)], tc = d === 5 ? "sat" : d === 6 ? "sun" : "";
         if (c && c.n) h += `<div class="sc-c ${tc}" data-cell="${i}_${d}"><b>${esc(c.n)}</b><i>${esc(shortT(c.t))}</i></div>`;
-        else h += `<div class="sc-c e ${tc} ${reqSet.has(key(i, d)) ? "req" : ""}" data-cell="${i}_${d}">＋${reqSet.has(key(i, d)) ? `<i>${esc(shortT(defs[dtype(d)][s].t))}</i>` : ""}</div>`;
+        else h += `<div class="sc-c e ${tc} ${reqSet.has(key(i, d)) ? "req" : ""}" data-cell="${i}_${d}">＋${reqSet.has(key(i, d)) ? `<i>${esc(shortT(dfOf(dtype(d), s).t))}</i>` : ""}</div>`;
       }
     });
     h += `<div class="sc-sl small">특이사항</div>`;
@@ -159,7 +164,7 @@
       }
       h += `</div>`;
       const items = [];
-      req.forEach(([i, d]) => items.push(`<div class="sc-ai">🔴 ${DN[d]}요일 ${md(addDays(ws, d))} · ${SLOTS[i].replace("오후", "오후 ")} 비어 있음<button class="btn sc-b dng" data-cell="${i}_${d}">근무자 정하기</button></div>`));
+      req.forEach(([i, d]) => items.push(`<div class="sc-ai">🔴 ${DN[d]}요일 ${md(addDays(ws, d))} · ${esc(lbl(defs.slots[i]))} 비어 있음<button class="btn sc-b dng" data-cell="${i}_${d}">근무자 정하기</button></div>`));
       gp.forEach((x, d) => x.g.forEach(([a, b]) => items.push(`<div class="sc-ai">🔴 ${DN[d]}요일 ${md(addDays(ws, d))} · ${hhmm(a)}~${b >= 1440 ? "24:00" : hhmm(b)} 아무도 근무하지 않아요</div>`)));
       h += items.length ? `<div class="sc-alert"><h3>⚠️ 빈 시간 ${items.length}곳</h3>${items.join("")}</div>` : `<div class="sc-okbox">✔ 빈 시간 없음 — 24시간 모두 근무자가 있어요</div>`;
     }
@@ -181,9 +186,9 @@
         if (!out) {
           if (!cells || !hasNames(cells)) b = `<div class="sc-mk">＋ 스케줄<br>만들기</div>`;
           else {
-            SLOTS.forEach((s, i) => { const c = cells[key(i, d)]; if (c && c.n) b += `<div class="sc-l"><em>${s.replace("오후", "")}</em><b>${esc(c.n)}</b></div>`; });
+            defs.slots.forEach((s, i) => { const c = cells[key(i, d)]; if (c && c.n) b += `<div class="sc-l"><em>${esc(String(s.name).replace("오후", ""))}</em><b>${esc(c.n)}</b></div>`; });
             const tg = (row ? row.tags : cur.tags) || {}; (tg[d] || []).forEach((t) => { const f = TAGS.find((x) => x[0] === t); b += `<span class="sc-tag s" style="background:${f ? f[1] : "#777"}">${esc(t)}</span>`; });
-            const gp = gcache[wk]; const bad = (gp && gp[d].g.length) || SLOTS.some((s, i) => { const x = defs[dtype(d)][s]; return x && x.n && !(cells[key(i, d)] && cells[key(i, d)].n); });
+            const gp = gcache[wk]; const bad = (gp && gp[d].g.length) || defs.slots.some((s, i) => { if (s.hidden) return false; const x = dfOf(dtype(d), s); return x && x.n && !(cells[key(i, d)] && cells[key(i, d)].n); });
             if (bad) b += `<span class="sc-warn">⚠️ 빈 시간</span>`;
           }
         }
@@ -210,9 +215,9 @@
   };
   function allNames() { return [...new Set([...emps, ...(defs.names || [])])]; }
   function pickDlg(i, d) {
-    const c = cur.cells[key(i, d)] || {}, dt = dtype(d), df = defs[dt][SLOTS[i]] || {};
+    const c = cur.cells[key(i, d)] || {}, dt = dtype(d), df = dfOf(dt, defs.slots[i]);
     const p = parseT(c.t || df.t) || [540, 900];
-    const dlg = modal(`<div class="sc-dh"><h3>${DN[d]}요일 ${md(addDays(ws, d))} · ${SLOTS[i].replace("오후", "오후 ")} · 누구 근무?</h3><button class="btn sc-b" data-x="1">✕</button></div>
+    const dlg = modal(`<div class="sc-dh"><h3>${DN[d]}요일 ${md(addDays(ws, d))} · ${esc(lbl(defs.slots[i]))} · 누구 근무?</h3><button class="btn sc-b" data-x="1">✕</button></div>
       <div class="sc-tm"><span>근무시간</span><input type="time" id="sc-t1" value="${hhmm(p[0])}" /> ~ <input type="time" id="sc-t2" value="${hhmm(p[1])}" /></div>
       <div class="sc-mbox"><span>✏️ 보낼 글 <small>(고쳐도 돼요. {이름}은 받는 사람 이름으로 바뀌어요)</small></span><textarea id="sc-msg" rows="2"></textarea></div>
       <div class="sc-pl col">${allNames().map((n) => `<div class="sc-pr ${c.n === n ? "on" : ""}"><button type="button" class="sc-pi ${c.n === n ? "on" : ""}" data-n="${esc(n)}">${c.n === n ? "✔ " : ""}${esc(n)}</button>${phoneHtml(n)}</div>`).join("")}</div>
@@ -221,7 +226,7 @@
       <div class="sc-ft"><button type="button" class="btn sc-b dng" id="sc-clr">✕ 비우기</button><button type="button" class="btn sc-b pri" id="sc-ok">✔ 확인 (시간 저장)</button></div><p class="sc-okmsg" id="sc-okmsg" style="margin:6px 0 0;color:#e0302c;font-size:13px;text-align:right"></p>`);
     const wd = DN[d], dd = addDays(ws, d);
     const fmtH = (v) => (v || "").replace(/^0/, "");
-    const defMsg = () => `{이름}님, ${dd.getMonth() + 1}/${dd.getDate()}(${wd}) ${SLOTS[i].replace("오후", "오후 ")}(${fmtH($("#sc-t1", dlg).value)}~${fmtH($("#sc-t2", dlg).value)}) 근무 가능하세요?`;
+    const defMsg = () => `{이름}님, ${dd.getMonth() + 1}/${dd.getDate()}(${wd}) ${lbl(defs.slots[i])}(${fmtH($("#sc-t1", dlg).value)}~${fmtH($("#sc-t2", dlg).value)}) 근무 가능하세요?`;
     $("#sc-msg", dlg).value = defMsg();
     const msgFor = (n) => { const raw = $("#sc-msg", dlg).value.trim(); return n === "__team" ? raw.replace(/\{이름\}님,?\s*/, "").replace(/근무 가능하세요\?/, "근무 가능하신 분 계신가요?") : raw.replace(/\{이름\}/g, n); };
     ["#sc-t1", "#sc-t2"].forEach((q) => $(q, dlg).addEventListener("change", () => { $("#sc-msg", dlg).value = defMsg(); }));
@@ -279,17 +284,46 @@
     });
   }
   function defsDlg() {
+    // 작업용 사본에서 고치고, 「저장」을 눌러야 실제로 반영돼요 (닫기=취소)
+    const W = { slots: defs.slots.map((x) => ({ key: x.key, name: x.name, hidden: !!x.hidden })), wk: JSON.parse(JSON.stringify(defs.wk)), sat: JSON.parse(JSON.stringify(defs.sat)), sun: JSON.parse(JSON.stringify(defs.sun)) };
     const opt = (v) => `<option value="">— 정하지 않음 —</option>` + allNames().map((n) => `<option ${v === n ? "selected" : ""}>${esc(n)}</option>`).join("");
-    const cellH = (t, s) => { const x = defs[t][s] || { n: "", t: "" }; return `<div class="sc-dc"><select data-dn="${t}|${s}">${opt(x.n)}</select><input data-dt="${t}|${s}" value="${esc(x.t || "")}" placeholder="09:00-15:00" /></div>`; };
-    const dlg = modal(`<div class="sc-dh"><h3>⚙️ 기본 근무자 (이 메뉴 안에서만 사용)</h3><button class="btn sc-b" data-x="1">✕</button></div>
-      <p class="muted">「다음주 날짜 적용」을 누르면 아래 기본값이 새 주에 채워져요. 근무자를 정한 칸이 비면 "빈 시간"으로 알려드려요.</p>
-      <div class="sc-dg"><div></div><div class="sc-hd">평일 (월~금)</div><div class="sc-hd sat">토요일</div><div class="sc-hd sun">일요일</div>
-      ${SLOTS.map((s) => `<div class="sc-sl">${s.replace("오후", "오후 ")}</div>${cellH("wk", s)}${cellH("sat", s)}${cellH("sun", s)}`).join("")}</div>
-      <div class="sc-ft"><button type="button" class="btn sc-b" data-x="1">닫기</button><button type="button" class="btn sc-b pri" id="sc-ds">💾 기본 근무자 저장</button></div>`);
+    const cellH = (t, s) => { const x = (W[t] && W[t][s.key]) || { n: "", t: "" }; return `<div class="sc-dc"><select data-dn="${t}|${s.key}">${opt(x.n)}</select><input data-dt="${t}|${s.key}" value="${esc(x.t || "")}" placeholder="09:00-15:00" /></div>`; };
+    const dlg = modal("");
+    const readDom = () => {
+      dlg.querySelectorAll("[data-sn]").forEach((inp) => { const sl = W.slots.find((x) => x.key === inp.dataset.sn); if (sl) sl.name = inp.value.trim() || sl.name; });
+      dlg.querySelectorAll("[data-dn]").forEach((x) => { const [t, k] = x.dataset.dn.split("|"); W[t][k] = Object.assign(W[t][k] || {}, { n: x.value }); });
+      dlg.querySelectorAll("[data-dt]").forEach((x) => { const [t, k] = x.dataset.dt.split("|"); const v = x.value.trim(); W[t][k] = Object.assign(W[t][k] || {}, { t: v ? fmtT(v) || v : "" }); });
+    };
+    const draw = () => {
+      const vis = W.slots.filter((x) => !x.hidden);
+      dlg.innerHTML = `<div class="sc-dh"><h3>⚙️ 기본 근무자 (이 메뉴 안에서만 사용)</h3><button class="btn sc-b" data-x="1">✕</button></div>
+      <p class="muted">「다음주 날짜 적용」을 누르면 아래 기본값이 새 주에 채워져요. 근무칸 이름은 직접 고칠 수 있고, 칸은 추가·삭제할 수 있어요. 근무자를 정한 칸이 비면 "빈 시간"으로 알려드려요.</p>
+      <div class="sc-dg sc-dgx"><div></div><div class="sc-hd">평일 (월~금)</div><div class="sc-hd sat">토요일</div><div class="sc-hd sun">일요일</div><div></div>
+      ${vis.map((s) => `<div class="sc-sl sc-sln"><input data-sn="${esc(s.key)}" value="${esc(s.name)}" maxlength="12" aria-label="근무칸 이름" /></div>${cellH("wk", s)}${cellH("sat", s)}${cellH("sun", s)}<div class="sc-dx"><button type="button" class="btn sc-b dng" data-sdel="${esc(s.key)}">삭제</button></div>`).join("")}</div>
+      ${vis.length ? "" : '<p class="muted">근무칸이 없어요. 아래에서 추가해 주세요.</p>'}
+      <div class="sc-ft"><button type="button" class="btn sc-b" id="sc-sadd">＋ 근무칸 추가</button><span style="flex:1"></span><button type="button" class="btn sc-b" data-x="1">닫기</button><button type="button" class="btn sc-b pri" id="sc-ds">💾 기본 근무자 저장</button></div>`;
+    };
+    draw();
     dlg.addEventListener("click", async (e) => {
+      if (e.target.closest("#sc-sadd")) {
+        readDom();
+        let n = 0; const used = new Set(W.slots.filter((x) => !x.hidden).map((x) => x.name));
+        let nm = ""; for (const L of "DEFGHIJKLMNOPQRSTUVWXYZ") { if (!used.has("오후" + L)) { nm = "오후" + L; break; } } if (!nm) nm = "새 근무칸";
+        n = W.slots.length; let key = "s" + n; while (W.slots.some((x) => x.key === key)) key = "s" + (++n);
+        W.slots.push({ key, name: nm, hidden: false, _new: true }); W.wk[key] = { n: "", t: "" }; W.sat[key] = { n: "", t: "" }; W.sun[key] = { n: "", t: "" };
+        draw(); const last = dlg.querySelectorAll("[data-sn]"); if (last.length) { const el = last[last.length - 1]; el.focus(); el.select(); }
+        return;
+      }
+      const del = e.target.closest("[data-sdel]");
+      if (del) {
+        readDom(); const sl = W.slots.find((x) => x.key === del.dataset.sdel); if (!sl) return;
+        if (!confirm("'" + sl.name + "' 근무칸을 삭제할까요?\n\n이미 저장한 지난 근무표의 기록은 그대로 남고, 앞으로 새로 짜는 주부터 이 칸이 빠져요.")) return;
+        if (sl._new) W.slots.splice(W.slots.indexOf(sl), 1); else sl.hidden = true;
+        draw(); return;
+      }
       if (!e.target.closest("#sc-ds")) return;
-      dlg.querySelectorAll("[data-dn]").forEach((s) => { const [t, sl] = s.dataset.dn.split("|"); defs[t][sl] = Object.assign(defs[t][sl] || {}, { n: s.value }); });
-      dlg.querySelectorAll("[data-dt]").forEach((s) => { const [t, sl] = s.dataset.dt.split("|"); const v = s.value.trim(); defs[t][sl] = Object.assign(defs[t][sl] || {}, { t: v ? fmtT(v) || v : "" }); });
+      readDom();
+      defs.slots = W.slots.map((x) => ({ key: x.key, name: x.name, hidden: !!x.hidden })); defs.wk = W.wk; defs.sat = W.sat; defs.sun = W.sun;
       if (await saveDefs()) { dlg.close(); dlg.remove(); paint(); }
     });
   }

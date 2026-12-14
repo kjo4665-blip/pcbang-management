@@ -2732,3 +2732,9 @@ body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
 .rq-opt { display: none; align-items: center; gap: 8px; }
 .rq-row.on .rq-opt { display: inline-flex; }
 .rq-opt select, .rq-opt input { padding: 5px 6px; }
+
+.sc-dgx { grid-template-columns: 96px repeat(3, minmax(0, 1fr)) 52px; align-items: start; }
+.sc-sln { padding: 4px; } .sc-sln input { width: 100%; border: 0; background: transparent; text-align: center; font-weight: 800; font-size: 14px; padding: 6px 2px; }
+.sc-sl small { display: block; font-weight: 500; font-size: 10px; color: #c4281e; }
+.sc-dx .btn { padding: 6px 4px; font-size: 12px; width: 100%; }
+@media (max-width: 640px) { .sc-dgx { grid-template-columns: 70px repeat(3, minmax(0, 1fr)) 40px; gap: 4px; } .sc-dgx .sc-dc input, .sc-dgx .sc-dc select { font-size: 11px; padding: 5px 2px; } }
