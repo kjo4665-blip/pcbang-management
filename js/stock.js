@@ -21,6 +21,17 @@
   }
   // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
   let cj = {}, cjShow = new Set();
+  // 🔎 초성 검색: "ㄱㅊㄱㄹ" → 고추가루, "고ㅊ" 처럼 섞어도 됩니다
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  const choOf = (c) => { const n = c.charCodeAt(0) - 44032; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
+  const qMatch = (text, q) => {
+    if (!q) return true;
+    if (text.includes(q)) return true;
+    if (!/[ㄱ-ㅎ]/.test(q)) return false;
+    const t = [...text], k = [...q];
+    for (let i = 0; i + k.length <= t.length; i++) { let ok = true; for (let j = 0; j < k.length; j++) { const a = t[i + j], b = k[j]; if (a !== b && !(/[ㄱ-ㅎ]/.test(b) && choOf(a) === b)) { ok = false; break; } } if (ok) return true; }
+    return false;
+  };
   const CJ_L = { ordered: "📥 입고대기", added: "✅ 담음", failed: "⚠️ 실패", skipped: "⏭️ 중복", soldout: "🚫 품절", review: "🔍 확인 필요" };
   async function loadCj() {
     try {
@@ -244,7 +255,7 @@
   // 🚨 먼저 확인: 재고조사 기록이 한 번도 없는데 부족으로 뜬 품목을 따로 모아 먼저 세어 입력하게 합니다.
   function renderUnaud(q) {
     const box = $("#unaud-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && !cjHide(p) && (!q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q)) && (!catFilter || (p.cat || "") === catFilter)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && !cjHide(p) && qMatch((p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase(), q) && (!catFilter || (p.cat || "") === catFilter)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     box.innerHTML = `<div class="ua-h"><span class="ua-ic">🚨</span><b>먼저 확인</b><span class="ua-n">${list.length}품목</span><span class="ua-t">재고조사 기록이 없어서 정말 부족한지 몰라요. 먼저 세어서 입력해 주세요.</span></div>
       <div class="ua-list">${list.map((p) => `<div class="ua-row" data-uid="${p.id}">
@@ -273,7 +284,7 @@
     try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
     const q = $("#stock-search").value.trim().toLowerCase();
     const rows = cache
-      .filter((p) => !q || (p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase().includes(q))
+      .filter((p) => qMatch((p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase(), q))
       .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : q ? true : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))   // 검색할 땐 구매처·부족만 필터와 상관없이 전체에서 찾습니다
       .filter((p) => (q && sub !== "low") || !catFilter || (p.cat || "") === catFilter)
       .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
@@ -345,7 +356,7 @@
     const q = ($("#pc-q").value || "").trim().toLowerCase();
     const cnt = new Map(); cache.forEach((p) => { if (p.cat) cnt.set(p.cat, (cnt.get(p.cat) || 0) + 1); });
     if (pcNew && !cnt.has(pcNew)) cnt.set(pcNew, 0);
-    const cats = [...cnt.keys()].sort((a, b) => a.localeCompare(b, "ko")).filter((c) => !q || c.toLowerCase().includes(q));
+    const cats = [...cnt.keys()].sort((a, b) => a.localeCompare(b, "ko")).filter((c) => qMatch(c.toLowerCase(), q));
     $("#pc-grid").innerHTML = cats.map((c) => `<button type="button" class="pc-tile${c === pcSel ? " is-sel" : ""}" data-pc="${esc(c)}"><b>${esc(c)}</b><small>${cnt.get(c)}개</small></button>`).join("") + '<button type="button" class="pc-tile pc-newbtn" data-pcnew="1">＋ 새 분류</button>';
   }
   $("#pc-pick").addEventListener("click", () => { pcSel = $("#prod-cat").value.trim(); pcNew = ""; $("#pc-q").value = ""; renderCatPick(); $("#pc-dialog").showModal(); });
