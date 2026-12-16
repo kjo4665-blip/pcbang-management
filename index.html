@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=305" />
+  <link rel="stylesheet" href="css/style.css?v=306" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -325,8 +325,9 @@
           <div id="pn-add" class="tool-panel" hidden>
             <div class="pl-tabs"><button type="button" class="pl-tab is-active" data-pl="link">🔗 링크로 추가</button><button type="button" class="pl-tab" data-pl="manual">✍️ 직접 입력</button></div>
             <div id="pl-link" class="pl-link">
-              <div class="row"><input id="pl-url" type="url" inputmode="url" placeholder="상품 링크를 붙여 넣으세요 (쿠팡·네이버·빅푸드…)" autocomplete="off" /><button type="button" id="pl-go" class="btn primary">정보 가져오기</button></div>
+              <div class="row"><textarea id="pl-url" rows="1" placeholder="상품 링크를 붙여 넣으세요 (쿠팡·네이버·식봄·빅푸드…) · 여러 개면 줄을 바꿔 한꺼번에" autocomplete="off" spellcheck="false"></textarea><button type="button" id="pl-go" class="btn primary">정보 가져오기</button></div>
               <p id="pl-msg" class="muted"></p>
+              <div id="pl-multi" class="pl-multi" hidden></div>
             </div>
             <div id="pl-photo" class="pl-photo" hidden></div>
             <div class="row">
@@ -872,7 +873,7 @@
   <script defer src="js/punch.js?v=3"></script>
   <script defer src="js/auditwho.js?v=4"></script>
   <script defer src="js/catalog.js?v=63"></script>
-  <script defer src="js/stock.js?v=145"></script>
+  <script defer src="js/stock.js?v=146"></script>
   <script defer src="js/numsel.js?v=1"></script>
   <script defer src="js/mcount.js?v=15"></script>
   <script defer src="js/auditlog.js?v=2"></script>
@@ -927,7 +928,7 @@
   <script defer src="js/hometiles.js?v=2"></script>
   <script defer src="js/updatecheck.js?v=85"></script>
   <script defer src="js/ordercheck.js?v=111"></script>
-  <script defer src="js/extsync.js?v=109"></script>
+  <script defer src="js/extsync.js?v=110"></script>
   <script defer src="js/extprofile.js?v=1"></script>
   <script defer src="js/mnav.js?v=3"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>

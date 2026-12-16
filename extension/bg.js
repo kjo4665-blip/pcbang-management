@@ -688,7 +688,52 @@ async function imgFetch(m, sender) {
     return reply({ error: "대표 이미지를 찾지 못했습니다 (" + why + ")" });
   } catch (e) { if (tabId) { try { await chrome.tabs.remove(tabId); } catch (x) {} } return reply({ error: String(e && e.message || e) + (why ? " / " + why : "") }); }
 }
+// 🔗 링크로 상품 추가: 상품 링크에서 이름·대표 사진을 읽어 앱에 돌려줍니다 (읽기만 함). 먼저 페이지를 받아 보고, 안 되면 보이지 않는 탭에서 열어 읽습니다.
+async function linkInfo(m, sender) {
+  const reply = (o) => { try { chrome.tabs.sendMessage(sender.tab.id, { pcb: Object.assign({ type: "link-result", id: m.id }, o) }); } catch (e) {} };
+  const url = String(m.url || "");
+  if (!/^https:\/\/([^/]*\.)?(coupang\.com|naver\.com|100woon\.com|foodspring\.co\.kr)\//.test(url)) return reply({ error: "이 사이트는 확장 프로그램이 읽지 않습니다" });
+  const fix = (u) => { u = String(u || "").replace(/&amp;/g, "&"); if (u.startsWith("//")) u = "https:" + u; else if (u.startsWith("/")) u = new URL(u, url).href; return u; };
+  const dec = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  const badImg = (u) => !u || /logo_img|\/logo/i.test(u);
+  let title = "", image = "", why = "";
+  try {
+    const r = await fetch(url, { credentials: "include", redirect: "follow" });
+    if (!r.ok) why = "사이트 응답 " + r.status;
+    else {
+      const h = await r.text(), pick = (re) => { const x = h.match(re); return x ? x[1] : ""; };
+      title = dec(pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) || pick(/<title[^>]*>([^<]+)<\/title>/i));
+      let u = pick(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+      if (badImg(u)) { const im = [...h.matchAll(/<img[^>]+src=["']([^"']*data\/item\/[^"']+_500x500[^"']*)["']/gi)][0]; u = im ? im[1] : ""; }
+      if (!badImg(u)) image = fix(u);
+      if (BLOCK.test(title)) { title = ""; why = "사이트가 접근을 막음"; }
+    }
+  } catch (e) { why = String(e && e.message || e); }
+  if (!title || !image) {
+    let tabId = null;
+    try {
+      const t = await chrome.tabs.create({ url, active: false }); tabId = t.id;
+      for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 500)); const c = await chrome.tabs.get(tabId); if (c.status === "complete") break; }
+      await new Promise((r) => setTimeout(r, 1800));
+      const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: () => {
+        const q = (s) => { const e = document.querySelector(s); return e ? (e.content || e.src || e.textContent || "") : ""; };
+        let u = q('meta[property="og:image"]');
+        if (!u || /logo_img|\/logo/i.test(u)) { const im = [...document.querySelectorAll("img")].map((i) => i.src).find((s) => /data\/item\/.*_500x500/.test(s)); if (im) u = im; }
+        const h1 = document.querySelector("h1");
+        return { title: q('meta[property="og:title"]') || (h1 ? h1.textContent : "") || document.title, image: u, login: /로그인|login/i.test(location.href) };
+      } });
+      const v = (res && res.result) || {};
+      try { await chrome.tabs.remove(tabId); } catch (e) {}
+      if (!title && v.title && !BLOCK.test(v.title)) title = dec(v.title);
+      if (!image && !badImg(v.image)) image = fix(v.image);
+      if (v.login && !title) why = "로그인이 필요해요";
+    } catch (e) { if (tabId) { try { await chrome.tabs.remove(tabId); } catch (x) {} } why = String(e && e.message || e); }
+  }
+  if (!title && !image) return reply({ error: why || "상품 정보를 찾지 못했습니다" });
+  reply({ title, image, note: why });
+}
 chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === "link-info") { linkInfo(m, sender); return; }
   if (m.type === "img-fetch") imgFetch(m, sender);
   if (m.type === "guard-on") guardSet(sender, m.kind, true);
   if (m.type === "guard-off") guardSet(sender, m.kind, false);

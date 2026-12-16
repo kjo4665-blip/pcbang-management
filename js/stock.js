@@ -328,27 +328,130 @@
     if (m !== "link") setAddPhoto("");
   }
   $("#pn-add .pl-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-pl]"); if (b) setPlMode(b.dataset.pl); });
-  async function fetchLink() {
-    const msg = $("#pl-msg"), url = $("#pl-url").value.trim();
-    if (!/^https?:\/\//i.test(url)) return (msg.textContent = "http로 시작하는 상품 링크를 붙여 넣어 주세요.");
-    $("#prod-link").value = url;
-    const v = vendorOf(url); if (v) { $("#prod-vendor").value = v; refreshCombo("prod-vendor"); }
-    msg.textContent = "상품 정보를 가져오는 중…";
+  // ---- 링크 → 상품 정보 읽기 (이 PC 크롬의 확장 프로그램이 상품 페이지를 직접 읽음 → 안 되면 서버 방식) ----
+  const normUrl = (t) => { t = String(t || "").trim().replace(/^[<(\["']+|[>)\]"',]+$/g, ""); if (!t) return ""; if (/^https?:\/\//i.test(t)) return t; if (/^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(t)) return "https://" + t; return ""; };
+  const parseUrls = (s) => [...new Set(String(s || "").split(/\s+/).map(normUrl).filter(Boolean))].slice(0, 30);
+  const keyOf = (u) => { const m = String(u).match(/coupang\.com\/vp\/products\/(\d+)/) || String(u).match(/foodspring\.co\.kr\/goods\/detail\/(\d+)/); return m ? m[0] : String(u).split(/[?#]/)[0]; };
+  const dupOf = (u) => { const k = keyOf(u); return cache.find((p) => p.link && keyOf(p.link) === k); };
+  function extLink(url) {
+    return new Promise((resolve) => {
+      const id = "lk" + Date.now() + Math.random().toString(36).slice(2, 6); let done = false, ready = false, to2 = null;
+      const fin = (v) => { if (done) return; done = true; clearTimeout(to2); window.removeEventListener("message", on); resolve(v); };
+      const on = (e) => {
+        if (e.source !== window || !e.data || e.data.src !== "pcb-ext") return;
+        if (e.data.type === "ready" && !ready) {
+          ready = true; const v = String(e.data.version || "").split(".").map(Number);
+          if (v[0] < 1 || (v[0] === 1 && (v[1] < 9 || (v[1] === 9 && v[2] < 17)))) return fin({ error: "확장 프로그램이 " + e.data.version + " 입니다(1.9.17 이상 필요)" });
+          window.postMessage({ src: "pcb-app", type: "link-info", id, url }, location.origin);
+        }
+        if (e.data.type === "link-result" && e.data.id === id) fin(e.data.error ? { error: e.data.error } : { title: e.data.title, image: e.data.image });
+      };
+      window.addEventListener("message", on);
+      window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
+      setTimeout(() => { if (!ready) fin({ error: "확장 프로그램 응답 없음(이 크롬에 없거나 새로고침 필요)" }); }, 1200);
+      to2 = setTimeout(() => fin({ error: "시간 초과(페이지가 너무 오래 걸려요)" }), 60000);
+    });
+  }
+  async function readInfo(url) {
+    const r = await extLink(url);
+    if (r && (r.title || r.image)) return r;
+    let why = (r && r.error) || "";
     try {
       const { data, error } = await Store.client().functions.invoke("og-image", { body: { url } });
-      if (error) throw error;
-      if (data && data.error) throw new Error(data.error);
-      if (data.image) setAddPhoto(data.image);
-      const nm = cleanTitle(data.title); if (nm) $("#prod-name").value = nm;
-      msg.textContent = nm ? "가져왔어요. 분류와 수량을 정하고 추가를 눌러 주세요." : "사진은 가져왔지만 상품명을 못 찾았어요. 상품명만 직접 입력해 주세요.";
-    } catch (e) {
-      msg.textContent = "이름·사진을 못 가져왔어요. 링크는 저장해 두었으니 상품명만 직접 입력해 주세요." + (v ? " (구매처는 " + v + "로 골랐어요)" : "");
+      if (error) throw error; if (data && data.error) throw new Error(data.error);
+      if (data && (data.title || data.image)) return { title: data.title, image: data.image };
+    } catch (e) { why = (why ? why + " / " : "") + (e.message || e); }
+    return { error: why || "상품 정보를 찾지 못했어요" };
+  }
+  // 이미 등록된 비슷한 상품의 분류를 추천 (이름 단어가 겹치는 상품 기준)
+  function catGuess(name) {
+    const tk = String(name || "").split(/[^0-9A-Za-z가-힣]+/).filter((w) => w.length >= 2 && !/^\d+$/.test(w)); if (!tk.length) return "";
+    const sc = new Map();
+    cache.forEach((p) => { if (!p.cat || p.hidden) return; let n = 0; tk.forEach((w) => { if (p.name.includes(w)) n++; }); if (n) sc.set(p.cat, (sc.get(p.cat) || 0) + n); });
+    let best = "", bv = 0; sc.forEach((v, k) => { if (v > bv) { bv = v; best = k; } }); return best;
+  }
+  const markNeed = () => ["#prod-min", "#prod-target"].forEach((q) => { const el = $(q); el.classList.toggle("need", !el.value); });
+  ["#prod-min", "#prod-target"].forEach((q) => $(q).addEventListener("input", markNeed));
+
+  async function fetchLink() {
+    const msg = $("#pl-msg"), urls = parseUrls($("#pl-url").value);
+    if (!urls.length) return (msg.textContent = "상품 링크를 붙여 넣어 주세요 (쿠팡·네이버·식봄·빅푸드…). 여러 개면 줄을 바꿔 한꺼번에 붙여 넣어도 돼요.");
+    if (urls.length > 1) return multiLink(urls);
+    clearMulti();
+    const url = urls[0]; $("#pl-url").value = url; $("#prod-link").value = url;
+    const v = vendorOf(url); if (v) { $("#prod-vendor").value = v; refreshCombo("prod-vendor"); }
+    const dp = dupOf(url);
+    msg.textContent = "상품 정보를 읽는 중… (몇 초 걸려요)";
+    $("#pl-go").disabled = true;
+    const r = await readInfo(url);
+    $("#pl-go").disabled = false;
+    const nm = cleanTitle(r.title), got = [];
+    if (r.image) { setAddPhoto(r.image); got.push("사진"); }
+    if (nm) { $("#prod-name").value = nm; got.unshift("상품명"); }
+    if (v) got.push("구매처");
+    let g = "";
+    if (nm && !$("#prod-cat").value.trim()) { g = catGuess(nm); if (g) { $("#prod-cat").value = g; got.push("분류(추천)"); } }
+    markNeed();
+    msg.textContent = (dp ? `⚠️ 이미 등록된 상품이에요: ${dp.name} · ` : "") + (got.length ? `✅ ${got.join("·")}을(를) 채웠어요. ` : "") + (nm ? "노란 칸(최소·목표수량)만 적고 추가를 눌러 주세요." : `상품명을 못 읽었어요${r.error ? " (" + r.error + ")" : ""}. 상품명만 직접 적어 주세요.`);
+    (nm ? $("#prod-min") : $("#prod-name")).focus();
+  }
+
+  // 여러 링크 한꺼번에: 줄마다 한 상품씩 읽어서 목록으로 보여 주고, 확인 후 전체 추가
+  let multiBusy = false;
+  function clearMulti() { const m = $("#pl-multi"); if (m) { m.hidden = true; m.innerHTML = ""; } }
+  async function multiLink(urls) {
+    if (multiBusy) return; multiBusy = true;
+    const box = $("#pl-multi"), msg = $("#pl-msg"); box.hidden = false;
+    $("#prod-name").value = ""; $("#prod-link").value = ""; setAddPhoto("");
+    box.innerHTML = `<div class="pm-head"><b>🔗 링크 ${urls.length}개</b> <span class="muted" id="pm-prog">읽는 중 0/${urls.length}</span></div>
+      <div class="pm-bulk"><span class="muted">한꺼번에 적용</span><input id="pm-bmin" type="number" min="0" placeholder="최소" /><input id="pm-btar" type="number" min="0" placeholder="목표" /><input id="pm-bcat" placeholder="분류" /><button type="button" class="btn small" id="pm-bapply">모두 적용</button></div>
+      <div id="pm-rows"></div><button type="button" class="btn primary" id="pm-add" disabled>➕ 선택한 상품 모두 추가</button>`;
+    const rowsEl = box.querySelector("#pm-rows"), els = [];
+    urls.forEach((u, i) => {
+      const r = document.createElement("div"); r.className = "pm-row loading";
+      r.innerHTML = `<label class="pm-ck"><input type="checkbox" checked /></label><div class="pm-ph"></div><div class="pm-f"><input class="pm-name" placeholder="상품명" /><div class="pm-sub"><span class="muted pm-v">${esc(vendorOf(u) || "구매처?")}</span><input class="pm-cat" placeholder="분류" /><input class="pm-min need" type="number" min="0" placeholder="최소" /><input class="pm-tar need" type="number" min="0" placeholder="목표" /></div><div class="pm-st muted">대기 중…</div></div><button type="button" class="pm-x" aria-label="빼기">✕</button>`;
+      r.querySelector(".pm-x").addEventListener("click", () => r.remove());
+      ["pm-min", "pm-tar"].forEach((c) => r.querySelector("." + c).addEventListener("input", (e) => e.target.classList.toggle("need", !e.target.value)));
+      rowsEl.appendChild(r); els.push({ u, r, img: "" });
+    });
+    box.querySelector("#pm-bapply").addEventListener("click", () => {
+      const mi = $("#pm-bmin").value, ta = $("#pm-btar").value, ca = $("#pm-bcat").value.trim();
+      els.forEach(({ r }) => { if (!r.isConnected) return; if (mi !== "") { const e = r.querySelector(".pm-min"); e.value = mi; e.classList.remove("need"); } if (ta !== "") { const e = r.querySelector(".pm-tar"); e.value = ta; e.classList.remove("need"); } if (ca) r.querySelector(".pm-cat").value = ca; });
+    });
+    msg.textContent = "여러 링크를 하나씩 읽는 중이에요. 창을 닫지 말고 기다려 주세요.";
+    let n = 0;
+    for (const o of els) {
+      if (!o.r.isConnected) { n++; continue; }
+      const st = o.r.querySelector(".pm-st"); st.textContent = "읽는 중…";
+      const dp = dupOf(o.u), r = await readInfo(o.u), nm = cleanTitle(r.title);
+      n++; const pg = $("#pm-prog"); if (pg) pg.textContent = `읽는 중 ${n}/${urls.length}`;
+      o.r.classList.remove("loading");
+      if (r.image) { o.img = r.image; o.r.querySelector(".pm-ph").innerHTML = `<img src="${esc(r.image)}" alt="" referrerpolicy="no-referrer" />`; }
+      if (nm) { o.r.querySelector(".pm-name").value = nm; const g = catGuess(nm); if (g) o.r.querySelector(".pm-cat").value = g; }
+      if (dp) { o.r.querySelector(".pm-ck input").checked = false; st.innerHTML = `⚠️ 이미 있어요: ${esc(dp.name)} (체크하면 또 추가)`; }
+      else if (!nm) { o.r.classList.add("fail"); st.textContent = "상품명을 못 읽었어요" + (r.error ? " · " + r.error : "") + " — 직접 적어 주세요"; }
+      else st.textContent = "✅ 읽었어요";
+      await new Promise((rs) => setTimeout(rs, 900));
     }
-    $("#prod-name").focus();
+    multiBusy = false; const addB = $("#pm-add"); if (!addB) return; addB.disabled = false;
+    msg.textContent = "다 읽었어요. 노란 칸(최소·목표수량)을 적거나 위에서 한꺼번에 적용한 뒤 추가를 눌러 주세요.";
+    addB.addEventListener("click", async () => {
+      addB.disabled = true; let ok = 0, skip = 0;
+      for (const o of els) {
+        if (!o.r.isConnected || !o.r.querySelector(".pm-ck input").checked) continue;
+        const name = o.r.querySelector(".pm-name").value.trim(); if (!name) { skip++; continue; }
+        try {
+          await Store.insert(T, { name, cat: o.r.querySelector(".pm-cat").value.trim(), min_qty: Number(o.r.querySelector(".pm-min").value) || 0, target_qty: Number(o.r.querySelector(".pm-tar").value) || 0, vendor: vendorOf(o.u), link: o.u, photo_url: o.img || "", qty: 0 });
+          ok++; o.r.remove();
+        } catch (e) { o.r.querySelector(".pm-st").textContent = "추가 실패: " + e.message; }
+      }
+      setMsg(`${ok}개 추가됨` + (skip ? ` · 상품명이 없어 ${skip}개는 건너뜀` : "")); await load(); render();
+      if (!rowsEl.querySelector(".pm-row")) { clearMulti(); $("#pl-url").value = ""; msg.textContent = ""; } else addB.disabled = false;
+    });
   }
   $("#pl-go").addEventListener("click", fetchLink);
-  $("#pl-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchLink(); } });
-  $("#pl-url").addEventListener("paste", () => setTimeout(() => { if (/^https?:\/\//i.test($("#pl-url").value.trim())) fetchLink(); }, 50));
+  $("#pl-url").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); fetchLink(); } });
+  $("#pl-url").addEventListener("paste", () => setTimeout(() => { if (parseUrls($("#pl-url").value).length) fetchLink(); }, 50));
 
   // 분류 선택 팝업: 지금 등록된 분류를 칸으로 보여 줍니다
   let pcSel = "", pcNew = "";
@@ -645,7 +748,7 @@
         qty: 0,
       });
       ["#prod-name", "#prod-cat", "#prod-min", "#prod-target", "#prod-vendor", "#prod-link", "#pl-url"].forEach((s) => ($(s).value = ""));
-      setAddPhoto(""); $("#pl-msg").textContent = "";
+      setAddPhoto(""); $("#pl-msg").textContent = ""; markNeed();
       setMsg(`'${name}' 추가됨`);
       render();
     } catch (e) { setMsg("추가 실패: " + e.message); }
