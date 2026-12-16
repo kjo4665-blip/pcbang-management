@@ -41,8 +41,8 @@
     const list = sub === "low" ? cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
-    box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b>${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span></summary>
-      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button></div>`).join("")}</div></details>`;
+    box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b class="cj-n">${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span> <button type="button" class="btn small danger hide-adm cj-clr" data-cjclear="1">🗑 처리된 품목 전체 지우기</button></summary>
+      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button><button type="button" class="btn small danger hide-adm" data-cjdel="${p.id}">🗑 목록에서 지우기</button></span></div>`).join("")}</div></details>`;
   }
   // 🙈 숨기기 / 꺼내기 — 이 매장에서 안 쓰는 상품. 숨기면 재고 체크·부족 알림·발주·재고조사에서 빠지고, 수량은 그대로 둡니다.
   const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
@@ -68,6 +68,33 @@
     const u = e.target.closest("[data-unhide]"); if (u) { setHidden(u.dataset.unhide, false); return; }
     if (e.target.closest("#btn-hidden-open")) { hiddenOpen = !hiddenOpen; renderHidden(); return; }
     if (e.target.closest("[data-hidden-close]")) { hiddenOpen = false; renderHidden(); }
+  });
+  // 🗑 자동 담기 처리 기록 지우기: 담기 기록을 지우고, 아직 결제 전인 자동 담기 입고 대기 주문은 '취소' 처리합니다 (결제한 주문은 그대로 두고, 입고 확인하면 사라져요)
+  async function clearCj(ids, what) {
+    if (!isAdm()) return setMsg("지우기는 관리자만 할 수 있어요.");
+    ids = [...new Set(ids)]; if (!ids.length) return;
+    if (!confirm(`${what}\n\n· 자동 담기 처리 기록을 지워요\n· 아직 결제 전인 '입고 대기' 주문은 취소 처리해요\n· 지운 품목은 재고가 부족하면 부족 목록으로 다시 올라와요\n\n계속할까요?`)) return;
+    const sb = Store.client(); let paid = 0;
+    try {
+      for (let i = 0; i < ids.length; i += 40) {
+        const part = ids.slice(i, i + 40);
+        const r1 = await sb.from("cart_jobs").delete().in("product_id", part).in("status", ["added", "failed", "skipped", "soldout", "review"]); if (r1.error) throw r1.error;
+        const r2 = await sb.from("orders").update({ cancelled: true }).in("product_id", part).eq("cancelled", false).eq("received", false).eq("paid", false); if (r2.error) throw r2.error;
+        const r3 = await sb.from("orders").select("id").in("product_id", part).eq("cancelled", false).eq("received", false).eq("paid", true); if (!r3.error) paid += (r3.data || []).length;
+      }
+    } catch (err) { return setMsg("지우기 실패: " + (err.message || err)); }
+    ids.forEach((id) => cjShow.delete(id));
+    await new Promise((r) => setTimeout(r, 1600));
+    try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (x) {}
+    setMsg(`${ids.length}품목을 목록에서 지웠어요` + (paid ? ` · 결제한 주문 ${paid}건은 입고 확인하면 사라져요` : ""));
+  }
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-cjdel]"); if (d) { const p = cache.find((x) => x.id === d.dataset.cjdel); clearCj([d.dataset.cjdel], `'${p ? p.name : "이 품목"}'을(를) 자동 담기 처리 목록에서 지울까요?`); return; }
+    const a = e.target.closest("[data-cjclear]"); if (a) {
+      e.preventDefault();
+      const list = cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV));
+      clearCj(list.map((p) => p.id), `자동 담기 처리된 ${list.length}품목을 모두 지울까요?`);
+    }
   });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
   window.addEventListener("pcb-cart-change", async () => { await loadCj(); if (typeof render === "function") render(); });

@@ -2773,3 +2773,9 @@ html.chatwin #pf-chip { display: none; }
 #pf-dlg h3 { margin: 0 0 8px; font-size: 18px; } #pf-dlg p { margin: 6px 0; line-height: 1.55; } #pf-dlg .btn { margin-top: 10px; width: 100%; }
 
 body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
+
+.cj-n { display: inline-block; min-width: 30px; text-align: center; padding: 1px 10px; margin: 0 2px; border-radius: 99px; background: #c0392b; color: #fff; font-size: 17px; font-weight: 800; }
+.cj-btns { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.cj-row .cj-btns .btn { margin-left: 0; }
+.btn.danger { color: #c0392b; border-color: #e3a8a2; }
+.cj-clr { margin-left: 10px; vertical-align: middle; }
