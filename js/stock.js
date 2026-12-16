@@ -85,7 +85,7 @@
   let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
   try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
-  const MAIN3 = ["쿠팡", "네이버", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
+  const MAIN3 = ["쿠팡", "네이버", "식봄", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => (MAIN3.includes(vOf(p)) ? vOf(p) : "기타");
   const VORDER = () => [...DEFAULT_VENDORS];
   const vOf = (p) => p.vendor || "미지정";
@@ -139,11 +139,11 @@
   }
   function renderAllPills() {
     const el = $("#stock-vendors"); if (!el) return;
-    const cnt = { 전체: cache.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
+    const cnt = { 전체: cache.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
     cache.forEach((p) => cnt[lowKey(p)]++);
-    el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${LOWCOL[k]}">${k} <b>${cnt[k]}</b></button>`).join("");
+    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${LOWCOL[k]}">${k} <b>${cnt[k]}</b></button>`).join("");
   }
-  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
+  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
   function openManual(k) {
     const its = cache.filter((p) => isLow(p) && lowKey(p) === k).sort((a, b) => a.name.localeCompare(b.name, "ko"));
@@ -172,12 +172,12 @@
       $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
       return;
     }
-    const lows = cache.filter((p) => isLow(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 빅푸드: 0, 기타: 0 };
+    const lows = cache.filter((p) => isLow(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
     lows.forEach((p) => cnt[lowKey(p)]++);
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종`;
-    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
-    el.innerHTML = ["전체", "쿠팡", "네이버", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
+    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
+    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
@@ -281,7 +281,7 @@
   // 🔗 링크로 상품 추가: 링크만 붙여 넣으면 상품명·사진·구매처를 채워 줍니다 (분류는 팝업에서 선택)
   let addPhoto = "";
   function setAddPhoto(u) { addPhoto = u || ""; const b = $("#pl-photo"); b.hidden = !addPhoto; b.innerHTML = addPhoto ? `<img src="${esc(addPhoto)}" alt="" referrerpolicy="no-referrer" />` : ""; }
-  const VENDOR_BY_HOST = [[/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
+  const VENDOR_BY_HOST = [[/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/foodspring/i, "식봄"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
   const vendorOf = (u) => { try { const h = new URL(u).hostname; const f = VENDOR_BY_HOST.find((x) => x[0].test(h)); return f ? f[1] : ""; } catch (e) { return ""; } };
   const cleanTitle = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s*[|:\-–]\s*(쿠팡!?|네이버.*|.*스마트스토어.*|G?마켓.*|지마켓.*)$/i, "").trim();
   function setPlMode(m) {
@@ -532,7 +532,7 @@
   });
 
   // 구매처·분류·단위: 이미 있는 값을 목록에서 고르고, 없으면 "새로 입력"
-  const DEFAULT_VENDORS = ["쿠팡", "네이버", "빅푸드", "동원홈푸드", "롯데칠성", "식봄", "지마켓"];
+  const DEFAULT_VENDORS = ["쿠팡", "네이버", "식봄", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
   const COMBO_IDS = ["pe-vendor", "pe-cat", "pe-unit", "prod-vendor", "prod-cat"];
   function comboValues(id) {
     const field = id.endsWith("vendor") ? "vendor" : id.endsWith("cat") ? "cat" : "unit";

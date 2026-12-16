@@ -11,6 +11,7 @@
     const ok = (e) => { const t = txt(e); if (t.length > 14 || !t.includes("장바구니")) return false; return !/(보기|가기|이동|전체|목록|\d)/.test(t); };
     const pick = (sel) => [...document.querySelectorAll(sel)].filter(vis);
     if (H.includes("coupang.com")) return pick("button").find((e) => txt(e) === "장바구니 담기");
+    if (H.includes("foodspring.co.kr")) return pick("button").find((e) => txt(e) === "장바구니" && /primary/.test(e.className) && !/Outline/i.test(e.className));   // 식봄: 파란 「장바구니」 버튼 (옆의 「바로구매」는 누르지 않음)
     return pick("button").find(ok) || pick("input[type=button],input[type=submit]").find(ok) || (H.includes("naver.com") ? null : pick("a").find(ok));
   }
   function cartCount() {
@@ -21,7 +22,7 @@
   }
   function setQty(q) {
     if (q <= 1) return;
-    const inp = document.querySelector("input.prod-quantity__input, .prod-quantity input, input[name=quantity], input[id*=quantity i]");
+    const inp = document.querySelector("input[data-testid=quantity-input], input.prod-quantity__input, .prod-quantity input, input[name=quantity], input[id*=quantity i]");
     if (inp) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(inp, String(q)); inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); }
   }
   const SOLD = /(일시\s*품절|품절|판매\s*(종료|중지|중단)|재고\s*없음|SOLD\s*OUT)/i;
@@ -118,6 +119,12 @@
     // 빅푸드: 버튼을 누르면 장바구니 페이지로 넘어가므로, 먼저 응답을 보낸 뒤 누릅니다
     if (H.includes("100woon.com")) { pendingBtn = btn; return { status: "nav-click", note: "" }; }
     btn.click();
+    if (H.includes("foodspring.co.kr")) {
+      const ok = await waitFor(() => /장바구니에 (상품을 |상품이 )?(담|추가)|장바구니 (바로가기|이동)/.test(bodyText()), 6000);
+      if (ok) return { status: "added", note: "" };
+      if (/로그인/.test(bodyText().slice(0, 1500)) && /(로그인이 필요|로그인 후)/.test(bodyText())) return { status: "failed", note: "로그인 필요" };
+      return { status: "clicked", note: "" };   // 못 읽으면 확장 본체가 네트워크 응답으로 다시 확인
+    }
     if (H.includes("coupang.com")) {
       const ok = await waitFor(() => { const c = cartCount(); return (before != null && c != null && c > before) || /장바구니에 (상품을 )?담[았겼]/.test(bodyText()); }, 7000);
       return ok ? { status: "added", note: "" } : { status: "failed", note: "담김 확인 못함(이미 담겨 있을 수 있음)" };

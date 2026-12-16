@@ -502,6 +502,7 @@ details > *:not(summary) { margin-top: 10px; }
 .cbtn span { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .cbtn.cp { background: linear-gradient(135deg, #ff6b3d, #e8321e); }
 .cbtn.nv { background: linear-gradient(135deg, #2fcf6b, #0a9a49); }
+.cbtn.fs { background: linear-gradient(135deg, #ff6b86, #d6455d); }
 .cbtn.bf { background: linear-gradient(135deg, #8b6cf0, #5a3cc4); }
 .cbtn:hover { filter: brightness(.97); }
 .cart label { display: flex; gap: 8px; align-items: center; }
