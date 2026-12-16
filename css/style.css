@@ -2779,3 +2779,8 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .cj-row .cj-btns .btn { margin-left: 0; }
 .btn.danger { color: #c0392b; border-color: #e3a8a2; }
 .cj-clr { margin-left: 10px; vertical-align: middle; }
+
+.rq-step { display: inline-flex; align-items: center; gap: 4px; }
+.rq-step input { width: 64px; max-width: 64px; text-align: center; -moz-appearance: textfield; }
+.rq-step input::-webkit-outer-spin-button, .rq-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rq-step .btn { min-width: 40px; height: 40px; font-size: 20px; font-weight: 800; padding: 0; }
