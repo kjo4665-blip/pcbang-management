@@ -2801,3 +2801,16 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .pm-sub input { max-width: 110px; flex: 1 1 80px; }
 .pm-st { font-size: 13px; } .pm-x { border: 0; background: none; font-size: 20px; cursor: pointer; color: #999; }
 #pm-add { margin-top: 10px; width: 100%; }
+
+/* 🛒 이 매장에서 쓰는 구매처 체크 (부족재고/발주 맨 위) */
+.vu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 10px 12px; background: #fff; border: 1px solid #f0d9b8; border-radius: 12px; }
+.vu-t { font-weight: 700; font-size: 14px; margin-right: 4px; }
+.vu-c { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e6d3b6; border-radius: 999px; font-size: 14px; cursor: pointer; background: #f6f1ea; color: #999; }
+.vu-c.on { background: #fff4e6; border-color: #e8741c; color: #2a2a2a; font-weight: 700; }
+.vu-c input { margin: 0; }
+.vu-m { font-size: 13px; }
+@media (min-width: 760px) {
+  .vcards.five[data-n="3"] { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); }
+  .vcards.five[data-n="2"] { grid-template-columns: 2fr repeat(2, minmax(0, 1fr)); }
+  .vcards.five[data-n="1"] { grid-template-columns: 2fr minmax(0, 1fr); }
+}

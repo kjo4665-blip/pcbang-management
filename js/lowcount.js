@@ -15,6 +15,10 @@
     return ids;
   }
   const isLow = (p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty);
-  async function list(prods) { const h = await handledIds(); return prods.filter((p) => isLow(p) && !h.has(p.id)); }
+  async function list(prods) {
+    const h = await handledIds();
+    const VU = window.VendorUse; if (VU) await VU.load().catch(() => {});   // 이 매장에서 꺼 둔 구매처 품목은 빼고 셉니다
+    return prods.filter((p) => isLow(p) && !h.has(p.id) && !(VU && VU.isOff(p.vendor || "")));
+  }
   window.LowCount = { handledIds, isLow, list };
 })();

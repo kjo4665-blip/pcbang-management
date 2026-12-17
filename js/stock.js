@@ -16,6 +16,7 @@
     const all = await Store.list(T, { order: "name", ascending: true });
     cache = all.filter((p) => !p.hidden); hiddenList = all.filter((p) => p.hidden);
     await loadCj();
+    if (window.VendorUse) await window.VendorUse.load(true).catch(() => {});
     if (ordersLoaded) orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
   }
@@ -49,7 +50,7 @@
   const cjHide = (p) => !!cj[p.id] && !cjShow.has(p.id);
   function renderCj() {
     const box = $("#cj-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
     box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b class="cj-n">${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span> <button type="button" class="btn small danger hide-adm cj-clr" data-cjclear="1">🗑 처리된 품목 전체 지우기</button></summary>
@@ -103,7 +104,7 @@
     const d = e.target.closest("[data-cjdel]"); if (d) { const p = cache.find((x) => x.id === d.dataset.cjdel); clearCj([d.dataset.cjdel], `'${p ? p.name : "이 품목"}'을(를) 자동 담기 처리 목록에서 지울까요?`); return; }
     const a = e.target.closest("[data-cjclear]"); if (a) {
       e.preventDefault();
-      const list = cache.filter((p) => isLow(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV));
+      const list = cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV));
       clearCj(list.map((p) => p.id), `자동 담기 처리된 ${list.length}품목을 모두 지울까요?`);
     }
   });
@@ -127,6 +128,9 @@
   const lowKey = (p) => (MAIN3.includes(vOf(p)) ? vOf(p) : "기타");
   const VORDER = () => [...DEFAULT_VENDORS];
   const vOf = (p) => p.vendor || "미지정";
+  // 이 매장에서 꺼 둔 구매처(vendoruse.js)의 품목은 부족재고/발주에서 빼고, 주문 목록에서도 뺍니다
+  const vOff = (v) => !!(window.VendorUse && window.VendorUse.isOff(v));
+  const vOn = (p) => !vOff(vOf(p));
   function vendorList() {
     const set = new Set(cache.map(vOf));
     const known = VORDER().filter((v) => set.has(v));
@@ -210,12 +214,16 @@
       $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
       return;
     }
-    const lows = cache.filter((p) => isLow(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
+    if (vOff(lowV)) lowV = "전체";
+    const offLows = cache.filter((p) => isLow(p) && !vOn(p) && !cjHide(p));
+    const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
     lows.forEach((p) => cnt[lowKey(p)]++);
     $("#low-n").textContent = lows.length;
-    $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종`;
+    $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종` + (window.VendorUse ? window.VendorUse.off().map((v) => { const n = offLows.filter((p) => vOf(p) === v).length; return ` · ${v} 꺼짐${n ? ` (${n}종 숨김)` : ""}`; }).join("") : "");
+    { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
     const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
-    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
+    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
+    el.dataset.n = String(el.children.length - 1);   // 꺼 둔 구매처만큼 칸 수를 줄임
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
@@ -255,7 +263,7 @@
   // 🚨 먼저 확인: 재고조사 기록이 한 번도 없는데 부족으로 뜬 품목을 따로 모아 먼저 세어 입력하게 합니다.
   function renderUnaud(q) {
     const box = $("#unaud-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && !p.audited_at && !cjHide(p) && qMatch((p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase(), q) && (!catFilter || (p.cat || "") === catFilter)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && !p.audited_at && !cjHide(p) && qMatch((p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase(), q) && (!catFilter || (p.cat || "") === catFilter)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     box.innerHTML = `<div class="ua-h"><span class="ua-ic">🚨</span><b>먼저 확인</b><span class="ua-n">${list.length}품목</span><span class="ua-t">재고조사 기록이 없어서 정말 부족한지 몰라요. 먼저 세어서 입력해 주세요.</span></div>
       <div class="ua-list">${list.map((p) => `<div class="ua-row" data-uid="${p.id}">
@@ -279,13 +287,14 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("ua-q")) saveUnaud(e.target.closest(".ua-row")); });
 
+  document.addEventListener("vendoruse", () => render());   // 구매처 체크를 바꾸면 바로 다시 그림
   async function render() {
     { const sl = $("#sv-list"); if (sl) sl.classList.toggle("cat-sel", !!catFilter); }
     try { await load(); } catch (e) { return setMsg("불러오기 실패: " + e.message); }
     const q = $("#stock-search").value.trim().toLowerCase();
     const rows = cache
       .filter((p) => qMatch((p.name + " " + (p.cat || "") + " " + (p.vendor || "")).toLowerCase(), q))
-      .filter((p) => (sub === "low" ? isLow(p) && (lowV === "전체" || lowKey(p) === lowV) : q ? true : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))   // 검색할 땐 구매처·부족만 필터와 상관없이 전체에서 찾습니다
+      .filter((p) => (sub === "low" ? isLow(p) && vOn(p) && (lowV === "전체" || lowKey(p) === lowV) : q ? true : sub === "all" ? (allV === "전체" || lowKey(p) === allV) : filter !== "low" || isLow(p)))   // 검색할 땐 구매처·부족만 필터와 상관없이 전체에서 찾습니다
       .filter((p) => (q && sub !== "low") || !catFilter || (p.cat || "") === catFilter)
       .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
       .filter((p) => !(sub === "low" && cjHide(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
@@ -593,7 +602,9 @@
       ["coupang", "naver", "bigfood", "all"].forEach((k) => { const b = document.querySelector(`#sv-pend [data-ocgo="${k}"] b`); if (b) b.textContent = T[k]; });
       const tt = document.querySelector("#sv-pend .oc-ttl"); if (tt && tt.firstChild) tt.firstChild.textContent = T.ttl; }
     if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "상품 입고" : "입고대기/결제 완료"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
-    const rows = pending().filter((o) => !!o.paid === paid);
+    const vo0 = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
+    const rows = pending().filter((o) => !!o.paid === paid && !vOff(vo0(o)));
+    ["coupang", "naver", "bigfood"].forEach((k) => { const b = document.querySelector(`#sv-pend [data-ocgo="${k}"]`); if (b) b.hidden = vOff(k); });
     $("#pend-title").textContent = paid ? "상품 입고" : "입고대기/결제 완료";
     $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
     $("#pend-count").textContent = rows.length + "건";

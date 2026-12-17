@@ -1,0 +1,43 @@
+// 🛒 이 매장에서 쓰는 구매처: 부족재고/발주 맨 위 체크칸에서 고르고 store_settings.opts_json.vendorsOff 에 저장 (매장마다 따로).
+// 꺼 둔 구매처는 부족재고/발주·입고대기/결제 완료·상품 입고·주문 확인·로그인 경고에서 빠집니다. 기본은 모두 켜짐.
+(function () {
+  const ALL = ["쿠팡", "네이버", "식봄", "빅푸드"];
+  const KEY = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드", sikbom: "식봄" };
+  const sb = () => window.Store.client();
+  let off = [], loaded = false, loading = null;
+  async function load(force) {
+    if (loaded && !force) return off;
+    if (loading && !force) return loading;
+    loading = (async () => {
+      try { const { data } = await sb().from("store_settings").select("opts_json").maybeSingle(); const v = data && data.opts_json && data.opts_json.vendorsOff; off = Array.isArray(v) ? v.filter((x) => ALL.includes(x)) : []; } catch (e) {}
+      loaded = true; loading = null; return off;
+    })();
+    return loading;
+  }
+  function fire() { try { document.dispatchEvent(new CustomEvent("vendoruse")); } catch (e) {} }
+  // 이름(쿠팡) 또는 키(coupang) 모두 받음
+  const isOff = (v) => off.includes(KEY[v] || v);
+  async function save(list) {
+    const v = list.filter((x) => ALL.includes(x));
+    const { data: row } = await sb().from("store_settings").select("user_id,opts_json").maybeSingle();
+    const all = Object.assign({}, (row && row.opts_json) || {}, { vendorsOff: v });
+    let er;
+    if (row) ({ error: er } = await sb().from("store_settings").update({ opts_json: all, updated_at: new Date().toISOString() }).eq("user_id", row.user_id));
+    else { const { data: s } = await sb().auth.getSession(); ({ error: er } = await sb().from("store_settings").insert({ user_id: s.session.user.id, opts_json: all })); }
+    if (er) throw er;
+    off = v; fire();
+  }
+  // 부족재고/발주 맨 위 체크칸 (사장·마스터에게만 보임: hide-adm)
+  function boxHtml() {
+    return `<div class="vu-row hide-adm" id="vu-row"><span class="vu-t">이 매장에서 쓰는 구매처</span>${ALL.map((n) => `<label class="vu-c${isOff(n) ? "" : " on"}"><input type="checkbox" data-vu="${n}"${isOff(n) ? "" : " checked"}> ${n}</label>`).join("")}<span class="vu-m muted" id="vu-msg"></span></div>`;
+  }
+  document.addEventListener("change", async (e) => {
+    const c = e.target.closest && e.target.closest("[data-vu]"); if (!c) return;
+    const next = ALL.filter((n) => { const b = document.querySelector(`[data-vu="${n}"]`); return b && !b.checked; });
+    if (next.length === ALL.length) { c.checked = true; const m = document.getElementById("vu-msg"); if (m) m.textContent = "하나는 켜 두어야 해요."; return; }
+    const m = document.getElementById("vu-msg"); if (m) m.textContent = "저장 중…";
+    try { await save(next); const m2 = document.getElementById("vu-msg"); if (m2) m2.textContent = "✅ 저장했어요"; }
+    catch (err) { c.checked = !c.checked; const m2 = document.getElementById("vu-msg"); if (m2) m2.textContent = "저장 실패: " + (err.message || err); }
+  });
+  window.VendorUse = { ALL, load, isOff, off: () => off.slice(), boxHtml };
+})();

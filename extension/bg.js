@@ -538,6 +538,13 @@ async function maybeAutoScan() {
   if (!pend.length) return;
   const pm = await productsOf(pend);
   const vs = new Set(); pend.forEach((o) => { const p = pm.get(o.product_id); const k = p ? vkeyOf(p.vendor || o.supplier) : ""; if (k) vs.add(k); else ["coupang", "naver", "bigfood"].forEach((x) => vs.add(x)); });
+  try {   // 매장에서 꺼 둔 구매처(앱 부족재고/발주 맨 위 체크)는 확인하지 않음
+    const ss = await api(`/rest/v1/store_settings?select=opts_json&limit=1`);
+    const off = (ss && ss[0] && ss[0].opts_json && ss[0].opts_json.vendorsOff) || [];
+    const KN = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드" };
+    [...vs].forEach((v) => { if (off.includes(KN[v])) vs.delete(v); });
+  } catch (e) {}
+  if (!vs.size) return;
   const batch = crypto.randomUUID();
   await api(`/rest/v1/order_scans`, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify([...vs].map((v) => ({ batch_id: batch, vendor: v, note: "days=3" }))) }).catch(() => {});
   await pollOrders();

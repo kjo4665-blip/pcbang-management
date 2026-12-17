@@ -31,7 +31,8 @@
   };
   async function sendSession() { const { data } = await Store.client().auth.getSession(); const s = data.session; if (s) post({ type: "session", access: s.access_token, refresh: s.refresh_token, exp: (s.expires_at || 0) * 1000 }); }
 
-  const PICKS = () => [["all", "🔎 전체 확인"]].concat(VL.map((v) => [v, VN[v] + "만"]));
+  const VOFF = (v) => !!(window.VendorUse && window.VendorUse.isOff(v));   // 이 매장에서 꺼 둔 구매처
+  const PICKS = () => [["all", "🔎 전체 확인"]].concat(VL.filter((v) => !VOFF(v)).map((v) => [v, VN[v] + "만"]));
   function refreshPick() {
     const d = $("#oc-dlg"); if (!d) return;
     d.querySelectorAll("[data-go]").forEach((b) => { b.classList.toggle("primary", b.dataset.go === pick); b.classList.toggle("sel", b.dataset.go === pick); });
@@ -141,6 +142,8 @@
   }
 
   async function start(vendors) {
+    vendors = vendors.filter((v) => !VOFF(v));
+    if (!vendors.length) { say("켜 둔 구매처가 없어서 확인할 곳이 없어요. 부족재고/발주 맨 위에서 구매처를 켜 주세요."); return; }
     imported = 0; stopFin(); fin = null; { const fb = $("#oc-finbar"); if (fb) fb.hidden = true; }
     act = mode === "paid" ? "입고 확인" : mode === "unpaid" ? "결제 확인" : "주문내역 확인"; said = {}; warnSaid = false;
     if (vendors[0]) sayOnce(vendors[0], "s", `${VN[vendors[0]]} ${act}합니다`);   // 버튼을 누른 바로 그 순간 말해요
@@ -265,7 +268,7 @@
     }
     const inMode = (o) => (mode === "paid" ? !!o.paid : !o.paid);
     const cnt = (v) => rows.filter((r) => r.it.vendor === v && inMode(r.o)).length;
-    $("#oc-tabs").innerHTML = [["all", "전체", rows.filter((r) => inMode(r.o)).length]].concat(VL.map((v) => [v, VN[v], cnt(v)])).map(([k, t, n]) => `<button class="chip${tab === k ? " is-active" : ""}" data-t="${k}">${t}${scan[k] ? (scan[k].status === "done" ? " ✅" : scan[k].status === "failed" ? " ⚠️" : scan[k].status ? " 🔄" : "") : ""} <b>${n}</b></button>`).join("");
+    $("#oc-tabs").innerHTML = [["all", "전체", rows.filter((r) => inMode(r.o)).length]].concat(VL.filter((v) => !VOFF(v)).map((v) => [v, VN[v], cnt(v)])).map(([k, t, n]) => `<button class="chip${tab === k ? " is-active" : ""}" data-t="${k}">${t}${scan[k] ? (scan[k].status === "done" ? " ✅" : scan[k].status === "failed" ? " ⚠️" : scan[k].status ? " 🔄" : "") : ""} <b>${n}</b></button>`).join("");
     const show = (r) => tab === "all" || r.it.vendor === tab;
     const unpaid = rows.filter((r) => !r.o.paid && show(r)), paid = rows.filter((r) => r.o.paid && show(r));
     const missUnpaid = miss.filter((m) => inMode(m.o) && (tab === "all" || m.vk === tab || !m.vk));
