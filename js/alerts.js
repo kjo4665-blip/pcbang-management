@@ -61,15 +61,17 @@
   }
 
   // ---- 확인 ----
-  const TAB_KEY = "pcbang.alerts.lastcheck", HEAVY_MS = 5 * 60000; let lastHeavy = 0;
+  // 데이터 사용량 줄이기 (2026-12):
+  //  - 공지·인수인계: 설정한 간격마다 (필요한 칸만, 같은 브라우저 탭끼리는 한 번만)
+  //  - 재고 부족·퇴근 누락: ① 로그인할 때 ② 이 기기에서 재고를 저장한 직후 ③ 오래 가려져 있던 화면을 다시 볼 때(마지막 확인 3시간 뒤)
+  const TAB_KEY = "pcbang.alerts.lastcheck", HEAVY_KEY = "pcbang.alerts.lastheavy", REVISIT_MS = 3 * 3600000;
   const sb = () => Store.client();
   const q = async (b) => { const { data, error } = await b; if (error) throw error; return data || []; };
-  async function check(manual) {
-    manual = manual === true;
+  const lastHeavy = () => { try { return Number(localStorage.getItem(HEAVY_KEY) || 0); } catch (e) { return 0; } };
+  async function check(opt) {
+    const manual = opt === true || (opt && opt.manual), heavy = manual || !!(opt && opt.heavy);
     if (document.body.classList.contains("is-counter")) return;   // 카운터 PC는 채팅 알림만 받습니다 (재고·공지 등 팝업·음성 없음)
-    // 데이터 사용량 줄이기: 같은 브라우저의 다른 탭이 50초 안에 확인했으면 건너뜀, 재고·출퇴근은 5분에 한 번만, 필요한 칸만 가져옴
-    try { const last = Number(localStorage.getItem(TAB_KEY) || 0); if (Date.now() - last < 50000 && !manual) return; localStorage.setItem(TAB_KEY, String(Date.now())); } catch (e) {}
-    const heavy = manual || Date.now() - lastHeavy >= HEAVY_MS; if (heavy) lastHeavy = Date.now();
+    try { const last = Number(localStorage.getItem(TAB_KEY) || 0); if (Date.now() - last < 50000 && !heavy) return; localStorage.setItem(TAB_KEY, String(Date.now())); if (heavy) localStorage.setItem(HEAVY_KEY, String(Date.now())); } catch (e) {}
     const fresh = [];
     const once = (key, title, body, tab, say) => { if (cfg.done[key]) return; cfg.done[key] = Date.now(); fresh.push([title, body, tab, say]); };
     try {
@@ -185,6 +187,18 @@
   $("#al-test").addEventListener("click", () => toast("🔔 테스트 알림", "재고가 부족합니다.", null, "재고가 부족합니다. 테스트 알림입니다."));
   $("#al-now").addEventListener("click", () => check(true));
 
+  // ② 이 기기에서 재고(상품 수량·입출고·주문)를 저장하면 잠시 뒤 한 번 확인
+  let stockT = null;
+  const stockChanged = () => { clearTimeout(stockT); stockT = setTimeout(() => check({ heavy: true }), 8000); };
+  ["update", "upsert", "insert"].forEach((fn) => {
+    const orig = Store[fn]; if (typeof orig !== "function") return;
+    Store[fn] = function (table) { const r = orig.apply(Store, arguments); if (table === "products" || table === "stock_moves" || table === "orders") Promise.resolve(r).then(stockChanged, () => {}); return r; };
+  });
+  // ③ 오래 가려져 있던 화면을 다시 볼 때 (마지막 확인 3시간 뒤)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started && Date.now() - lastHeavy() >= REVISIT_MS) check({ heavy: true }); });
+
+  // ① 로그인할 때
+  let started = false;
   const prev = window.loadAllModules;
-  window.loadAllModules = function () { prev && prev(); setTimeout(check, 1500); schedule(); };
+  window.loadAllModules = function () { prev && prev(); started = true; setTimeout(() => check({ heavy: true }), 1500); schedule(); };
 })();
