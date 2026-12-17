@@ -17,7 +17,10 @@
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64((window.APP_CONFIG || {}).vapidPublicKey) });
       const j = sub.toJSON();
       const sb = window.Store.client(), uid = await window.Store.uid();
-      await sb.from("push_subs").upsert({ user_id: uid, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+      // 같은 기기·계정이면 하루 한 번만 서버에 다시 등록 (예전엔 1분마다 보내서 데이터 사용량이 컸음)
+      const mark = uid + "|" + j.endpoint; try { const o = JSON.parse(localStorage.getItem("pcbang.pushsub") || "{}"); if (o.k === mark && Date.now() - o.t < 86400000) return; } catch (e) {}
+      const { error } = await sb.from("push_subs").upsert({ user_id: uid, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: "endpoint" });
+      if (!error) try { localStorage.setItem("pcbang.pushsub", JSON.stringify({ k: mark, t: Date.now() })); } catch (e) {}
     } catch (e) {}
   }
   async function enable() {

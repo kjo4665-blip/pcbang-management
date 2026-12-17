@@ -61,27 +61,34 @@
   }
 
   // ---- 확인 ----
-  async function check() {
+  const TAB_KEY = "pcbang.alerts.lastcheck", HEAVY_MS = 5 * 60000; let lastHeavy = 0;
+  const sb = () => Store.client();
+  const q = async (b) => { const { data, error } = await b; if (error) throw error; return data || []; };
+  async function check(manual) {
+    manual = manual === true;
     if (document.body.classList.contains("is-counter")) return;   // 카운터 PC는 채팅 알림만 받습니다 (재고·공지 등 팝업·음성 없음)
+    // 데이터 사용량 줄이기: 같은 브라우저의 다른 탭이 50초 안에 확인했으면 건너뜀, 재고·출퇴근은 5분에 한 번만, 필요한 칸만 가져옴
+    try { const last = Number(localStorage.getItem(TAB_KEY) || 0); if (Date.now() - last < 50000 && !manual) return; localStorage.setItem(TAB_KEY, String(Date.now())); } catch (e) {}
+    const heavy = manual || Date.now() - lastHeavy >= HEAVY_MS; if (heavy) lastHeavy = Date.now();
     const fresh = [];
     const once = (key, title, body, tab, say) => { if (cfg.done[key]) return; cfg.done[key] = Date.now(); fresh.push([title, body, tab, say]); };
     try {
       if (cfg.types.handover) {
-        const hs = await Store.list("handovers", { order: "created_at", ascending: false, limit: 100 });
+        const hs = await q(sb().from("handovers").select("id,title,assignee,due,done,deleted_at").not("done", "is", true).not("due", "is", null).order("created_at", { ascending: false }).limit(100));
         hs.filter((h) => !h.done && !h.deleted_at && h.due && new Date(h.due).getTime() < Date.now()).forEach((h) => once("ho:" + h.id, "⏰ 인수인계 기한 지남", h.title + (h.assignee ? ` (담당 ${h.assignee})` : ""), "handover", "인수인계 기한이 지났습니다. " + h.title));
       }
       if (cfg.types.notice) {
-        const ns = await Store.list("notices", { order: "created_at", ascending: false, limit: 20 });
+        const ns = await q(sb().from("notices").select("id,title,created_at").order("created_at", { ascending: false }).limit(20));
         if (!cfg.noticeBase) cfg.noticeBase = new Date().toISOString();
         ns.filter((n) => n.created_at > cfg.noticeBase).forEach((n) => once("nt:" + n.id, "📢 새 공지", n.title, "notice", "새 공지가 있습니다. " + n.title));
       }
-      if (cfg.types.low) {
-        const ps = await Store.list("products", { order: "name", ascending: true });
+      if (cfg.types.low && heavy) {
+        const ps = await q(sb().from("products").select("id,name,qty,min_qty,hidden"));
         const low = window.LowCount ? await window.LowCount.list(ps) : ps.filter((p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));   // 홈·부족재고 화면과 같은 기준
         if (low.length) once("low:" + low.map((p) => p.id + ":" + p.qty).sort().join(",").slice(0, 400), `📦 부족 재고 ${low.length}개`, low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외" : ""), "stock", "재고가 부족합니다. " + low.slice(0, 3).map((p) => p.name).join(", ") + (low.length > 3 ? " 외 " + (low.length - 3) + "개" : ""));
       }
-      if (cfg.types.missing) {
-        const as = await Store.list("attendance", { order: "at", ascending: false, limit: 300 });
+      if (cfg.types.missing && heavy) {
+        const as = await q(sb().from("attendance").select("id,worker,type,at").gte("at", new Date(Date.now() - 3 * 86400000).toISOString()).order("at", { ascending: false }).limit(300));
         const last = {};
         as.forEach((a) => { if (!last[a.worker]) last[a.worker] = a; });
         Object.values(last).filter((a) => a.type === "in" && Date.now() - new Date(a.at).getTime() > 12 * 3600 * 1000)
@@ -176,7 +183,7 @@
   $("#btn-alerts").addEventListener("click", pushState);
 
   $("#al-test").addEventListener("click", () => toast("🔔 테스트 알림", "재고가 부족합니다.", null, "재고가 부족합니다. 테스트 알림입니다."));
-  $("#al-now").addEventListener("click", () => check());
+  $("#al-now").addEventListener("click", () => check(true));
 
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); setTimeout(check, 1500); schedule(); };
