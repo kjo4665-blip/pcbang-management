@@ -117,6 +117,28 @@
     else $("#cart-text").textContent += "\n📱 이 기기에는 확장 프로그램이 없습니다. 켜져 있는 PC 크롬이 이어받아 담습니다 (최대 30초 후 시작).";
   }
 
+  // ✋ 수동 담기 창의 「장바구니 담기」: 한 품목만 담기 작업으로 만들어 확장 프로그램에 맡깁니다 (폰이면 켜져 있는 PC가 이어받음)
+  const ONE_LABEL = { pending: "⏳ 대기 중", running: "🔄 담는 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", review: "🔍 확인 필요", skipped: "⏭️ 건너뜀" };
+  window.CartOne = async function (p, onStatus) {
+    const say = (st, note) => { try { onStatus && onStatus(st, ONE_LABEL[st] || st, note || ""); } catch (_) {} };
+    if (!p || !p.link) return say("failed", "링크 없음");
+    const sb = Store.client(), id = crypto.randomUUID();
+    const { data, error } = await sb.from("cart_jobs").insert({ batch_id: id, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") }).select("id").single();
+    if (error) return say("failed", error.message);
+    say("pending", extReady ? "" : "PC 크롬이 이어받습니다 (최대 30초)");
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
+    if (extReady) { await sendSession(); post({ type: "cart-start" }); }
+    const t0 = Date.now();
+    const tick = async () => {
+      const r = await sb.from("cart_jobs").select("status,note").eq("id", data.id).maybeSingle();
+      const st = (r.data && r.data.status) || "pending";
+      if (DONE.includes(st)) { say(st, r.data.note); try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {} return; }
+      say(st, st === "pending" && Date.now() - t0 > 60000 ? "1분째 대기 — PC·크롬 확장이 켜져 있는지 확인" : "");
+      if (Date.now() - t0 < 15 * 60000) setTimeout(tick, 3000);
+    };
+    setTimeout(tick, 2000);
+  };
+
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (b) open(b.dataset.cart); });
   $("#cart-close").addEventListener("click", () => { $("#cart-dialog").close(); });
   $("#cart-min").addEventListener("click", () => { const d = $("#cart-dialog"); d.classList.toggle("mini"); $("#cart-min").textContent = d.classList.contains("mini") ? "▢ 펼치기" : "─ 접기"; });
