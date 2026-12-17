@@ -34,8 +34,7 @@
     {
       "matches": [
         "https://kjo4665-blip.github.io/pcbang-management/*",
-        "https://pcsuper.shop/*",
-        "https://www.pcsuper.shop/*"
+        "https://admin.pcsuper.shop/*"
       ],
       "js": [
         "bridge.js"

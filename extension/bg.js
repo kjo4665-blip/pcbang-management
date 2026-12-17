@@ -1,6 +1,6 @@
 const SB = "https://edtkhjtqgrkkgvrnewsg.supabase.co";
 const KEY = "sb_publishable__dd7LnlZZ9ftkDoJjpbSUw_gOXcKaCX";
-const APP = ["https://kjo4665-blip.github.io/pcbang-management/*", "https://pcsuper.shop/*", "https://www.pcsuper.shop/*"];
+const APP = ["https://kjo4665-blip.github.io/pcbang-management/*", "https://admin.pcsuper.shop/*"];
 let running = false;
 const MAX_PER_RUN = 30, COOLDOWN_MS = 3 * 60 * 1000;
 const BLOCK = /(access denied|captcha|보안\s*문자|로봇이 아닙니다|비정상적인 (접근|트래픽)|접근이 (제한|차단)|자동 ?입력 ?방지|잠시 후 다시 시도|too many requests|request blocked|보안 확인)/i;
