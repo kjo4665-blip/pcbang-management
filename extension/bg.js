@@ -803,7 +803,7 @@ async function cphOpen(key) {
   const V = CPH_V[key];
   cphEmit({ type: "cph-progress", text: V.name + " 주문내역 창을 여는 중…" });
   const tab = await chrome.tabs.create({ url: V.url, active: false });
-  await waitComplete(tab.id, 30000); await sleep(2500);
+  await cphReady(tab.id, 30000, false); await sleep(400);
   await cphLogin(tab, key);
   return tab;
 }
@@ -999,6 +999,21 @@ async function cphNaver(m) {
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
 }
+// 주문내역 창이 "다 로드될 때까지" 기다리지 않고, 쓸 수 있게 되는 즉시(문서 준비 + 쿠팡은 보안 토큰) 다음으로 넘어갑니다.
+async function cphReady(tabId, ms, needCsrf) {
+  const t0 = Date.now(); let seenInteractive = 0;
+  while (Date.now() - t0 < ms && !cphStop) {
+    try {
+      const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: () => ({ rs: document.readyState, url: location.href, csrf: !!document.querySelector('meta[name="csrf-token"]') }) });
+      const v = r && r.result;
+      if (v) {
+        if (/login|signin|sign-in|member/i.test(v.url)) { await sleep(300); return; }   // 로그인 화면이면 곧바로 로그인 안내로
+        if (v.rs !== "loading") { seenInteractive = seenInteractive || Date.now(); if (!needCsrf || v.csrf || Date.now() - seenInteractive > 6000) return; }
+      }
+    } catch (e) {}
+    await sleep(250);
+  }
+}
 async function cphRun(m) {
   if (cphBusy) return cphEmit({ type: "cph-error", note: "이미 가져오는 중이에요." });
   const t0 = Number(m.t0), t1 = Number(m.t1);
@@ -1011,7 +1026,7 @@ async function cphRun(m) {
   try {
     cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
     tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
-    await waitComplete(tab.id, 30000); await sleep(2500);
+    await cphReady(tab.id, 30000, true);
     await cphLogin(tab, "coupang");
     const page = async (y, i) => {
       for (let tries = 0; ; tries++) {
