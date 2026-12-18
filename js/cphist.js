@@ -50,6 +50,9 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-cat{border:1px solid #e3d6bd;border-radius:8px;background:#fff;font-size:11.5px;padding:3px 2px;max-width:84px}
 .cph-det{margin:12px 0;background:#fff;border:1px solid #f0e3c8;border-radius:12px;padding:10px 12px}.cph-det summary{cursor:pointer;font-weight:800}.cph-tb{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}.cph-tb th,.cph-tb td{border-bottom:1px solid #f2e9d6;padding:6px 6px;text-align:center;white-space:nowrap}.cph-tb .l{text-align:left;white-space:normal;min-width:180px}.cph-tb .r{text-align:right}.cph-tb .up{color:#c0392b;font-weight:800}.cph-tb .dn{color:#1f6b2c;font-weight:800}.cph-star{border:0;background:none;font-size:16px;cursor:pointer}
 .cph-warn{background:#fff0c2;color:#8a5a00;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.cph-cc.new{background:#e4f4e2;border:1.5px dashed #2e8b3d}
+.cph-cpn{background:#fffaf0;border:1px solid #f0e3c8;border-radius:12px;padding:10px 12px;margin:6px 0 10px}.cph-cr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f2e9d6;font-size:14px;flex-wrap:wrap}.cph-cr .n{width:96px}.cph-cr .k{color:#8a7a58;font-size:12px;flex:1;min-width:80px}.cph-cr .lock{color:#aaa;font-size:12px}.cph-cr input{border:1px solid #e3d6bd;border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;flex:1;min-width:120px}
+.cph-mini{border:0;background:none;cursor:pointer;font-size:14px;padding:2px 6px}.cph-mini.x{color:#c0392b;font-weight:800;font-size:13px}
 .cph-go:disabled{opacity:.5;cursor:default}.cph-stop{background:#fff;color:#333;border:1px solid #e3d6bd}
 .cph-kpi{display:flex;gap:10px;margin:10px 0}.cph-kpi>div{flex:1;background:#fff;border-radius:14px;padding:12px;border:1px solid var(--line,#eadfcb)}.cph-kpi small{color:#8a8070;font-size:12px}.cph-kpi b{display:block;font-size:20px;margin-top:2px}
 .cph-bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin:6px 0 24px}.cph-bars div{flex:1;background:#f2c46a;border-radius:6px 6px 0 0;position:relative;min-height:2px}.cph-bars div.hi{background:#F4A300}.cph-bars small{position:absolute;bottom:-18px;left:-4px;right:-4px;text-align:center;font-size:10px;color:#8a8070;white-space:nowrap}
@@ -148,7 +151,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const res = S.res; if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
-    const list = res.rows.filter((r) => !S.onlyChk || chkOf(r)).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${chkOf(r) ? `<span class="cph-warn" title="${esc(chkOf(r))}">⚠ ${esc(chkOf(r))}</span> ` : ""}${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><select class="cph-cat" data-ck="${esc(nk(r.name))}" title="분류 바꾸기">${CATS.map((c) => `<option${c === catOf(r) ? " selected" : ""}>${c}</option>`).join("")}</select><div class="p">${won(r.amount)}</div></div>`).join("");
+    const list = res.rows.filter((r) => !S.onlyChk || chkOf(r)).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${chkOf(r) ? `<span class="cph-warn" title="${esc(chkOf(r))}">⚠ ${esc(chkOf(r))}</span> ` : ""}${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><select class="cph-cat" data-ck="${esc(nk(r.name))}" title="분류 바꾸기">${CATS.map((c) => `<option${c === catOf(r) ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="__new">＋ 새 분류 만들기…</option></select><div class="p">${won(r.amount)}</div></div>`).join("");
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 ${shopHtml(res)}<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}${chkCount(res) ? `<div><button class="cph-chip${S.onlyChk ? " on" : ""}" data-chk="1" style="border-color:#e0a000"><small style="display:block">⚠ 확인 필요</small><b>${chkCount(res)}건${S.onlyChk ? " (전체 보기)" : " (눌러서 보기)"}</b></button></div>` : ""}</div>
 ${res.partial ? "" : catHtml(res)}
@@ -165,17 +168,31 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   const imgFx = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? '=IMAGE("' + String(u).replace(/"/g, '""') + '")' : ""; } catch (e) { return ""; } };
 
   // ---- 지출 분류 (단어 규칙 + 사장님이 고친 것은 기억) ----
-  const CATS = ["먹거리", "음료", "PC 부품", "청소용품", "개인 구매", "분류 못함"];
+  const CATS = [];   // 기본 분류 + 사장님이 만든 분류 (refreshCats가 채움)
   const CAT_KW = [["PC 부품", /마우스|키보드|모니터|헤드셋|케이블|그래픽|SSD|HDD|메모리|파워서플라이|케이스|쿨러|HDMI|USB|랜선|허브|웹캠|스피커|장패드|마우스패드|컴퓨터|노트북|공유기|멀티탭|어댑터|충전기/i],
     ["청소용품", /세제|청소|물티슈|휴지|티슈|비닐|봉투|락스|세정|걸레|수세미|방향제|탈취|알콜|소독|살균|장갑|쓰레기|스왑|마스크|손소독|빗자루|대걸레/],
     ["음료", /생수|삼다수|아이시스|음료|커피|콜라|사이다|주스|에너지|몬스터|레드불|보리차|녹차|홍차|탄산|우유|이온|스프라이트|펩시|웰치스|박카스|핫식스|맥심|카누|티백|라떼|하이볼/],
     ["먹거리", /라면|과자|스낵|김밥|감자|양파|버섯|시금치|대란|계란|쌀|밥|소스|통조림|두부|견과|땅콩|빵|치즈|젤리|초콜릿|사탕|햄|스팸|고기|식품|간식|핫도그|만두|떡|과일|채소|파인애플|옥수수|콘|김치|라이스|팝콘|오징어|육포|시리얼|참치|고구마|무항생제|국내산|알배기|대파/]];
   const nk = (t) => String(t || "").replace(/\s+/g, "").toLowerCase().slice(0, 60);
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; } catch (e) { return d; } };
+  // 사장님이 만든 분류: [{n:"포장·소모품", kw:"박스, 테이프"}] — 이 크롬에만 저장
+  const myCats = () => { const a = lsGet("cph_cats", []); return Array.isArray(a) ? a.filter((x) => x && typeof x.n === "string" && x.n) : []; };
+  const saveCats = (a) => { try { localStorage.setItem("cph_cats", JSON.stringify(a)); } catch (e) {} refreshCats(); };
+  function refreshCats() { CATS.length = 0; CATS.push("먹거리", "음료", "PC 부품", "청소용품", "개인 구매", ...myCats().map((x) => x.n), "분류 못함"); }
+  refreshCats();
+  function catName(raw) {   // 새 이름 검사: 비었거나 겹치거나 너무 길면 안내 문구를 돌려줌
+    const n = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!n) return { err: "이름을 적어 주세요." };
+    if (n.length > 12) return { err: "이름은 12글자까지만 돼요." };
+    if (/[<>"'\\]/.test(n)) return { err: "이름에 쓸 수 없는 글자가 있어요." };
+    if (CATS.includes(n)) return { err: "이미 있는 이름이에요." };
+    return { n };
+  }
   function catOf(r) {
     const mp = lsGet("cph_cat_map", {}), k = nk(r.name);
     if (mp[k] && CATS.includes(mp[k])) return mp[k];
     const t = r.name + " " + (r.opt || "");
+    for (const c of myCats()) { const ws = String(c.kw || "").split(/[,，、\n]/).map((x) => x.trim().toLowerCase()).filter(Boolean); if (ws.some((w) => t.toLowerCase().includes(w))) return c.n; }
     for (const [c, re] of CAT_KW) if (re.test(t)) return c;
     return "분류 못함";
   }
@@ -185,8 +202,11 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     return m;
   }
   function catHtml(res) {
-    const m = catSums(res), tot = [...m.values()].reduce((a, o) => a + o.sum, 0) || 1;
-    return `<div class="cph-cats">${CATS.map((c) => { const o = m.get(c); if (!o.n) return ""; return `<span class="cph-cc${c === "개인 구매" ? " me" : ""}${c === "분류 못함" ? " no" : ""}"><b>${esc(c)}</b> ${won(o.sum)} <small>${Math.round(o.sum / tot * 100)}%</small></span>`; }).join("")}</div>`;
+    const m = catSums(res), tot = [...m.values()].reduce((a, o) => a + o.sum, 0) || 1, mine = myCats().map((x) => x.n);
+    const chips = CATS.map((c) => { const o = m.get(c); if (!o || !o.n) return ""; return `<span class="cc${c === "개인 구매" ? " me" : ""}${c === "분류 못함" ? " no" : ""}${mine.includes(c) ? " new" : ""}"><b>${esc(c)}</b> ${won(o.sum)} <small>${Math.round(o.sum / tot * 100)}%</small></span>`.replace('class="cc', 'class="cph-cc'); }).join("");
+    const rows = CATS.filter((c) => c !== "분류 못함").map((c) => { const i = mine.indexOf(c); if (i < 0) return `<div class="cph-cr"><span class="n">${esc(c)}</span><span class="k">${c === "개인 구매" ? "기본 분류 (자동 분류 안 함)" : "기본 분류"}</span><span class="lock">🔒</span></div>`; const x = myCats()[i]; return `<div class="cph-cr"><span class="n"><b>${esc(c)}</b></span><span class="k">${x.kw ? "자동: " + esc(x.kw) : "직접 고를 때만 써요"}</span><button class="cph-mini" data-cren="${i}" title="이름 바꾸기">✎</button><button class="cph-mini x" data-cdel="${i}">삭제</button></div>`; }).join("");
+    const panel = S.catMgr ? `<div class="cph-cpn"><b>분류 관리</b>${rows}<div class="cph-cr" style="border:0"><input id="cph-cn" placeholder="새 분류 이름" maxlength="12" value="${esc(S.cn || "")}"><input id="cph-ck" placeholder="자동으로 넣을 단어 (선택) 예: 박스, 테이프" value="${esc(S.ck || "")}"><button class="cph-chip on" id="cph-cadd">＋ 추가</button></div>${S.cerr ? `<div class="cph-note bad">${esc(S.cerr)}</div>` : ""}<div class="cph-note">단어를 적어 두면 <b>앞으로 가져올 때 그 단어가 들어간 상품이 자동으로 그 분류</b>가 돼요. 비워 두면 직접 고를 때만 써요. 만든 분류는 이 크롬에만 저장돼요.</div></div>` : "";
+    return `<div class="cph-cats">${chips}<button class="cph-chip on" id="cph-cmgr">⚙ 분류 관리</button></div>${panel}`;
   }
   // ---- 반복 구매 단가 비교 (이름+옵션이 같은 상품을 개당 가격으로 비교) ----
   function packOf(name) { const m = String(name).match(/(\d{1,4})\s*(?:개입|입|ea|EA|팩|롤|병|캔|봉|매)(?![가-힣])/); const n = m ? Number(m[1]) : 1; return n >= 1 && n <= 1000 ? n : 1; }
@@ -580,6 +600,10 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
 
   root.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
+    if (t.id === "cph-cmgr") { S.catMgr = !S.catMgr; S.cerr = ""; return keepScroll(); }
+    if (t.id === "cph-cadd") { const c = catName(S.cn); if (c.err) { S.cerr = c.err; return keepScroll(); } saveCats([...myCats(), { n: c.n, kw: (S.ck || "").trim().slice(0, 80) }]); S.cn = ""; S.ck = ""; S.cerr = ""; return keepScroll(); }
+    if (t.dataset.cdel !== undefined) { const a = myCats(), x = a[Number(t.dataset.cdel)]; if (x && window.confirm("'" + x.n + "' 분류를 지울까요? 이 분류였던 상품은 '분류 못함'으로 돌아가요.")) { a.splice(Number(t.dataset.cdel), 1); saveCats(a); } return keepScroll(); }
+    if (t.dataset.cren !== undefined) { const a = myCats(), x = a[Number(t.dataset.cren)]; if (!x) return; const c = catName(window.prompt("새 이름 (12글자까지)", x.n)); if (c.err) { if (c.err !== "이름을 적어 주세요.") window.alert(c.err); return; } const mp = lsGet("cph_cat_map", {}); Object.keys(mp).forEach((k) => { if (mp[k] === x.n) mp[k] = c.n; }); try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} x.n = c.n; saveCats(a); return keepScroll(); }
     if (t.dataset.chk) { S.onlyChk = !S.onlyChk; return keepScroll(); }
     if (t.dataset.star) { const a = new Set(lsGet("cph_star", [])); if (a.has(t.dataset.star)) a.delete(t.dataset.star); else a.add(t.dataset.star); try { localStorage.setItem("cph_star", JSON.stringify([...a])); } catch (er) {} return keepScroll(); }
     if (t.dataset.all) { if (!S.busy) { S.all = !S.all; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
@@ -596,9 +620,13 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (/^cph-g(close|gen|copy|test|save)$/.test(t.id)) return guideAct(t.id);
     if (t.id === "cph-copy") return copyTsv();
   });
-  root.addEventListener("input", (e) => { if (e.target.id === "cph-gt") S.gt = e.target.value; if (e.target.id === "cph-gu") S.gu = e.target.value; });
+  root.addEventListener("input", (e) => { if (e.target.id === "cph-cn") S.cn = e.target.value; if (e.target.id === "cph-ck") S.ck = e.target.value; if (e.target.id === "cph-gt") S.gt = e.target.value; if (e.target.id === "cph-gu") S.gu = e.target.value; });
   const keepScroll = () => { const f = document.querySelector("#cph-out .cph-feed"), t = f ? f.scrollTop : 0; view(); const g = document.querySelector("#cph-out .cph-feed"); if (g) g.scrollTop = t; };
   root.addEventListener("change", (e) => {
+    if (e.target.classList && e.target.classList.contains("cph-cat") && e.target.value === "__new") {
+      const k = e.target.dataset.ck, c = catName(window.prompt("새 분류 이름 (12글자까지)", "")); if (c.err) { if (c.err !== "이름을 적어 주세요.") window.alert(c.err); return keepScroll(); }
+      saveCats([...myCats(), { n: c.n, kw: "" }]); const mp = lsGet("cph_cat_map", {}); mp[k] = c.n; try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} return keepScroll();
+    }
     if (e.target.classList && e.target.classList.contains("cph-cat")) { const mp = lsGet("cph_cat_map", {}); mp[e.target.dataset.ck] = e.target.value; try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} return keepScroll(); }
     if (e.target.id === "cph-from") S.from = e.target.value;
     if (e.target.id === "cph-to") S.to = e.target.value;
