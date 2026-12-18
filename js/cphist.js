@@ -37,6 +37,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-dates input{display:block;width:100%;border:0;outline:0;font-size:16px;color:#111;background:transparent;margin-top:2px;font-family:inherit}
 .cph-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .cph-chip{border:1px solid #e3d6bd;background:#fff;border-radius:20px;padding:7px 13px;font-size:13px;cursor:pointer}
+.cph-chip:active{transform:scale(.96)}.cph-chip:disabled{opacity:.55;cursor:default}
 .cph-chip.on{background:#F4A300;border-color:#F4A300;color:#fff;font-weight:700}
 .cph-note{font-size:13px;color:#7a6a45;background:#fff3d6;border-radius:10px;padding:10px 12px;line-height:1.6;margin:10px 0}
 .cph-note.bad{background:#fde8e8;color:#9b1c1c}
@@ -85,6 +86,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     return { t0: a.getTime(), t1: b.getTime(), label: Math.floor(lo / 12) + "년 " + (lo % 12 + 1) + "월" + (hi !== lo ? " ~ " + Math.floor(hi / 12) + "년 " + (hi % 12 + 1) + "월" : ""), months: hi - lo + 1 };
   }
   function setQuick(k) {
+    S.q = k;   // 눌린 빠른 선택 버튼을 주황색으로 표시 (날짜를 직접 바꾸면 해제)
     const y = NOW.getFullYear(), m = NOW.getMonth();
     if (k === "this") { S.mode = "range"; S.from = ymd(new Date(y, m, 1)); S.to = ymd(NOW); }
     if (k === "last") { S.mode = "range"; S.from = ymd(new Date(y, m - 1, 1)); S.to = ymd(new Date(y, m, 0)); }
@@ -98,7 +100,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const vend = `<div class="cph-malls">${Object.keys(VB).map((v) => `<button data-v="${v}" class="cph-mall${S.all || S.vendor === v ? " on" : ""}"${S.busy ? " disabled" : ""} aria-pressed="${S.vendor === v}"><span class="lg">${logoSvg(v)}</span><span class="nm">${VB[v]}</span></button>`).join("")}</div>`;
     const allBtn = `<div style="margin:-4px 0 10px"><button class="cph-chip${S.all ? " on" : ""}" data-all="1"${S.busy ? " disabled" : ""}>${S.all ? "☑" : "☐"} 네 곳 한 번에 가져오기 (쿠팡 → 네이버페이 → G마켓 → 11번가 차례로)</button></div>`;
     const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
-    const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip" data-q="${k}">${t}</button>`).join("")}</div>`;
+    const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip${S.q === k ? " on" : ""}" data-q="${k}"${S.busy ? " disabled" : ""}>${t}</button>`).join("")}</div>`;
     let pick;
     if (S.mode === "range") {
       pick = `<div class="cph-dates"><label>시작일<input type="date" id="cph-from" value="${esc(S.from)}" max="${ymd(NOW)}"></label><label>마지막일<input type="date" id="cph-to" value="${esc(S.to)}" max="${ymd(NOW)}"></label></div>`;
@@ -608,10 +610,10 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (t.dataset.star) { const a = new Set(lsGet("cph_star", [])); if (a.has(t.dataset.star)) a.delete(t.dataset.star); else a.add(t.dataset.star); try { localStorage.setItem("cph_star", JSON.stringify([...a])); } catch (er) {} return keepScroll(); }
     if (t.dataset.all) { if (!S.busy) { S.all = !S.all; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
     if (t.dataset.v) { if (!S.busy) { S.all = false; S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
-    if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
+    if (t.dataset.m) { S.mode = t.dataset.m; S.q = ""; return view(); }
     if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
     if (t.dataset.y) { S.y += Number(t.dataset.y); return view(); }
-    if (t.dataset.mi) { const i = Number(t.dataset.mi); if (!S.pick) { S.a = i; S.b = i; S.pick = true; } else { S.b = i; S.pick = false; } return view(); }
+    if (t.dataset.mi) { const i = Number(t.dataset.mi); S.q = ""; if (!S.pick) { S.a = i; S.b = i; S.pick = true; } else { S.b = i; S.pick = false; } return view(); }
     if (t.id === "cph-go") return start();
     if (t.id === "cph-stop") { if (S.ar) S.ar.stopReq = true; window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
     if (t.id === "cph-xls") return saveXls().catch((x) => { S.err = "엑셀 저장 실패: " + (x.message || x); view(); });
@@ -628,8 +630,8 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       saveCats([...myCats(), { n: c.n, kw: "" }]); const mp = lsGet("cph_cat_map", {}); mp[k] = c.n; try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} return keepScroll();
     }
     if (e.target.classList && e.target.classList.contains("cph-cat")) { const mp = lsGet("cph_cat_map", {}); mp[e.target.dataset.ck] = e.target.value; try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} return keepScroll(); }
-    if (e.target.id === "cph-from") S.from = e.target.value;
-    if (e.target.id === "cph-to") S.to = e.target.value;
+    if (e.target.id === "cph-from") { S.from = e.target.value; S.q = ""; }
+    if (e.target.id === "cph-to") { S.to = e.target.value; S.q = ""; }
     if (e.target.id === "cph-from" || e.target.id === "cph-to") view();
   });
   window.addEventListener("message", (e) => {
