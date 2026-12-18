@@ -1,6 +1,6 @@
 // 확장 프로그램 자동 업데이트: 폴더의 새 파일(버전 EXPECTED)이 있는데 크롬이 옛 버전이면, 앱이 확장에게 "다시 불러와"라고 요청합니다.
 (function () {
-  const EXPECTED = "1.9.21";
+  const EXPECTED = "1.9.22";
   const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return true; };   // a >= b
   const K = "pcb_ext_reload_at";
   function banner(t) {

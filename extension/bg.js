@@ -774,6 +774,172 @@ function cphRows(o) {   // 주문 하나 → 상품 줄들 (배송지·전화번
   return out;
 }
 
+
+// ---- 로그인 안내: 로그인이 안 돼 있으면 그 사이트 창을 앞으로 띄우고, 사장님이 직접 로그인하면 자동으로 이어서 진행합니다 ----
+const CPH_V = {
+  coupang: { name: "쿠팡", url: "https://mc.coupang.com/ssr/desktop/order/list", ok: (u) => /^https:\/\/mc\.coupang\.com\//.test(u) },
+  naver: { name: "네이버", url: "https://pay.naver.com/pc/history", ok: (u) => /^https:\/\/(new-m\.)?pay\.naver\.com\//.test(u) },
+  gmarket: { name: "G마켓", url: "https://my.gmarket.co.kr/ko/pc/list/all", ok: (u) => /^https:\/\/my\.gmarket\.co\.kr\//.test(u) },
+  st11: { name: "11번가", url: "https://buy.11st.co.kr/my11st/order/OrderList.tmall", ok: (u) => /^https:\/\/buy\.11st\.co\.kr\//.test(u) },
+};
+async function cphLogin(tab, key) {
+  const V = CPH_V[key], cur = async () => (await chrome.tabs.get(tab.id)).url || "";
+  const good = (u) => V.ok(u) && !LOGIN_RE.test(u);
+  if (good(await cur())) return;
+  cphEmit({ type: "cph-progress", text: "🔐 " + V.name + " 로그인이 필요해요. 방금 뜬 " + V.name + " 창에서 직접 로그인해 주세요. 로그인하시면 자동으로 이어서 가져옵니다. (5분 안에)" });
+  try { await chrome.tabs.update(tab.id, { active: true }); await chrome.windows.update(tab.windowId, { focused: true }); } catch (e) {}
+  for (let i = 0; i < 150; i++) {
+    if (cphStop) throw new Error("멈췄어요.");
+    await sleep(2000);
+    let u; try { u = await cur(); } catch (e) { throw new Error("로그인 창이 닫혔어요. 다시 눌러 주세요."); }
+    if (!good(u)) continue;
+    await sleep(1500);
+    await chrome.tabs.update(tab.id, { url: V.url }); await waitComplete(tab.id, 30000); await sleep(2500);
+    if (good(await cur())) { cphEmit({ type: "cph-progress", text: "로그인 확인! 이어서 가져오는 중…" }); return; }
+  }
+  throw Object.assign(new Error(V.name + " 로그인을 5분 안에 마치지 못했어요. 다시 눌러 주세요."), { login: true });
+}
+async function cphOpen(key) {
+  const V = CPH_V[key];
+  cphEmit({ type: "cph-progress", text: V.name + " 주문내역 창을 여는 중…" });
+  const tab = await chrome.tabs.create({ url: V.url, active: false });
+  await waitComplete(tab.id, 30000); await sleep(2500);
+  await cphLogin(tab, key);
+  return tab;
+}
+// 페이지 안에서 실행되는 함수 (서로 독립적이어야 함)
+async function cphPgGm(n, startIso, endIso) {
+  try {
+    const u = "/api/pays/paging?pageNo=" + n + "&pageSize=5&searchKindEnum=All&searchStartDate=" + encodeURIComponent(startIso) + "&searchEndDate=" + encodeURIComponent(endIso) + "&searchWord=";
+    const res = await fetch(u, { credentials: "include", headers: { "Content-Type": "application/json", Accept: "application/json, text/plain, */*" } });
+    if (!res.ok) return { err: res.status };
+    return { j: await res.json() };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+}
+async function cphPg11(n, from, to) {
+  try {
+    const u = "/my11st/order/BuyManager.tmall?method=getCancelRequestListAjax&type=orderList2nd&pageNumber=" + n + "&rows=10&shDateFrom=" + from + "&shDateTo=" + to + "&ver=02&shPrdNm=&shOrdprdStat=&pageNumberPendingFail=null&pageNumberPendingDone=null";
+    const res = await fetch(u, { credentials: "include" });
+    if (!res.ok) return { err: res.status };
+    const buf = await res.arrayBuffer(), ct = res.headers.get("content-type") || "", cs = (ct.match(/charset=([\w-]+)/i) || [])[1] || "utf-8";
+    let html; try { html = new TextDecoder(cs).decode(buf); } catch (e) { html = new TextDecoder("utf-8").decode(buf); }
+    const txt = (el) => (el ? String(el.textContent || "").replace(/\s+/g, " ").trim() : "");
+    const ownText = (el) => { let t = ""; if (!el) return ""; for (const c of el.childNodes) if (c.nodeType === 3) t += c.textContent; return t.replace(/\s+/g, " ").trim(); };
+    const num = (t) => { const m = String(t || "").match(/-?\d[\d,]*/); return m ? parseInt(m[0].replace(/,/g, ""), 10) : null; };
+    const picOf = (box) => { const im = box.querySelector("img"); let u = im ? (im.getAttribute("src") || im.getAttribute("data-src") || "") : ""; if (u.indexOf("//") === 0) u = "https:" + u; return /^https:\/\/cdn\.011st\.com\//.test(u) ? u : ""; };
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const nodes = doc.querySelectorAll(".odr_date a.bt_detailview, .orderProdInfo_v2, p.fnt_1, p.fnt_2, a.shop_box_seller, .my-list-sell > span");
+    const out = []; let cur = null, order = "", date = null;
+    for (const el of nodes) {
+      if (el.matches("a.bt_detailview")) {
+        order = ""; date = null;
+        const m = txt(el).match(/(\d{4})-(\d{2})-(\d{2}).*?\((\d{10,})\)/);
+        if (m) { const dt = new Date(+m[1], +m[2] - 1, +m[3]); if (dt.getMonth() === +m[2] - 1 && dt.getDate() === +m[3]) { date = dt.getTime(); order = m[4]; } }
+        continue;
+      }
+      if (el.matches(".orderProdInfo_v2")) {
+        cur = { order, date, name: txt(el.querySelector(".cont a")), opt: txt(el.querySelector("p.op")).replace(/^옵션명\s*\d*\s*[:：]\s*/, ""), qty: null, amount: null, seller: "", status: "", img: picOf(el) };
+        out.push(cur); continue;
+      }
+      if (!cur) continue;
+      if (el.matches("p.fnt_1")) { if (cur.amount === null) { cur.amount = num(txt(el.querySelector("strong"))); const m = txt(el).match(/\((\d+)\s*개\)/); cur.qty = m ? +m[1] : null; } }
+      else if (el.matches("p.fnt_2")) { /* 배송비 등: 사용 안 함 */ }
+      else if (el.matches("a.shop_box_seller")) { if (!cur.seller) cur.seller = ownText(el); }
+      else if (!cur.status) cur.status = txt(el);
+    }
+    const loginForm = out.length === 0 && /로그인/.test(html) && /password|passwd/i.test(html);
+    const shape = out.length === 0 && (html.indexOf("odr_date") >= 0 || html.indexOf("orderProdInfo") >= 0);
+    return { lines: out, loginForm, shape };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+}
+async function cphInPage(tab, func, args, what) {
+  for (let tries = 0; ; tries++) {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args, func });
+    const v = r && r.result;
+    if (v && !v.err) return v;
+    if (v && (v.err === 429 || v.err === 503) && tries < 2) { await sleep(4000 * (tries + 1)); continue; }
+    if (v && (v.err === 401 || v.err === 403)) throw Object.assign(new Error(what + " 로그인이 풀린 것 같아요. 로그인한 뒤 다시 눌러 주세요."), { login: true });
+    throw new Error(what + "이(가) 응답하지 않았어요" + (v && v.err ? " (" + v.err + ")" : "") + ". 잠시 뒤 다시 시도해 주세요.");
+  }
+}
+async function cphGmarket(m) {
+  const t0 = Number(m.t0), t1 = Number(m.t1); let tab = null;
+  const str = (v) => (v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim());
+  const num = (v) => { if (v === null || v === undefined || v === "") return null; const x = typeof v === "number" ? v : Number(String(v).replace(/[^0-9.\-]/g, "")); return isFinite(x) ? x : null; };
+  const when = (v) => { if (v === null || v === undefined || v === "") return null; if (typeof v === "number") return v > 1e11 ? v : v * 1000; const t = Date.parse(v); return isNaN(t) ? null : t; };
+  try {
+    tab = await cphOpen("gmarket");
+    const seen = new Set(); let rows = [], truncated = false;
+    const y0 = new Date(t0).getFullYear(), y1 = new Date(t1 - 1).getFullYear();
+    for (let y = y1; y >= y0 && !cphStop; y--) {
+      const a = Math.max(new Date(y, 0, 1).getTime(), t0), b = Math.min(new Date(y + 1, 0, 1).getTime() - 1, t1 - 1, Date.now());
+      if (b < a) continue;
+      let last = 0;
+      for (let n = 1; n <= 400 && !cphStop; n++) {
+        cphEmit({ type: "cph-progress", text: "G마켓 " + y + "년 " + n + (last ? "/" + last : "") + "쪽 읽는 중… (상품 " + rows.length + "건)" });
+        const v = await cphInPage(tab, cphPgGm, [n, new Date(a).toISOString(), new Date(b).toISOString()], "G마켓"), j = v.j;
+        const code = j && typeof j.code === "string" ? j.code : "";
+        if (code === "NotFound" || code === "NoContent") break;
+        if (code === "Unauthorized" || code === "Forbidden") throw Object.assign(new Error("G마켓 로그인이 풀린 것 같아요. 로그인한 뒤 다시 눌러 주세요."), { login: true });
+        if (code && code !== "Success") throw new Error("G마켓 응답 코드가 달라요 (" + code.slice(0, 30) + ")");
+        const d = j && Array.isArray(j.payBundleList) ? j : j && j.data;
+        if (code === "Success" && (d === null || d === undefined)) break;
+        const list = d && d.payBundleList;
+        if (!Array.isArray(list)) throw new Error("G마켓 응답 모양이 달라요. (확장 업데이트가 필요할 수 있어요)");
+        const count = Number(d.totalCount); if (count > 0) last = Math.ceil(count / (Number(d.pageSize) || 5));
+        let fresh = 0; const pageRows = [];
+        for (const pay of list) {
+          const id = str((pay || {}).payNo); if (!id || seen.has(id)) continue; seen.add(id); fresh++;
+          const dt = when(pay.payDate); if (dt !== null && (dt < t0 || dt >= t1)) continue;
+          for (const o of (pay.orderList || [])) {
+            const it = o.orderItem || {}, sl = it.seller || {}, pm = o.orderPayment || {}, oos = (o.orderClaim || {}).outOfStock || {};
+            let st = str(o.displayOrderStatusName); const q = num(o.orderQuantity), lost = num(oos.outOfStockQuantity) || 0;
+            const off = /취소|반품|환불|CANCEL|RETURN|REFUND/i.test(st + " " + str(o.displayOrderStatusEnum));
+            if (lost > 0 && q !== null && lost < q && !off) st += (st ? " · " : "") + lost + "개 품절";
+            const no = str(it.itemNo);
+            pageRows.push({ date: dt, order: str(o.orderNo), seller: str(sl.sellerName || sl.brandName), name: str(it.itemName), opt: "", qty: q, unit: null, amount: num(pm.payedAmount), status: st, cancel: off, img: /^[0-9]{5,15}$/.test(no) ? "https://gdimg.gmarket.co.kr/" + no + "/still/160" : "" });
+          }
+        }
+        rows = rows.concat(pageRows);
+        if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: rows.length });
+        if (!list.length || !fresh) break;
+        if (last && n >= last) break;
+        if (n === 400) truncated = true;
+        await sleep(600 + Math.random() * 400);
+      }
+    }
+    rows.sort((x, z) => (z.date || 0) - (x.date || 0));
+    await cphEmit({ type: "cph-result", vendor: "gmarket", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+}
+async function cphSt11(m) {
+  const t0 = Number(m.t0), t1 = Number(m.t1); let tab = null;
+  const p2 = (x) => (x < 10 ? "0" : "") + x, ymd = (ms) => { const d = new Date(ms); return "" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); };
+  try {
+    tab = await cphOpen("st11");
+    const from = ymd(t0), to = ymd(Math.min(t1 - 1, Date.now())), seen = new Set(); let rows = [], truncated = false;
+    for (let n = 1; n <= 400 && !cphStop; n++) {
+      cphEmit({ type: "cph-progress", text: "11번가 " + n + "쪽 읽는 중… (상품 " + rows.length + "건)" });
+      const v = await cphInPage(tab, cphPg11, [n, from, to], "11번가");
+      if (!v.lines.length) {
+        if (n === 1 && v.loginForm) throw Object.assign(new Error("11번가 로그인이 풀린 것 같아요. 로그인한 뒤 다시 눌러 주세요."), { login: true });
+        if (v.shape) throw new Error("11번가 화면 모양이 달라요. (확장 업데이트가 필요할 수 있어요)");
+        break;
+      }
+      const sig = v.lines.map((x) => [x.order, x.name, x.opt, x.amount, x.qty, x.status, x.seller].join("|")).join("~");
+      if (seen.has(sig)) break; seen.add(sig);
+      const pageRows = v.lines.filter((x) => x.order && x.date !== null).map((x) => ({ date: x.date, order: x.order, seller: x.seller, name: x.name, opt: x.opt, qty: x.qty, unit: null, amount: x.amount, status: x.status, cancel: /취소|반품|환불/.test(x.status || ""), img: x.img }));
+      rows = rows.concat(pageRows);
+      if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: rows.length });
+      if (n === 400) truncated = true;
+      await sleep(400 + Math.random() * 300);
+    }
+    rows.sort((x, z) => (z.date || 0) - (x.date || 0));
+    await cphEmit({ type: "cph-result", vendor: "st11", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+}
 // 네이버페이 결제내역 (기간·월 지정) — 읽기 전용. 결과만 앱으로 돌려줍니다.
 async function cphNaver(m) {
   const t0 = Number(m.t0), t1 = Number(m.t1);
@@ -782,7 +948,7 @@ async function cphNaver(m) {
     cphEmit({ type: "cph-progress", text: "네이버페이 결제내역 창을 여는 중…" });
     tab = await chrome.tabs.create({ url: "https://pay.naver.com/pc/history", active: false });
     await waitComplete(tab.id, 30000); await sleep(3000);
-    if (LOGIN_RE.test((await chrome.tabs.get(tab.id)).url || "")) throw Object.assign(new Error("이 크롬의 네이버에 로그인이 안 돼 있어요. 네이버에 로그인한 뒤 다시 눌러 주세요."), { login: true });
+    await cphLogin(tab, "naver");
     const page = async (n) => {
       for (let tries = 0; ; tries++) {
         const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [n], func: async (n) => {
@@ -839,12 +1005,14 @@ async function cphRun(m) {
   if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return cphEmit({ type: "cph-error", note: "날짜가 올바르지 않아요." });
   cphBusy = true; cphStop = false;
   if (m.vendor === "naver") return cphNaver(m);
+  if (m.vendor === "gmarket") return cphGmarket(m);
+  if (m.vendor === "st11") return cphSt11(m);
   let tab = null;
   try {
     cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
     tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
     await waitComplete(tab.id, 30000); await sleep(2500);
-    if (LOGIN_RE.test((await chrome.tabs.get(tab.id)).url || "")) throw Object.assign(new Error("이 크롬의 쿠팡에 로그인이 안 돼 있어요. 쿠팡에 로그인한 뒤 다시 눌러 주세요."), { login: true });
+    await cphLogin(tab, "coupang");
     const page = async (y, i) => {
       for (let tries = 0; ; tries++) {
         const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {

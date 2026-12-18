@@ -9,8 +9,9 @@
   const pad = (n) => String(n).padStart(2, "0");
   const dstr = (ms) => { if (ms === null || ms === undefined) return ""; const d = new Date(ms); return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()); };
   const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-const VN = { coupang: "쿠팡", naver: "네이버" };
-  const imgHost = /(^|\.)(coupangcdn\.com|pstatic\.net|naver\.net)$/;
+const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "11번가" };
+  const VB = { coupang: "쿠팡", naver: "네이버페이", gmarket: "G마켓", st11: "11번가" };
+  const imgHost = /(^|\.)(coupangcdn\.com|pstatic\.net|naver\.net|gmarket\.co\.kr|011st\.com)$/;
   const NOW = new Date();
   const S = { vendor: "coupang", mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false };
 
@@ -20,7 +21,7 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
     st.textContent = `
 #cph-root{max-width:720px;margin:0 auto}
 .cph-seg{display:flex;background:#f3e8d0;border-radius:12px;padding:4px;margin-bottom:12px}
-.cph-seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:700;font-size:15px;color:#8a7a58;cursor:pointer}
+.cph-seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-weight:700;font-size:14px;color:#8a7a58;cursor:pointer}
 .cph-seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .cph-dates{display:flex;gap:8px;flex-wrap:wrap}.cph-dates label{flex:1;min-width:150px;display:block;border:1px solid var(--line,#e3d6bd);border-radius:12px;padding:8px 12px;background:#fff;font-size:12px;color:#9a8f7a}
 .cph-dates input{display:block;width:100%;border:0;outline:0;font-size:16px;color:#111;background:transparent;margin-top:2px;font-family:inherit}
@@ -76,7 +77,7 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
 
   function view() {
     const r = range(), bad = r && r.bad;
-    const vend = `<div class="cph-seg">${["coupang", "naver"].map((v) => `<button data-v="${v}" class="${S.vendor === v ? "on" : ""}"${S.busy ? " disabled" : ""}>${v === "coupang" ? "쿠팡" : "네이버페이"}</button>`).join("")}</div>`;
+    const vend = `<div class="cph-seg">${Object.keys(VB).map((v) => `<button data-v="${v}" class="${S.vendor === v ? "on" : ""}"${S.busy ? " disabled" : ""}>${VB[v]}</button>`).join("")}</div>`;
     const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
     const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip" data-q="${k}">${t}</button>`).join("")}</div>`;
     let pick;
@@ -90,13 +91,13 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
       }).join("")}</div><div class="cph-note" style="margin-top:12px">월을 한 번 누르면 그 달, 이어서 다른 달을 누르면 그 사이 기간이 선택돼요.</div>`;
     }
     const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
-    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.21 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
-    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 이 크롬에 ${VN[S.vendor]} 로그인이 돼 있어야 해요. 로그인·결제는 직접 하세요. ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
+    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.22 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
+    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 로그인이 안 돼 있으면 ${VN[S.vendor]} 로그인 창이 앞으로 떠요. <b>그 창에서 직접 로그인</b>하시면 자동으로 이어져요. (결제는 하지 않아요) ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
     const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
     const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${VN[S.vendor]}에서 가져오기</button>`;
     const keep = S.busy ? document.getElementById("cph-out") : null;
-    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
+    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
     if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
@@ -276,7 +277,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "ready") { S.ext = true; return; }
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
-    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.21 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
+    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.22 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
     if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.raf) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
     if (d.type === "cph-error") { L.q = []; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
