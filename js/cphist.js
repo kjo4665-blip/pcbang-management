@@ -1,0 +1,177 @@
+// 🛒 쿠팡 구매내역 확인 — 기간(처음~마지막 날짜) 또는 월(달력)을 골라 쿠팡 구매내역을 가져와 정리합니다.
+// 읽기 전용: 크롬 확장 프로그램이 이 크롬에 로그인된 쿠팡 주문내역을 읽어 결과만 돌려줍니다. 로그인·결제는 하지 않습니다.
+// 결과는 이 화면(브라우저 안)에서만 보이고 서버에 저장하지 않습니다. 엑셀 저장·복사 가능.
+(function () {
+  const root = document.getElementById("cph-root");
+  if (!root) return;
+  const esc = (s) => window.Common.esc(s);
+  const won = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("ko-KR") + "원");
+  const pad = (n) => String(n).padStart(2, "0");
+  const dstr = (ms) => { if (ms === null || ms === undefined) return ""; const d = new Date(ms); return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()); };
+  const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const NOW = new Date();
+  const S = { mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null };
+
+  function css() {
+    if (document.getElementById("cph-css")) return;
+    const st = document.createElement("style"); st.id = "cph-css";
+    st.textContent = `
+#cph-root{max-width:720px;margin:0 auto}
+.cph-seg{display:flex;background:#f3e8d0;border-radius:12px;padding:4px;margin-bottom:12px}
+.cph-seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:700;font-size:15px;color:#8a7a58;cursor:pointer}
+.cph-seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cph-dates{display:flex;gap:8px;flex-wrap:wrap}.cph-dates label{flex:1;min-width:150px;display:block;border:1px solid var(--line,#e3d6bd);border-radius:12px;padding:8px 12px;background:#fff;font-size:12px;color:#9a8f7a}
+.cph-dates input{display:block;width:100%;border:0;outline:0;font-size:16px;color:#111;background:transparent;margin-top:2px;font-family:inherit}
+.cph-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cph-chip{border:1px solid #e3d6bd;background:#fff;border-radius:20px;padding:7px 13px;font-size:13px;cursor:pointer}
+.cph-chip.on{background:#F4A300;border-color:#F4A300;color:#fff;font-weight:700}
+.cph-note{font-size:13px;color:#7a6a45;background:#fff3d6;border-radius:10px;padding:10px 12px;line-height:1.6;margin:10px 0}
+.cph-note.bad{background:#fde8e8;color:#9b1c1c}
+.cph-yr{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px;padding:2px 8px 10px}.cph-yr button{border:0;background:transparent;font-size:22px;cursor:pointer;padding:0 10px}
+.cph-mg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cph-mg button{background:#fff;border:1px solid #e3d6bd;border-radius:12px;padding:13px 0;font-weight:700;font-size:15px;cursor:pointer}
+.cph-mg button.mid{background:#fde2a6;border-color:#fde2a6}.cph-mg button.on{background:#F4A300;border-color:#F4A300;color:#fff}.cph-mg button:disabled{color:#c9bfa9;background:#faf5ea;cursor:default}
+.cph-sel{font-size:15px;margin:10px 2px}.cph-sel b{font-size:18px}
+.cph-go{display:block;width:100%;background:#F4A300;color:#fff;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:17px;cursor:pointer;margin-top:12px}
+.cph-go:disabled{opacity:.5;cursor:default}.cph-stop{background:#fff;color:#333;border:1px solid #e3d6bd}
+.cph-kpi{display:flex;gap:10px;margin:10px 0}.cph-kpi>div{flex:1;background:#fff;border-radius:14px;padding:12px;border:1px solid var(--line,#eadfcb)}.cph-kpi small{color:#8a8070;font-size:12px}.cph-kpi b{display:block;font-size:20px;margin-top:2px}
+.cph-bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin:6px 0 24px}.cph-bars div{flex:1;background:#f2c46a;border-radius:6px 6px 0 0;position:relative;min-height:2px}.cph-bars div.hi{background:#F4A300}.cph-bars small{position:absolute;bottom:-18px;left:-4px;right:-4px;text-align:center;font-size:10px;color:#8a8070;white-space:nowrap}
+.cph-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f2e9d6;font-size:14px}.cph-item:last-child{border:0}
+.cph-ph{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#ffe3a8,#f4b63a);flex:none;object-fit:cover}
+.cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
+.cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
+.cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
+`;
+    document.head.appendChild(st);
+  }
+
+  const idx = (y, m) => y * 12 + m;
+  const nowIdx = idx(NOW.getFullYear(), NOW.getMonth());
+  function range() {   // 선택한 기간 → {t0, t1, label} (t1 은 마지막 날 다음 날 0시)
+    if (S.mode === "range") {
+      if (!S.from || !S.to) return null;
+      const a = new Date(S.from + "T00:00:00"), b = new Date(S.to + "T00:00:00");
+      if (isNaN(a) || isNaN(b) || b < a) return { bad: "마지막 날짜가 시작 날짜보다 빨라요." };
+      return { t0: a.getTime(), t1: new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1).getTime(), label: dstr(a.getTime()) + " ~ " + dstr(b.getTime()) };
+    }
+    if (S.a === null) return null;
+    const lo = Math.min(S.a, S.b === null ? S.a : S.b), hi = Math.max(S.a, S.b === null ? S.a : S.b);
+    const a = new Date(Math.floor(lo / 12), lo % 12, 1), b = new Date(Math.floor(hi / 12), hi % 12 + 1, 1);
+    return { t0: a.getTime(), t1: b.getTime(), label: Math.floor(lo / 12) + "년 " + (lo % 12 + 1) + "월" + (hi !== lo ? " ~ " + Math.floor(hi / 12) + "년 " + (hi % 12 + 1) + "월" : ""), months: hi - lo + 1 };
+  }
+  function setQuick(k) {
+    const y = NOW.getFullYear(), m = NOW.getMonth();
+    if (k === "this") { S.mode = "range"; S.from = ymd(new Date(y, m, 1)); S.to = ymd(NOW); }
+    if (k === "last") { S.mode = "range"; S.from = ymd(new Date(y, m - 1, 1)); S.to = ymd(new Date(y, m, 0)); }
+    if (k === "3m") { S.mode = "range"; S.from = ymd(new Date(y, m - 2, 1)); S.to = ymd(NOW); }
+    if (k === "year") { S.mode = "month"; S.y = y; S.a = idx(y, 0); S.b = nowIdx; S.pick = false; }
+    if (k === "lyear") { S.mode = "month"; S.y = y - 1; S.a = idx(y - 1, 0); S.b = idx(y - 1, 11); S.pick = false; }
+  }
+
+  function view() {
+    const r = range(), bad = r && r.bad;
+    const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
+    const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip" data-q="${k}">${t}</button>`).join("")}</div>`;
+    let pick;
+    if (S.mode === "range") {
+      pick = `<div class="cph-dates"><label>시작일<input type="date" id="cph-from" value="${esc(S.from)}" max="${ymd(NOW)}"></label><label>마지막일<input type="date" id="cph-to" value="${esc(S.to)}" max="${ymd(NOW)}"></label></div>`;
+    } else {
+      const lo = S.a === null ? null : Math.min(S.a, S.b === null ? S.a : S.b), hi = S.a === null ? null : Math.max(S.a, S.b === null ? S.a : S.b);
+      pick = `<div class="cph-yr"><button data-y="-1">‹</button><span>${S.y}년</span><button data-y="1">›</button></div><div class="cph-mg">${Array.from({ length: 12 }, (_, m) => {
+        const i = idx(S.y, m), on = lo !== null && (i === lo || i === hi), mid = lo !== null && i > lo && i < hi;
+        return `<button data-mi="${i}" class="${on ? "on" : mid ? "mid" : ""}"${i > nowIdx ? " disabled" : ""}>${m + 1}월</button>`;
+      }).join("")}</div><div class="cph-note" style="margin-top:12px">월을 한 번 누르면 그 달, 이어서 다른 달을 누르면 그 사이 기간이 선택돼요.</div>`;
+    }
+    const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
+    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.19 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
+    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>쿠팡 창</b>이 잠깐 열렸다 닫혀요. ② 이 크롬에 쿠팡 로그인이 돼 있어야 해요. 로그인·결제는 직접 하세요. ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
+    const prog = S.busy ? `<div class="cph-note">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
+    const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
+    const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>쿠팡에서 가져오기</button>`;
+    root.innerHTML = `<div class="card">${modeSeg}${chips}${pick}${sel}${ext}${how}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
+  }
+
+  function monthKey(ms) { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+  function stats(res) {
+    const ok = res.rows.filter((r) => !r.cancel), byM = new Map(), orders = new Set(), canc = new Set();
+    let sum = 0;
+    for (const r of ok) { sum += r.amount || 0; orders.add(r.order); if (r.date !== null) byM.set(monthKey(r.date), (byM.get(monthKey(r.date)) || 0) + (r.amount || 0)); }
+    for (const r of res.rows) if (r.cancel) canc.add(r.order);
+    // 월 칸은 선택 기간 전체를 채워서 보여줌 (없는 달은 0)
+    const months = []; const a = new Date(res.t0); let y = a.getFullYear(), m = a.getMonth();
+    const last = new Date(res.t1 - 1);
+    while (y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth())) { const k = y + "-" + pad(m + 1); months.push([k, byM.get(k) || 0]); if (++m > 11) { m = 0; y++; } }
+    return { sum, orders: orders.size, canc: canc.size, months };
+  }
+  function resultHtml() {
+    const res = S.res; if (!res) return "";
+    const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
+    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
+    const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
+    return `<div class="card"><div class="cph-ok">✔ 가져오기 ${res.stopped ? "중단 (여기까지)" : "완료"}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
+<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${Number(k.slice(5))}월</small></div>`).join("")}</div>` : ""}
+${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
+<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button id="cph-copy">복사</button></div></div>`;
+  }
+
+  async function saveXls() {
+    const res = S.res; if (!res) return;
+    const X = await window.Common.loadXLSX();
+    const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : "")]);
+    const by = new Map(); for (const r of res.rows) { const o = by.get(r.order) || { d: r.date, n: r.name, c: 0, s: 0, off: true }; o.c++; if (!r.cancel) { o.s += r.amount || 0; o.off = false; } by.set(r.order, o); }
+    const O = [...by].map(([id, o]) => [dstr(o.d), id, o.n + (o.c > 1 ? " 외 " + (o.c - 1) + "건" : ""), o.c, o.s, o.off ? "취소/반품" : ""]);
+    const wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태"], ...L]), "구매내역");
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
+    X.writeFile(wb, "구매내역_쿠팡_" + new Date(res.t0).getFullYear() + pad(new Date(res.t0).getMonth() + 1) + "-" + new Date(res.t1 - 1).getFullYear() + pad(new Date(res.t1 - 1).getMonth() + 1) + ".xlsx");
+  }
+  async function copyTsv() {
+    const res = S.res; if (!res) return;
+    const t = [["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태"], ...res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status])].map((a) => a.map((v) => String(v === null || v === undefined ? "" : v).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+    try { await navigator.clipboard.writeText(t); window.Common.say && window.Common.say("복사했어요. 엑셀·구글시트에 붙여넣기 하세요."); } catch (e) { S.err = "복사하지 못했어요."; view(); }
+  }
+
+  function start() {
+    const r = range(); if (!r || r.bad) return;
+    if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
+    S.busy = true; S.err = ""; S.res = null; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view();
+    window.postMessage({ src: "pcb-app", type: "cph-start", t0: r.t0, t1: r.t1 }, location.origin);
+    clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
+  }
+
+  root.addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
+    if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
+    if (t.dataset.y) { S.y += Number(t.dataset.y); return view(); }
+    if (t.dataset.mi) { const i = Number(t.dataset.mi); if (!S.pick) { S.a = i; S.b = i; S.pick = true; } else { S.b = i; S.pick = false; } return view(); }
+    if (t.id === "cph-go") return start();
+    if (t.id === "cph-stop") { window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
+    if (t.id === "cph-xls") return saveXls().catch((x) => { S.err = "엑셀 저장 실패: " + (x.message || x); view(); });
+    if (t.id === "cph-copy") return copyTsv();
+  });
+  root.addEventListener("change", (e) => {
+    if (e.target.id === "cph-from") S.from = e.target.value;
+    if (e.target.id === "cph-to") S.to = e.target.value;
+    if (e.target.id === "cph-from" || e.target.id === "cph-to") view();
+  });
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || e.origin !== location.origin || !e.data || e.data.src !== "pcb-ext") return;
+    const d = e.data;
+    if (d.type === "ready") { S.ext = true; return; }
+    if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; return view(); }
+    if (d.type === "cph-result") { S.busy = false; S.ext = true; S.err = ""; S.res = d; view(); return; }
+    if (d.type === "cph-error") { S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
+  });
+
+  function init() {
+    css();
+    const ok = document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
+    if (!ok) { root.innerHTML = `<div class="card"><p class="muted">사장님·마스터 계정에서만 쓸 수 있어요.</p></div>`; return; }
+    if (!S.from) setQuick("last");
+    window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
+    view();
+  }
+  window.LazyTab && window.LazyTab("cphist", init);
+})();

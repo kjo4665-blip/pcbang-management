@@ -739,6 +739,98 @@ async function linkInfo(m, sender) {
   if (!title && !image) return reply({ error: why || "상품 정보를 찾지 못했습니다" });
   reply({ title, image, note: why });
 }
+
+// ---- 쿠팡 구매내역 (기간·월 지정) — 읽기 전용. 주문·결제는 건드리지 않고, 결과만 앱으로 돌려줍니다 ----
+let cphStop = false, cphBusy = false;
+async function cphEmit(p) { const tabs = await chrome.tabs.query({ url: APP }).catch(() => []); tabs.forEach((t) => chrome.tabs.sendMessage(t.id, { pcb: p }).catch(() => {})); }
+const CPH_ST = { ALL_CANCEL_SOLD_OUT: "품절", ASYNC_REQUESTED: "결제시도중", ASYNC_REPAYMENT: "결제대기중", ORDER_CANCEL: "주문취소", BEFORE_PAYMENT: "결제대기중", WAIT_PAYMENT: "입금대기중", ACCEPT: "결제완료", INSTRUCT: "상품준비중", DEPARTURE: "배송시작", DEPARTURE_3P: "배송준비중", DELIVERING: "배송중", FINAL_DELIVERY: "배송완료", NON_TRACKING: "업체직접배송", CANCELED: "취소완료", CANCEL_APPROVAL: "취소중", CANCEL_RECEIPT: "취소접수", RETURN_COMPLETE: "반품완료", RETURN_PROGRESS: "반품중", RETURN_RECEIPT: "반품접수", PAY_CANCEL_WAIT: "결제취소대기", EXCHANGE_RECEIPT: "교환접수", EXCHANGE_PROGRESS: "교환중", EXCHANGE_COMPLETE: "교환완료", EXCHANGE_CANCEL: "교환취소", EXCHANGE_REJECT: "교환거부" };
+const CPH_OFF = " ORDER_CANCEL CANCELED CANCEL_APPROVAL CANCEL_RECEIPT ALL_CANCEL_SOLD_OUT RETURN_COMPLETE RETURN_PROGRESS RETURN_RECEIPT PAY_CANCEL_WAIT ";
+function cphRows(o) {   // 주문 하나 → 상품 줄들 (배송지·전화번호 같은 개인정보는 가져오지 않음)
+  const num = (v) => { if (v === null || v === undefined || v === "") return null; const x = typeof v === "number" ? v : Number(String(v).replace(/[^0-9.\-]/g, "")); return isFinite(x) ? x : null; };
+  const str = (v) => (v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim());
+  const code = (x) => (!x ? "" : typeof x === "string" ? x : str(x.status));
+  const when = (() => { const v = o.orderedAt; if (typeof v === "number") return v > 1e11 ? v : v * 1000; const t = Date.parse(v); return isNaN(t) ? null : t; })();
+  const groups = o.deliveryGroupList || [], all = o.allCanceled === true;
+  const lines = [];
+  for (const g of groups) for (const p of ((g || {}).productList || [])) lines.push({ g, p });
+  // 금액 칸이 '개당'인지 '줄 합계'인지: 주문 전체 상품금액(totalProductPrice)과 맞춰 보고 정함
+  const tp = num(o.totalProductPrice); let sc = 0, scq = 0;
+  for (const { p } of lines) { const c = num(p.combinedUnitPrice), q = num(p.quantity) || 1; if (c !== null) { sc += c; scq += c * q; } }
+  const perUnit = tp !== null && scq === tp && sc !== tp;
+  const out = [];
+  for (const { g, p } of lines) {
+    const v = g.vendor || {}, gcode = code(g.groupStatus), pcode = code(p.cancelReturnStatus), cd = pcode || gcode;
+    let qty = num(p.quantity); if (qty === null) qty = 1;
+    const u = num(p.discountedUnitPrice) > 0 ? num(p.discountedUnitPrice) : num(p.unitPrice), c = num(p.combinedUnitPrice);
+    const lost = (num(p.cancelQuantity) || 0) + (num(p.oosCancelQuantity) || 0), part = lost > 0 && lost < qty && !all;
+    let st = CPH_ST[part ? gcode : cd] || cd;
+    const off = !part && (all || CPH_OFF.indexOf(" " + cd + " ") >= 0 || /취소|반품|환불/.test(st));
+    if (part) st += " · " + lost + "개 " + (/RETURN/.test(pcode) ? "반품" : "취소");
+    const amount = c !== null ? (perUnit ? c * qty : c) : (u === null ? null : u * qty);
+    const name = str(p.productName), opt = str(p.vendorItemName);
+    out.push({ date: when, order: str(o.orderId), seller: str(v.vendorName), name, opt: opt === name ? "" : opt, qty, unit: perUnit && c !== null ? c : u, amount, status: st, cancel: off, img: str(p.imagePath) });
+  }
+  if (!out.length) out.push({ date: when, order: str(o.orderId), seller: "", name: str(o.title), opt: "", qty: null, unit: null, amount: num(o.totalProductPrice), status: all ? "주문취소" : "", cancel: all, img: "" });
+  return out;
+}
+async function cphRun(m) {
+  if (cphBusy) return cphEmit({ type: "cph-error", note: "이미 가져오는 중이에요." });
+  const t0 = Number(m.t0), t1 = Number(m.t1);
+  if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return cphEmit({ type: "cph-error", note: "날짜가 올바르지 않아요." });
+  cphBusy = true; cphStop = false;
+  let tab = null;
+  try {
+    cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
+    tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
+    await waitComplete(tab.id, 30000); await sleep(2500);
+    if (LOGIN_RE.test((await chrome.tabs.get(tab.id)).url || "")) throw Object.assign(new Error("이 크롬의 쿠팡에 로그인이 안 돼 있어요. 쿠팡에 로그인한 뒤 다시 눌러 주세요."), { login: true });
+    const page = async (y, i) => {
+      for (let tries = 0; ; tries++) {
+        const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {
+          try {
+            const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
+            const res = await fetch("/ssr/api/myorders/model/page?requestYear=" + y + "&pageIndex=" + i + "&size=5", { credentials: "include", headers: h });
+            if (!res.ok) return { err: res.status };
+            const t = await res.text(), safe = t.replace(/([:\[,]\s*)(-?[0-9]{16,})(?=\s*[,\]}])/g, '$1"$2"');
+            try { return { j: JSON.parse(safe) }; } catch (e) { return { j: JSON.parse(t) }; }
+          } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+        } });
+        const v = r && r.result;
+        if (v && v.j) return v.j;
+        if (v && (v.err === 429 || v.err === 503) && tries < 2) { await sleep(4000 * (tries + 1)); continue; }
+        throw new Error("쿠팡이 응답하지 않았어요" + (v && v.err ? " (" + v.err + ")" : "") + ". 잠시 뒤 다시 시도해 주세요.");
+      }
+    };
+    const y0 = new Date(t0).getFullYear(), y1 = new Date(t1 - 1).getFullYear();
+    const seen = new Set(); let rows = [], orders = 0, truncated = false;
+    for (let y = y1; y >= y0 && !cphStop; y--) {
+      let i = 0;
+      for (let turn = 0; turn < 400 && !cphStop; turn++) {
+        cphEmit({ type: "cph-progress", text: y + "년 " + (turn + 1) + "쪽 읽는 중… (주문 " + orders + "건)" });
+        const j = await page(y, i), list = j && j.orderList;
+        if (!Array.isArray(list)) throw new Error("쿠팡 응답 모양이 달라요. (확장 업데이트가 필요할 수 있어요)");
+        let fresh = 0, newest = Infinity, oldest = Infinity;
+        for (const o of list) {
+          const id = String((o || {}).orderId || ""); if (!id || seen.has(id)) continue;
+          seen.add(id); fresh++;
+          const rs = cphRows(o), d = rs[0] && rs[0].date;
+          if (d !== null && d !== undefined) { oldest = Math.min(oldest, d); newest = Math.min(newest, d); }
+          if (d !== null && (d < t0 || d >= t1)) continue;
+          orders++; rows = rows.concat(rs);
+        }
+        if (!list.length || !fresh) break;
+        if (j.hasNext === false && list.length < 5) break;
+        if (oldest !== Infinity && oldest < t0) break;   // 이 쪽의 주문이 이미 시작일보다 옛것이면 더 읽을 필요 없음(최신순)
+        i = typeof j.nextPageIndex === "number" && j.nextPageIndex > i ? j.nextPageIndex : i + 1;
+        if (turn === 399) truncated = true;
+        await sleep(600 + Math.random() * 400);
+      }
+    }
+    rows.sort((a, b) => (b.date || 0) - (a.date || 0));
+    await cphEmit({ type: "cph-result", rows, orders, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+}
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "link-info") { linkInfo(m, sender); return; }
   if (m.type === "img-fetch") imgFetch(m, sender);
@@ -749,6 +841,8 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "gm-stash") chrome.storage.local.set({ gmPending: { n: m.n, t: m.t, s: m.s ? 1 : 0, at: Date.now() } });
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
+  if (m.type === "cph-start") cphRun(m);
+  if (m.type === "cph-stop") cphStop = true;
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => paintBadge());
   if (m.type === "cart-start") pollAndRun();
