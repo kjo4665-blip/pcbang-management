@@ -41,6 +41,10 @@
     const h = $("#oc-hint", d); if (h) h.textContent = `① 읽을 기간 → ② 확인할 곳(${nm}) 선택 → ③ 아래 「🔎 주문내역 확인」 버튼을 누르면 시작합니다.`;
   }
   function closeDlg() { if (pw && !pw.closed) { try { pw.close(); } catch (e) {} pw = null; return; } const d = $("#oc-dlg"); if (d) d.hidden = true; }
+  const stepOf = (st) => {   // 결제완료 → 상품준비중 → 배송중 → 배송완료 단계선
+    const cur = /배송완료|구매확정/.test(st || "") ? 3 : /배송중|배송시작/.test(st || "") ? 2 : /준비|발송대기/.test(st || "") ? 1 : 0;
+    return `<div class="stp oc-stp">${["결제완료", "상품준비중", "배송중", "배송완료"].map((l, k) => `<span class="stp-i${k < cur ? " done" : ""}${k === cur ? " cur" : ""}"><i></i><em>${l}</em></span>`).join("")}</div>`;
+  };
   function openDlg() {
     let d = $("#oc-dlg");
     if (d && pw && !pw.closed) { try { pw.focus(); } catch (e) {} return d; }
@@ -323,7 +327,7 @@
         html += `<h3>🧾 사이트엔 있는데 앱에 없는 주문 (${ex.length}건)</h3><p class="muted oc-sub">이름이 달라서 자동으로 못 맞춘 품목이에요. 상품을 고르고 「주문으로 등록」을 누르면 상품 입고로 넘어가요.</p><ul class="list">${ex.map((x) => `<li class="prod xr"><span><b>${esc(x.it.name)}</b> <span class="muted">${VN[x.it.vendor]} · ${x.it.qty}개 · ${Number(x.it.price || 0).toLocaleString()}원 · ${esc(x.it.date || "")} · ${esc(x.it.status || "")}</span></span><span class="prod-actions"><select data-xp="${x.it.uid}">${opts(x)}</select><button type="button" class="btn small primary" data-xreg="${x.it.uid}">주문으로 등록</button></span></li>`).join("")}</ul>`; } }
     const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
     if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><span class="rq-step"><button type="button" class="btn small" data-rqm="${r.o.id}" aria-label="수량 줄이기">−</button><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" /><button type="button" class="btn small" data-rqp="${r.o.id}" aria-label="수량 늘리기">+</button></span><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
-    if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
+    if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span>${stepOf(r.it.status)}</li>`).join("")}</ul>`;
     stat = { deliv: deliv.length, paidNow: (doneBox || autoDone) + imported, miss: missUnpaid.length, unpaid: unpaid.length };
     if (fin && !fin.ack) html = `<div class="oc-fin"><div class="of-h">✅ 확인 끝났어요</div><div class="of-big">배송 도착 ${stat.deliv}건</div><div class="of-sub">결제 확인 ${stat.paidNow}건 · 못 찾음 ${stat.miss}건</div>${fin.auto ? '<div class="of-cnt" id="of-cnt">볼 결과가 없어서 10초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)</div>' : ""}</div>` + html;
     // 🧠 학습한 이름 (잘못 연결된 건 지울 수 있음)

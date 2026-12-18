@@ -620,7 +620,7 @@ function cpItems(list) {   // 쿠팡 주문 목록 → 상품 줄 (개인정보 
   for (const o of list || []) {
     const at = typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt); if (!isFinite(at)) continue;
     for (const g of o.deliveryGroupList || []) for (const p of g.productList || []) out.push({
-      at, vid: String(p.vendorItemId || ""), pid: String(p.productId || ""), nm: normN(p.vendorItemName || p.productName), qty: Number(p.quantity) || 1,
+      at, raw: String(p.vendorItemName || p.productName || "").replace(/[⟦⟧|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60), vid: String(p.vendorItemId || ""), pid: String(p.productId || ""), nm: normN(p.vendorItemName || p.productName), qty: Number(p.quantity) || 1,
       lost: (Number(p.cancelQuantity) || 0) + (Number(p.oosCancelQuantity) || 0), st: (g.groupStatus && g.groupStatus.status) || "",
       eta: g.estimatedDeliveryDate || null, pdd: (g.pddMessage && g.pddMessage.message) || "" });
   }
@@ -649,7 +649,9 @@ function cpMatch(pend, items) {
     const paid = ns !== "결제전";
     const ship = ns === "결제전" || ns === "결제완료" ? (o.ship_status || "") : ns;   // 결제전·결제완료는 배송 칸을 비워 둠
     const shipNew = ns === "결제완료" ? "결제완료" : ship;
-    if ((paid && !o.paid) || shipNew !== (o.ship_status || "") || (eta || "") !== (o.ship_eta || "")) res.push({ id: o.id, via, ns, paid, ship: shipNew, eta, wasPaid: !!o.paid, wasShip: o.ship_status || "" });
+    const tm = new Date(it.at + 9 * 3600000).toISOString(), mark = `⟦cp|${it.raw}|${tm.slice(5, 10).replace("-", "/")} ${tm.slice(11, 16)}⟧`;   // 화면에 보여 줄 쿠팡 주문명·주문 시각
+    const noteNew = String(o.note || "").replace(/\s*⟦cp\|[^⟧]*⟧/g, "").trim() + " " + mark;
+    if ((paid && !o.paid) || shipNew !== (o.ship_status || "") || (eta || "") !== (o.ship_eta || "") || !String(o.note || "").includes(mark)) res.push({ id: o.id, via, ns, paid, ship: shipNew, eta, wasPaid: !!o.paid, wasShip: o.ship_status || "", note: noteNew.trim() });
   }
   return { changes: res, none };
 }
@@ -688,7 +690,7 @@ async function coupangAutoSync(force) {
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); }
   const { changes, none } = cpMatch(pend, items);
   const w = st.cpWrite !== false;
-  if (w) for (const c of changes) await api(`/rest/v1/orders?id=eq.${c.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ paid: c.paid || c.wasPaid, ship_status: c.ship || null, ship_eta: c.eta || null, ship_at: new Date().toISOString() }) }).catch(() => {});
+  if (w) for (const c of changes) await api(`/rest/v1/orders?id=eq.${c.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ paid: c.paid || c.wasPaid, ship_status: c.ship || null, ship_eta: c.eta || null, note: c.note, ship_at: new Date().toISOString() }) }).catch(() => {});
   await chrome.storage.local.set({ cpPreview: { at: Date.now(), write: w, lines: items.length, pending: pend.length, changes: changes.length, none: none.length, gone: none.filter((id) => (pend.find((o) => o.id === id) || {}).paid && /site\|coupang/.test((pend.find((o) => o.id === id) || {}).note || "")).length } });
 }
 async function productsOfLink(ids) {
