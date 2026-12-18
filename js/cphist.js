@@ -126,7 +126,7 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 ${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
-${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "올리는 중…" : "구글드라이브 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "block" : "none"}${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.dmsg || "")}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
+${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "저장 중…" : "구글 스프레드시트 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "block" : "none"}${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.dmsg || "")}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
   }
 
   const kd = (ms) => { const d = new Date(ms); return d.getFullYear() + "년" + pad(d.getMonth() + 1) + "월" + pad(d.getDate()) + "일"; };
@@ -141,7 +141,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     const wb = X.utils.book_new();
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L]), "구매내역");
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
-    return { X, wb };
+    return { X, wb, sheets: [{ name: "구매내역", values: [["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L] }, { name: "주문별", values: [["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O] }] };
   }
   async function saveXls() {
     const res = S.res; if (!res) return;
@@ -165,15 +165,14 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   async function saveDrive() {
     const res = S.res; if (!res) return;
     const c = driveSet(false); if (!c) return;
-    S.drive = true; S.dmsg = "구글 드라이브에 올리는 중…"; S.dbad = false; view();
+    S.drive = true; S.dmsg = "구글 스프레드시트로 만드는 중…"; S.dbad = false; view();
     try {
-      const { X, wb } = await book(res), nm = names(res);
-      const b64 = X.write(wb, { type: "base64", bookType: "xlsx" });
-      const r = await fetch(c.u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.t, folder: nm.folder, name: nm.file + ".xlsx", b64 }) });
+      const { sheets } = await book(res), nm = names(res);
+      const r = await fetch(c.u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.t, folder: nm.folder, name: nm.file, sheets }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "저장 실패");
-      S.dmsg = "✅ 드라이브에 저장했어요: " + nm.folder + " / " + nm.file + ".xlsx" + (j.replaced ? " (같은 이름이 있어 바꿨어요)" : ""); S.dbad = false;
-    } catch (e) { S.dmsg = "드라이브 저장 실패: " + (e.message || e) + " — 연결 설정을 확인해 주세요."; S.dbad = true; }
+      S.dmsg = "✅ 구글 스프레드시트로 저장했어요: " + nm.folder + " / " + nm.file + (j.replaced ? " (같은 이름이 있어 바꿨어요)" : ""); S.dbad = false;
+    } catch (e) { S.dmsg = "스프레드시트 저장 실패: " + (e.message || e) + " — 연결 설정을 확인해 주세요."; S.dbad = true; }
     S.drive = false; view();
   }
   async function copyTsv() {
@@ -258,6 +257,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "ready") { S.ext = true; return; }
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
+    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.21 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
     if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.timer) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
     if (d.type === "cph-error") { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
