@@ -41,10 +41,10 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
 .cph-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f2e9d6;font-size:14px}.cph-item:last-child{border:0}
 .cph-ph{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#ffe3a8,#f4b63a);flex:none;object-fit:cover}
 .cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
-.cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6;scroll-behavior:smooth}
+.cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6}
 .cph-feed.done{overflow-y:auto}
-.cph-item.new{animation:cphIn .5s cubic-bezier(.2,.8,.2,1)}@keyframes cphIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.cph-bars div{transition:height .5s cubic-bezier(.2,.8,.2,1),background .3s}
+.cph-item.new{animation:cphIn .4s ease-out}@keyframes cphIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cph-bars div{transition:background .3s}.cph-bars.fin div{transition:none}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
 .cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
 `;
@@ -182,10 +182,10 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   }
 
   // ---- 읽는 중 실시간 표시: 상품이 하나씩 쌓이고 막대가 조금씩 자랍니다 (전체를 다시 그리지 않음) ----
-  const L = { q: [], timer: null, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
+  const L = { q: [], timer: null, raf: 0, disp: new Map(), dsum: 0, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
   const bucketOf = (ms, single) => { const d = new Date(ms); return single ? String(d.getDate()) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
   function liveInit() {
-    L.q = []; clearInterval(L.timer); L.timer = null; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
+    L.q = []; clearInterval(L.timer); L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; L.disp = new Map(); L.dsum = 0; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
     const st = stats({ rows: [], t0: S.run.t0, t1: S.run.t1 });
     L.single = new Date(S.run.t0).getFullYear() === new Date(S.run.t1 - 1).getFullYear() && new Date(S.run.t0).getMonth() === new Date(S.run.t1 - 1).getMonth();
     L.keys = st.months.map((m) => m[0]);
@@ -201,28 +201,47 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
     const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : "");
     d.innerHTML = `${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
-    f.appendChild(d); f.scrollTop = f.scrollHeight;
-    const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
-    set("cph-k1", L.orders.size + "건"); set("cph-k2", won(L.sum));
-    if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
+    f.appendChild(d); L.go = true;   // 화면 갱신(스크롤·막대·숫자)은 프레임마다 부드럽게 따라감
+  }
+  // 프레임마다 조금씩: 쪽 하나가 한꺼번에 와도 다음 쪽이 올 때까지 고르게 풀어서 보여 줌
+  let lastTs = 0, budget = 0;
+  function liveFrame(ts) {
+    L.raf = 0;
+    const dt = Math.min(0.1, lastTs ? (ts - lastTs) / 1000 : 0.016); lastTs = ts;
+    if (L.q.length) {
+      const rate = Math.min(45, Math.max(5, L.q.length / 1.3));   // 초당 줄 수: 밀린 만큼 1.3초 안에 비우되 너무 빠르거나 느리지 않게
+      budget += rate * dt;
+      while (budget >= 1 && L.q.length) { liveRow(L.q.shift()); budget -= 1; }
+    } else budget = 0;
+    let moving = L.q.length > 0;
+    // 목록: 맨 아래로 부드럽게 따라 내려감
+    const f = document.getElementById("cph-lf");
+    if (f) { const t = f.scrollHeight - f.clientHeight, gap = t - f.scrollTop; if (gap > 0.5) { f.scrollTop += Math.max(0.6, gap * 0.14); moving = true; } }
+    // 막대: 목표 높이로 서서히 (가장 높은 막대가 바뀌어도 같이 부드럽게)
     const bars = document.getElementById("cph-lb");
     if (bars) {
       const max = Math.max(1, ...L.keys.map((k) => L.bk.get(k) || 0)); let top = "", tv = 0;
       L.keys.forEach((k) => { const v = L.bk.get(k) || 0; if (v > tv) { tv = v; top = k; } });
-      bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
+      bars.querySelectorAll("[data-k]").forEach((e) => {
+        const k = e.dataset.k, goal = (L.bk.get(k) || 0) / max * 100, cur = L.disp.get(k) || 0, nx = Math.abs(goal - cur) < 0.15 ? goal : cur + (goal - cur) * 0.12;
+        if (nx !== cur) moving = true;
+        L.disp.set(k, nx); e.style.height = nx.toFixed(2) + "%"; e.classList.toggle("hi", k === top);
+      });
     }
-  }
-  function liveTick() {
-    if (!L.q.length) { clearInterval(L.timer); L.timer = null; return liveDone(); }
-    const n = Math.max(1, Math.ceil(L.q.length / 25));   // 많이 밀리면 한 번에 여러 줄
-    for (let i = 0; i < n && L.q.length; i++) liveRow(L.q.shift());
+    // 숫자: 올라가듯이
+    const sd = Math.abs(L.sum - L.dsum) < 1 ? L.sum : L.dsum + (L.sum - L.dsum) * 0.18; if (sd !== L.dsum) moving = true; L.dsum = sd;
+    const set = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; };
+    set("cph-k1", L.orders.size + "건"); set("cph-k2", won(Math.round(L.dsum)));
+    if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
+    if (moving) L.raf = requestAnimationFrame(liveFrame);
+    else { lastTs = 0; liveDone(); }
   }
   function liveDone() {   // 다 쌓인 뒤에 결과가 도착해 있으면 마무리 화면으로
     if (!L.pending || L.q.length) return;
     const d = L.pending; L.pending = null;
     setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, 700);
   }
-  function liveFeed(rows) { L.q.push(...rows); if (!L.timer) L.timer = setInterval(liveTick, 130); }
+  function liveFeed(rows) { L.q.push(...rows); if (!L.raf) L.raf = requestAnimationFrame(liveFrame); }
 
   function start() {
     const r = range(); if (!r || r.bad) return;
@@ -257,9 +276,9 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "ready") { S.ext = true; return; }
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
-    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.21 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
-    if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.timer) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
-    if (d.type === "cph-error") { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
+    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.21 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
+    if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.raf) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
+    if (d.type === "cph-error") { L.q = []; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
   function init() {
