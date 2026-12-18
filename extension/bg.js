@@ -905,7 +905,7 @@ async function cphGmarket(m) {
         if (!list.length || !fresh) break;
         if (last && n >= last) break;
         if (n === 400) truncated = true;
-        await sleep(150 + Math.random() * 150);
+        await cphGap();
       }
     }
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
@@ -933,7 +933,7 @@ async function cphSt11(m) {
       rows = rows.concat(pageRows);
       if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: rows.length });
       if (n === 400) truncated = true;
-      await sleep(150 + Math.random() * 150);
+      await cphGap();
     }
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
     await cphEmit({ type: "cph-result", vendor: "st11", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
@@ -992,7 +992,7 @@ async function cphNaver(m) {
       if (!fresh || older === items.length) break;
       if (total && n >= total) break;
       if (n === 600) truncated = true;
-      await sleep(150 + Math.random() * 150);
+      await cphGap();
     }
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));
     await cphEmit({ type: "cph-result", vendor: "naver", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
@@ -1000,6 +1000,15 @@ async function cphNaver(m) {
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
 }
 // 주문내역 창이 "다 로드될 때까지" 기다리지 않고, 쓸 수 있게 되는 즉시(문서 준비 + 쿠팡은 보안 토큰) 다음으로 넘어갑니다.
+// 읽는 간격: "응답이 온 뒤 더 쉬는" 방식이 아니라 요청을 시작한 시점부터 재서 일정하게 맞춥니다. 처음엔 빠르게, 응답이 1.5초 넘게 느려지면 천천히.
+let cphMark = 0, cphQuick = true;
+async function cphGap() {
+  const now = Date.now(), took = now - cphMark;
+  if (cphMark && took > 1500) cphQuick = false;
+  const want = cphQuick ? 150 + Math.random() * 150 : 350 + Math.random() * 250, w = cphMark ? Math.max(0, want - took) : 0;
+  if (w) await sleep(w);
+  cphMark = Date.now();
+}
 async function cphReady(tabId, ms, needCsrf) {
   const t0 = Date.now(); let seenInteractive = 0;
   while (Date.now() - t0 < ms && !cphStop) {
@@ -1018,7 +1027,7 @@ async function cphRun(m) {
   if (cphBusy) return cphEmit({ type: "cph-error", note: "이미 가져오는 중이에요." });
   const t0 = Number(m.t0), t1 = Number(m.t1);
   if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return cphEmit({ type: "cph-error", note: "날짜가 올바르지 않아요." });
-  cphBusy = true; cphStop = false;
+  cphBusy = true; cphStop = false; cphMark = 0; cphQuick = true;
   if (m.vendor === "naver") return cphNaver(m);
   if (m.vendor === "gmarket") return cphGmarket(m);
   if (m.vendor === "st11") return cphSt11(m);
@@ -1068,7 +1077,7 @@ async function cphRun(m) {
         if (oldest !== Infinity && oldest < t0) break;   // 이 쪽의 주문이 이미 시작일보다 옛것이면 더 읽을 필요 없음(최신순)
         i = typeof j.nextPageIndex === "number" && j.nextPageIndex > i ? j.nextPageIndex : i + 1;
         if (turn === 399) truncated = true;
-        await sleep(150 + Math.random() * 150);
+        await cphGap();
       }
     }
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));

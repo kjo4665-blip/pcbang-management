@@ -44,7 +44,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
 .cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6}
 .cph-feed.done{overflow-y:auto}
-.cph-item.new{animation:cphIn .4s ease-out}@keyframes cphIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cph-item.new{animation:cphIn .3s cubic-bezier(.2,.7,.2,1) both;overflow:hidden}@keyframes cphIn{from{opacity:0;max-height:0;padding-top:0;padding-bottom:0}to{opacity:1;max-height:70px}}
 .cph-bars div{transition:height .45s cubic-bezier(.2,.8,.2,1),background .3s}
 .cph-steps{margin:12px 0 0 20px;display:grid;gap:12px;font-size:14px;line-height:1.6}.cph-steps a{color:#c47f00;font-weight:700}.cph-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.cph-row input{flex:1;min-width:200px;border:1px solid #e3d6bd;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}.cph-steps code{background:#fff3d6;border-radius:5px;padding:1px 5px;font-size:12px}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
@@ -300,7 +300,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   const L = { q: [], tm: 0, shown: false, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
   const bucketOf = (ms, single) => { const d = new Date(ms); return single ? String(d.getDate()) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
   function liveInit() {
-    clearTimeout(L.tm); L.tm = 0; L.q = []; L.last = 0; L.gap = 0; L.shown = false; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
+    clearTimeout(L.tm); L.tm = 0; L.q = []; L.shown = false; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
     const st = stats({ rows: [], t0: S.run.t0, t1: S.run.t1 });
     L.single = new Date(S.run.t0).getFullYear() === new Date(S.run.t1 - 1).getFullYear() && new Date(S.run.t0).getMonth() === new Date(S.run.t1 - 1).getMonth();
     L.keys = st.months.map((m) => m[0]);
@@ -310,18 +310,20 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cph-lb">${st.months.map(([k, v, lab]) => `<div data-k="${esc(k)}" style="height:0%"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 <div class="cph-feed" id="cph-lf"></div></div>`;
   }
-  function liveRow(r, i) {
+  // 원본(북마크)과 같은 방식: 새 줄은 맨 위에서 자라며 들어오고 아래 줄을 밀어 내립니다. 스크롤은 쓰지 않고, 줄은 40개까지만 유지합니다.
+  const imgOkL = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
+  function liveCount(r) {
     if (r.cancel) L.canc.add(r.order); else { L.sum += r.amount || 0; L.orders.add(r.order); if (r.date !== null) { const k = bucketOf(r.date, L.single); L.bk.set(k, (L.bk.get(k) || 0) + (r.amount || 0)); } }
-    const f = document.getElementById("cph-lf"); if (!f) return;
-    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
-    const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : ""); d.style.animationDelay = Math.min(i || 0, 12) * 45 + "ms";
-    d.innerHTML = `${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
-    f.appendChild(d);
   }
-  // 읽는 즉시 보여 줌: 쪽이 도착하는 대로 목록·막대·숫자를 바로 갱신 (부드러움은 CSS 효과로만)
-  // 쪽이 도착하면 줄을 대기열에 넣고, 다음 쪽이 올 때쯤 다 보이도록 일정한 박자로 한 줄씩 쌓는다 (뭉텅이로 나타났다 멈추는 느낌 방지)
+  function liveRow(r) {
+    liveCount(r);
+    const f = document.getElementById("cph-lf"); if (!f) return;
+    const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : "");
+    d.innerHTML = `${imgOkL(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
+    f.insertBefore(d, f.firstChild);
+    while (f.childNodes.length > 40) f.removeChild(f.lastChild);
+  }
   function livePaint() {
-    const f = document.getElementById("cph-lf"); if (f) f.scrollTo({ top: f.scrollHeight, behavior: "smooth" });
     const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
     set("cph-k1", L.orders.size + "건"); set("cph-k2", won(L.sum));
     if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
@@ -332,16 +334,22 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
     }
   }
+  // 박자는 90ms 고정. 대기열이 10줄 넘으면 2줄, 24줄 넘으면 4줄씩 (쪽이 도착하는 간격과 무관하게 계속 돌아감)
   function liveTick() {
     L.tm = 0; if (!L.q.length) return;
-    const n = L.q.length, take = n > 30 ? 3 : n > 14 ? 2 : 1;
-    for (let i = 0; i < take && L.q.length; i++) liveRow(L.q.shift(), 0);
+    let burst = L.q.length > 24 ? 4 : L.q.length > 10 ? 2 : 1;
+    while (burst-- > 0 && L.q.length) liveRow(L.q.shift());
     L.shown = true; livePaint();
-    if (L.q.length) L.tm = setTimeout(liveTick, Math.max(18, Math.min(130, (L.gap || 800) * 0.95 / Math.max(L.batch || 1, 1))));
+    if (L.q.length) L.tm = setTimeout(liveTick, 90);
   }
-  function liveFeed(rows) { const now = Date.now(); if (L.last) L.gap = L.gap ? L.gap * 0.6 + (now - L.last) * 0.4 : (now - L.last); L.last = now; L.batch = rows.length || 1; L.q.push(...rows); if (!L.tm) liveTick(); }
-  function liveFlush() { clearTimeout(L.tm); L.tm = 0; while (L.q.length) liveRow(L.q.shift(), 0); L.shown = true; livePaint(); }
-  function finishRun(d) { liveFlush(); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
+  function liveFeed(rows) { L.q.push(...rows); if (!L.tm) L.tm = setTimeout(liveTick, 90); }
+  // 끝나면 대기열은 버리고 최종 숫자·막대를 결과 기준으로 맞춘다
+  function liveSync(rows) {
+    clearTimeout(L.tm); L.tm = 0; L.q = [];
+    L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map();
+    rows.forEach(liveCount); livePaint();
+  }
+  function finishRun(d) { liveSync(d.rows || []); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
   function start() {
     const r = range(); if (!r || r.bad) return;
