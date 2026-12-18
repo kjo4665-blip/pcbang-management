@@ -742,7 +742,12 @@ async function linkInfo(m, sender) {
 
 // ---- 쿠팡 구매내역 (기간·월 지정) — 읽기 전용. 주문·결제는 건드리지 않고, 결과만 앱으로 돌려줍니다 ----
 let cphStop = false, cphBusy = false;
-async function cphEmit(p) { const tabs = await chrome.tabs.query({ url: APP }).catch(() => []); tabs.forEach((t) => chrome.tabs.sendMessage(t.id, { pcb: p }).catch(() => {})); }
+let cphTab = 0, cphRunId = "";   // 가져오기를 시작한 관리자 탭 (결과는 그 탭에만 보냄)
+async function cphEmit(p) {
+  const q = Object.assign({}, p, { run: cphRunId });
+  if (cphTab) { chrome.tabs.sendMessage(cphTab, { pcb: q }).catch(() => {}); return; }
+  const tabs = await chrome.tabs.query({ url: APP }).catch(() => []); tabs.forEach((t) => chrome.tabs.sendMessage(t.id, { pcb: q }).catch(() => {}));
+}
 const CPH_ST = { ALL_CANCEL_SOLD_OUT: "품절", ASYNC_REQUESTED: "결제시도중", ASYNC_REPAYMENT: "결제대기중", ORDER_CANCEL: "주문취소", BEFORE_PAYMENT: "결제대기중", WAIT_PAYMENT: "입금대기중", ACCEPT: "결제완료", INSTRUCT: "상품준비중", DEPARTURE: "배송시작", DEPARTURE_3P: "배송준비중", DELIVERING: "배송중", FINAL_DELIVERY: "배송완료", NON_TRACKING: "업체직접배송", CANCELED: "취소완료", CANCEL_APPROVAL: "취소중", CANCEL_RECEIPT: "취소접수", RETURN_COMPLETE: "반품완료", RETURN_PROGRESS: "반품중", RETURN_RECEIPT: "반품접수", PAY_CANCEL_WAIT: "결제취소대기", EXCHANGE_RECEIPT: "교환접수", EXCHANGE_PROGRESS: "교환중", EXCHANGE_COMPLETE: "교환완료", EXCHANGE_CANCEL: "교환취소", EXCHANGE_REJECT: "교환거부" };
 const CPH_OFF = " ORDER_CANCEL CANCELED CANCEL_APPROVAL CANCEL_RECEIPT ALL_CANCEL_SOLD_OUT RETURN_COMPLETE RETURN_PROGRESS RETURN_RECEIPT PAY_CANCEL_WAIT ";
 function cphRows(o) {   // 주문 하나 → 상품 줄들 (배송지·전화번호 같은 개인정보는 가져오지 않음)
@@ -911,7 +916,7 @@ async function cphGmarket(m) {
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
     await cphEmit({ type: "cph-result", vendor: "gmarket", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
-  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
 async function cphSt11(m) {
   const t0 = Number(m.t0), t1 = Number(m.t1); let tab = null;
@@ -938,7 +943,7 @@ async function cphSt11(m) {
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
     await cphEmit({ type: "cph-result", vendor: "st11", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
-  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
 // 네이버페이 결제내역 (기간·월 지정) — 읽기 전용. 결과만 앱으로 돌려줍니다.
 async function cphNaver(m) {
@@ -997,7 +1002,7 @@ async function cphNaver(m) {
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));
     await cphEmit({ type: "cph-result", vendor: "naver", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
-  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
 // 주문내역 창이 "다 로드될 때까지" 기다리지 않고, 쓸 수 있게 되는 즉시(문서 준비 + 쿠팡은 보안 토큰) 다음으로 넘어갑니다.
 // 읽는 간격: "응답이 온 뒤 더 쉬는" 방식이 아니라 요청을 시작한 시점부터 재서 일정하게 맞춥니다. 처음엔 빠르게, 응답이 1.5초 넘게 느려지면 천천히.
@@ -1023,8 +1028,9 @@ async function cphReady(tabId, ms, needCsrf) {
     await sleep(250);
   }
 }
-async function cphRun(m) {
-  if (cphBusy) return cphEmit({ type: "cph-error", note: "이미 가져오는 중이에요." });
+async function cphRun(m, sender) {
+  if (cphBusy) { if (sender && sender.tab) chrome.tabs.sendMessage(sender.tab.id, { pcb: { type: "cph-error", note: "다른 탭에서 이미 가져오는 중이에요. 끝난 뒤에 눌러 주세요.", run: m.run || "" } }).catch(() => {}); return; }
+  cphTab = sender && sender.tab ? sender.tab.id : 0; cphRunId = String(m.run || "");
   const t0 = Number(m.t0), t1 = Number(m.t1);
   if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return cphEmit({ type: "cph-error", note: "날짜가 올바르지 않아요." });
   cphBusy = true; cphStop = false; cphMark = 0; cphQuick = true;
@@ -1083,7 +1089,7 @@ async function cphRun(m) {
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));
     await cphEmit({ type: "cph-result", vendor: "coupang", rows, orders, t0, t1, stopped: cphStop, truncated });
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
-  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "link-info") { linkInfo(m, sender); return; }
@@ -1095,8 +1101,8 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "gm-stash") chrome.storage.local.set({ gmPending: { n: m.n, t: m.t, s: m.s ? 1 : 0, at: Date.now() } });
   if (m.type === "price-start") pollPrices();
   if (m.type === "order-start") pollOrders();
-  if (m.type === "cph-start") cphRun(m);
-  if (m.type === "cph-stop") cphStop = true;
+  if (m.type === "cph-start") cphRun(m, sender);
+  if (m.type === "cph-stop" && (!cphTab || (sender && sender.tab && sender.tab.id === cphTab))) cphStop = true;
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => paintBadge());
   if (m.type === "cart-start") pollAndRun();

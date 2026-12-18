@@ -36,6 +36,9 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-mg button.mid{background:#fde2a6;border-color:#fde2a6}.cph-mg button.on{background:#F4A300;border-color:#F4A300;color:#fff}.cph-mg button:disabled{color:#c9bfa9;background:#faf5ea;cursor:default}
 .cph-sel{font-size:15px;margin:10px 2px}.cph-sel b{font-size:18px}
 .cph-go{display:block;width:100%;background:#F4A300;color:#fff;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:17px;cursor:pointer;margin-top:12px}
+.cph-cats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cph-cc{background:#fff6dc;border-radius:14px;padding:6px 11px;font-size:13px}.cph-cc.me{background:#fdebf3}.cph-cc.no{background:#eee;color:#777}.cph-cc small{color:#8a7a58}
+.cph-cat{border:1px solid #e3d6bd;border-radius:8px;background:#fff;font-size:11.5px;padding:3px 2px;max-width:84px}
+.cph-det{margin:12px 0;background:#fff;border:1px solid #f0e3c8;border-radius:12px;padding:10px 12px}.cph-det summary{cursor:pointer;font-weight:800}.cph-tb{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}.cph-tb th,.cph-tb td{border-bottom:1px solid #f2e9d6;padding:6px 6px;text-align:center;white-space:nowrap}.cph-tb .l{text-align:left;white-space:normal;min-width:180px}.cph-tb .r{text-align:right}.cph-tb .up{color:#c0392b;font-weight:800}.cph-tb .dn{color:#1f6b2c;font-weight:800}.cph-star{border:0;background:none;font-size:16px;cursor:pointer}
 .cph-go:disabled{opacity:.5;cursor:default}.cph-stop{background:#fff;color:#333;border:1px solid #e3d6bd}
 .cph-kpi{display:flex;gap:10px;margin:10px 0}.cph-kpi>div{flex:1;background:#fff;border-radius:14px;padding:12px;border:1px solid var(--line,#eadfcb)}.cph-kpi small{color:#8a8070;font-size:12px}.cph-kpi b{display:block;font-size:20px;margin-top:2px}
 .cph-bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin:6px 0 24px}.cph-bars div{flex:1;background:#f2c46a;border-radius:6px 6px 0 0;position:relative;min-height:2px}.cph-bars div.hi{background:#F4A300}.cph-bars small{position:absolute;bottom:-18px;left:-4px;right:-4px;text-align:center;font-size:10px;color:#8a8070;white-space:nowrap}
@@ -92,7 +95,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
       }).join("")}</div><div class="cph-note" style="margin-top:12px">월을 한 번 누르면 그 달, 이어서 다른 달을 누르면 그 사이 기간이 선택돼요.</div>`;
     }
     const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
-    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.22 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
+    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.23 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
     const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 로그인이 안 돼 있으면 ${VN[S.vendor]} 로그인 창이 앞으로 떠요. <b>그 창에서 직접 로그인</b>하시면 자동으로 이어져요. (결제는 하지 않아요) ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
     const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
@@ -123,11 +126,13 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const res = S.res; if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
-    const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
+    const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><select class="cph-cat" data-ck="${esc(nk(r.name))}" title="분류 바꾸기">${CATS.map((c) => `<option${c === catOf(r) ? " selected" : ""}>${c}</option>`).join("")}</select><div class="p">${won(r.amount)}</div></div>`).join("");
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
+${res.partial ? "" : catHtml(res)}
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 ${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
+${res.partial || !res.rows.length ? "" : priceHtml(res)}
 ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "저장 중…" : "구글 스프레드시트 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "flex" : "none"};align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}"><span>${esc(S.dmsg || "")}</span>${S.durl ? `<a class="cph-chip on" href="${esc(S.durl)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">보러가기 ↗</a>` : ""}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
   }
 
@@ -136,17 +141,68 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     return { folder: VN[res.vendor || S.vendor] + "구매내역" + new Date(res.t0).getFullYear() + "년", file: kd(res.t0) + "_" + kd(res.t1 - 86400000) };
   }
   const imgFx = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? '=IMAGE("' + String(u).replace(/"/g, '""') + '")' : ""; } catch (e) { return ""; } };
+
+  // ---- 지출 분류 (단어 규칙 + 사장님이 고친 것은 기억) ----
+  const CATS = ["먹거리", "음료", "PC 부품", "청소용품", "개인 구매", "분류 못함"];
+  const CAT_KW = [["PC 부품", /마우스|키보드|모니터|헤드셋|케이블|그래픽|SSD|HDD|메모리|파워서플라이|케이스|쿨러|HDMI|USB|랜선|허브|웹캠|스피커|장패드|마우스패드|컴퓨터|노트북|공유기|멀티탭|어댑터|충전기/i],
+    ["청소용품", /세제|청소|물티슈|휴지|티슈|비닐|봉투|락스|세정|걸레|수세미|방향제|탈취|알콜|소독|살균|장갑|쓰레기|스왑|마스크|손소독|빗자루|대걸레/],
+    ["음료", /생수|삼다수|아이시스|음료|커피|콜라|사이다|주스|에너지|몬스터|레드불|보리차|녹차|홍차|탄산|우유|이온|스프라이트|펩시|웰치스|박카스|핫식스|맥심|카누|티백|라떼|하이볼/],
+    ["먹거리", /라면|과자|스낵|김밥|감자|양파|버섯|시금치|대란|계란|쌀|밥|소스|통조림|두부|견과|땅콩|빵|치즈|젤리|초콜릿|사탕|햄|스팸|고기|식품|간식|핫도그|만두|떡|과일|채소|파인애플|옥수수|콘|김치|라이스|팝콘|오징어|육포|시리얼|참치|고구마|무항생제|국내산|알배기|대파/]];
+  const nk = (t) => String(t || "").replace(/\s+/g, "").toLowerCase().slice(0, 60);
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v === null ? d : v; } catch (e) { return d; } };
+  function catOf(r) {
+    const mp = lsGet("cph_cat_map", {}), k = nk(r.name);
+    if (mp[k] && CATS.includes(mp[k])) return mp[k];
+    const t = r.name + " " + (r.opt || "");
+    for (const [c, re] of CAT_KW) if (re.test(t)) return c;
+    return "분류 못함";
+  }
+  function catSums(res) {
+    const m = new Map(CATS.map((c) => [c, { sum: 0, n: 0 }]));
+    for (const r of res.rows) { const c = catOf(r), o = m.get(c); o.n++; if (!r.cancel) o.sum += r.amount || 0; }
+    return m;
+  }
+  function catHtml(res) {
+    const m = catSums(res), tot = [...m.values()].reduce((a, o) => a + o.sum, 0) || 1;
+    return `<div class="cph-cats">${CATS.map((c) => { const o = m.get(c); if (!o.n) return ""; return `<span class="cph-cc${c === "개인 구매" ? " me" : ""}${c === "분류 못함" ? " no" : ""}"><b>${esc(c)}</b> ${won(o.sum)} <small>${Math.round(o.sum / tot * 100)}%</small></span>`; }).join("")}</div>`;
+  }
+  // ---- 반복 구매 단가 비교 (이름+옵션이 같은 상품을 개당 가격으로 비교) ----
+  function packOf(name) { const m = String(name).match(/(\d{1,4})\s*(?:개입|입|ea|EA|팩|롤|병|캔|봉|매)(?![가-힣])/); const n = m ? Number(m[1]) : 1; return n >= 1 && n <= 1000 ? n : 1; }
+  function priceTable(res) {
+    const g = new Map();
+    for (const r of res.rows) {
+      if (r.cancel || r.date === null || !r.amount || !(r.qty > 0)) continue;
+      const k = nk(r.name + "|" + (r.opt || "")), mo = monthKey(r.date), pk = packOf(r.name);
+      const o = g.get(k) || { key: k, name: r.name + (r.opt ? " · " + r.opt : ""), pack: pk, m: new Map() };
+      const x = o.m.get(mo) || { amt: 0, units: 0, first: r.date }; x.amt += r.amount; x.units += r.qty * pk; x.first = Math.min(x.first, r.date); o.m.set(mo, x); g.set(k, o);
+    }
+    const months = [...new Set([...g.values()].flatMap((o) => [...o.m.keys()]))].sort(), stars = new Set(lsGet("cph_star", [])), items = [];
+    for (const o of g.values()) {
+      if (o.m.size < 2) continue;
+      const seq = [...o.m.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([mo, x]) => [mo, x.amt / x.units]);
+      const last = seq[seq.length - 1][1], prev = seq[seq.length - 2][1], first = seq[0][1];
+      items.push({ key: o.key, name: o.name, pack: o.pack, vals: new Map(seq), last, chgPrev: prev ? last / prev - 1 : 0, chgFirst: first ? last / first - 1 : 0, star: stars.has(o.key) });
+    }
+    items.sort((a, b) => (b.star - a.star) || (Math.abs(b.chgFirst) - Math.abs(a.chgFirst)));
+    return { months, items };
+  }
+  const pct = (v) => (Math.abs(v) < 0.0005 ? "변화 없음" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v * 100).toFixed(1) + "%");
+  function priceHtml(res) {
+    const pt = priceTable(res);
+    if (!pt.months.length || pt.months.length < 2) return `<details class="cph-det"><summary>📈 반복 구매 단가 비교</summary><p class="muted" style="margin:8px 0">두 달 이상을 한 번에 가져오면 같은 상품의 개당 가격을 비교해 드려요.</p></details>`;
+    if (!pt.items.length) return `<details class="cph-det"><summary>📈 반복 구매 단가 비교</summary><p class="muted" style="margin:8px 0">두 달 이상 산 같은 상품(이름·옵션이 같은 것)이 아직 없어요.</p></details>`;
+    return `<details class="cph-det" open><summary>📈 반복 구매 단가 비교 <small>(개당 가격 · ${pt.items.length}개 상품)</small></summary><div style="overflow-x:auto"><table class="cph-tb"><tr><th>⭐</th><th>상품</th>${pt.months.map((m) => `<th>${esc(m.slice(5))}월</th>`).join("")}<th>지난 구매 대비</th><th>첫 구매 대비</th></tr>${pt.items.slice(0, 40).map((it) => `<tr><td><button class="cph-star${it.star ? " on" : ""}" data-star="${esc(it.key)}">${it.star ? "⭐" : "☆"}</button></td><td class="l">${esc(it.name)}${it.pack > 1 ? ` <small>(${it.pack}개입)</small>` : ""}</td>${pt.months.map((m) => `<td class="r">${it.vals.has(m) ? Math.round(it.vals.get(m)).toLocaleString("ko-KR") + "원" : "—"}</td>`).join("")}<td class="${it.chgPrev > 0.0005 ? "up" : it.chgPrev < -0.0005 ? "dn" : ""}">${pct(it.chgPrev)}</td><td class="${it.chgFirst > 0.0005 ? "up" : it.chgFirst < -0.0005 ? "dn" : ""}">${pct(it.chgFirst)}</td></tr>`).join("")}</table></div><p class="muted" style="font-size:12.5px;margin-top:6px">이름과 옵션이 똑같은 상품만 묶어요. "24개입"처럼 이름 속 묶음 수로 개당 가격을 계산하는데, 맞지 않을 수 있어요(확인 안 됨).</p></details>`;
+  }
   const WD = "일월화수목금토";
   const PAL = [["#FFF3D6", "#FDE2A6"], ["#E8F3FF", "#BBDDFA"], ["#EAF7E8", "#C2E8BD"], ["#FDEBF3", "#F8C4DA"], ["#F1ECFF", "#D5C8FA"]];   // [연한 색, 합계 칸 진한 색]
   const GREY = "#F3F3F3", LINE = "#C47F00";
   // 시트 맨 위에 제목 줄 + 합계 줄을 붙이고(머리글은 3행), 서식을 지시한다. 아래 모든 행 번호는 이 3줄을 기준으로 한다.
-  function frame(sh, w, title, left, total) {
+  function frame(sh, w, title, left, total, notot) {
     const t = new Array(w).fill(""), u = new Array(w).fill("");
     t[0] = title;
-    if (w >= 5) { u[0] = left; u[w - 2] = "합계 (취소 제외)"; } else { u[0] = "합계 (취소 제외)"; }
-    u[w - 1] = total;
+    if (notot) u[0] = left; else { if (w >= 5) { u[0] = left; u[w - 2] = "합계 (취소 제외)"; } else { u[0] = "합계 (취소 제외)"; } u[w - 1] = total; }
     sh.values = [t, u, ...sh.values];
-    sh.merges = [[1, 1, 1, w], [2, 1, 1, w >= 5 ? w - 2 : w - 1], ...(sh.merges || [])];
+    sh.merges = [[1, 1, 1, w], [2, 1, 1, notot ? w : (w >= 5 ? w - 2 : w - 1)], ...(sh.merges || [])];
     sh.styles = [[1, 1, 1, w, { bg: "#F4A300", fc: "#ffffff", b: true, size: 16, al: "left" }], [2, 1, 1, w, { bg: "#FFF3D6", fc: "#6b4a00", b: true, size: 11, al: "left" }], [2, w >= 5 ? w - 1 : w, 1, 1, { b: true, al: "right", fc: "#8a5a00" }], [2, w, 1, 1, { b: true, size: 14, al: "right", fc: "#C47F00" }], [3, 1, 1, w, { bg: "#F3F3F3", b: true, al: "center" }], ...(sh.styles || [])];
     sh.heights = [[1, 1, 42], [2, 1, 32], [3, 1, 28], ...(sh.heights || [])];
     sh.nf = [...(sh.nf || []), [w, "#,##0"]];
@@ -208,24 +264,72 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     }
     return out;
   }
+
+  // 월 마감 대조표: 주문 단위. 파란 칸은 자동, 노란 칸은 사장님이 시트에서 직접 적고 차액이 자동 계산된다.
+  function closeSheets(res) {
+    const vn = VN[res.vendor || S.vendor], by = new Map(), loose = [];
+    res.rows.forEach((r, i) => {
+      if (r.date === null) return;
+      const id = r.order || ("행" + i), o = by.get(id) || { id, d: r.date, name: r.name, n: 0, off: 0, sum: 0, st: r.status };
+      o.n++; if (r.cancel) o.off++; else o.sum += r.amount || 0; o.d = Math.min(o.d, r.date); by.set(id, o);
+    });
+    const months = new Map();
+    for (const o of by.values()) { const k = monthKey(o.d); if (!months.has(k)) months.set(k, []); months.get(k).push(o); }
+    const out = [];
+    for (const k of [...months.keys()].sort()) {
+      const list = months.get(k).sort((a, b) => b.d - a.d), n = list.length, e = 4 + n, y = Number(k.slice(0, 4)), mo = Number(k.slice(5, 7));
+      const rows = list.map((o) => [o.id, dstr(o.d), o.name + (o.n > 1 ? " 외 " + (o.n - 1) + "건" : ""), o.sum, o.off === o.n ? "전부 취소·반품" : o.off ? "일부 취소 (" + o.off + "/" + o.n + ")" : o.st || "", false, "", "", "", ""]);
+      const values = [["🧾 " + vn + " " + y + "년 " + mo + "월 마감 대조표", "", "", "", "", "", "", "", "", ""],
+        ["화면 합계(취소 제외)", "실제 결제액 합계", "환불액 합계", "차액 합계", "영수증 확인", "", "", "", "", ""],
+        ["=SUM(D5:D" + e + ")", "=SUM(G5:G" + e + ")", "=SUM(I5:I" + e + ")", "=SUM(J5:J" + e + ")", '=COUNTIF(F5:F' + e + ',TRUE)&" / "&COUNTA(A5:A' + e + ')', "", "", "", "", ""],
+        ["주문번호", "결제일", "대표상품", "상품금액 (취소 제외)", "상태", "영수증 확인", "실제 결제액", "환불일", "환불액", "차액"]];
+      rows.forEach((r, i) => { const x = 5 + i; r[9] = '=IF(G' + x + '="","확인 전",G' + x + '-N(I' + x + ')-D' + x + ')'; values.push(r); });
+      out.push({ name: k + " 마감대조", values, freeze: 4, border: true, nf: [[4, "#,##0"], [7, "#,##0"], [9, "#,##0"], [10, "#,##0"]],
+        merges: [[1, 1, 1, 10]], cb: [[5, 6, n, 1]],
+        widths: [[1, 150], [2, 100], [3, 300], [4, 130], [5, 130], [6, 90], [7, 110], [8, 90], [9, 100], [10, 110]],
+        heights: [[1, 1, 42], [2, 1, 24], [3, 1, 34], [4, 1, 28], [5, n, 30]],
+        styles: [[1, 1, 1, 10, { bg: "#F4A300", fc: "#ffffff", b: true, size: 16, al: "left" }], [2, 1, 1, 5, { bg: "#FFF3D6", fc: "#8a7a58", size: 10, al: "center" }], [3, 1, 1, 5, { bg: "#FFF3D6", b: true, size: 14, al: "center" }],
+          [4, 1, 1, 10, { bg: "#F3F3F3", b: true, al: "center" }], [5, 1, n, 5, { bg: "#EAF3FF" }], [5, 6, n, 4, { bg: "#FFF3D6" }], [5, 6, n, 1, { al: "center" }], [5, 10, n, 1, { b: true, al: "right" }], [5, 4, n, 1, { al: "right" }]],
+        cf: [[5, 10, n, 1, '=AND(ISNUMBER($J5),$J5<>0)', "#FDE8E8", "#9B1C1C"], [5, 10, n, 1, '=AND(ISNUMBER($J5),$J5=0)', "#E4F4E2", "#1F6B2C"], [5, 1, n, 10, '=$E5="전부 취소·반품"', null, "#AAAAAA"]] });
+    }
+    return out;
+  }
+  function catSheet(res, vn, period) {
+    const m = catSums(res), total = [...m.values()].reduce((a, o) => a + o.sum, 0), values = [["분류", "금액 (취소 제외)", "비율", "상품 줄 수"]];
+    CATS.forEach((c) => { const o = m.get(c); if (o.n) values.push([c, o.sum, total ? o.sum / total : 0, o.n]); });
+    const sh = { name: "분류별합계", values, nf: [[2, "#,##0"], [3, "0.0%"]], widths: [[1, 130], [2, 140], [3, 90], [4, 110]], styles: [], heights: [[4, values.length - 1, 28]] };
+    values.forEach((r, i) => { if (i) { if (r[0] === "개인 구매") sh.styles.push([i + 3, 1, 1, 4, { bg: "#FDEBF3" }]); if (r[0] === "분류 못함") sh.styles.push([i + 3, 1, 1, 4, { bg: "#F3F3F3", fc: "#888888" }]); } });
+    return frame(sh, 4, "🧺 " + vn + " 분류별 합계", "기간 " + period, total);
+  }
+  function priceSheet(res, vn) {
+    const pt = priceTable(res); if (pt.months.length < 2 || !pt.items.length) return null;
+    const w = 2 + pt.months.length + 3, hdr = ["상품", "묶음수", ...pt.months.map((x) => x.slice(5) + "월 개당가"), "지난 구매 대비", "첫 구매 대비", "별표"];
+    const values = [hdr, ...pt.items.map((it) => ["" + it.name, it.pack, ...pt.months.map((x) => (it.vals.has(x) ? Math.round(it.vals.get(x)) : "")), it.chgPrev, it.chgFirst, it.star ? "⭐" : ""])];
+    const n = pt.items.length, cm = 3 + pt.months.length;
+    const sh = { name: "단가비교", values, nf: [[2, "0"], ...pt.months.map((_, i) => [3 + i, "#,##0"]), [cm, "0.0%"], [cm + 1, "0.0%"]], widths: [[1, 330], [2, 70], ...pt.months.map((_, i) => [3 + i, 100]), [cm, 110], [cm + 1, 110], [cm + 2, 60]],
+      heights: [[4, n, 26]], styles: [[4, cm + 2, n, 1, { al: "center" }]],
+      cf: [[4, cm, n, 2, "=AND(ISNUMBER(" + String.fromCharCode(64 + cm) + "4)," + String.fromCharCode(64 + cm) + "4>0.0005)", null, "#C0392B"], [4, cm, n, 2, "=AND(ISNUMBER(" + String.fromCharCode(64 + cm) + "4)," + String.fromCharCode(64 + cm) + "4<-0.0005)", null, "#1F6B2C"]] };
+    return frame(sh, w, "📈 " + vn + " 반복 구매 단가 비교 (개당 가격)", "이름·옵션이 같은 상품만 묶음 · 이름 속 '○개입' 숫자로 개당 가격 계산 (맞지 않을 수 있음)", "", true);
+  }
   async function book(res) {
     const X = await window.Common.loadXLSX();
-    const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : ""), r.img]);
+    const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : ""), catOf(r), r.img]);
     const by = new Map(); for (const r of res.rows) { const o = by.get(r.order) || { d: r.date, n: r.name, c: 0, s: 0, off: true }; o.c++; if (!r.cancel) { o.s += r.amount || 0; o.off = false; } by.set(r.order, o); }
     const O = [...by].map(([id, o]) => [dstr(o.d), id, o.n + (o.c > 1 ? " 외 " + (o.c - 1) + "건" : ""), o.c, o.s, o.off ? "취소/반품" : ""]);
     const wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L]), "구매내역");
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "분류", "사진 주소"], ...L]), "구매내역");
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
     // 구글 시트용
     const vn = VN[res.vendor || S.vendor], total = sumOf(res.rows), nm = names(res);
     const period = dstr(res.t0) + " ~ " + dstr(res.t1 - 86400000), left = "기간 " + period + "  ·  주문 " + ordersOf(res.rows) + "건  ·  상품 " + res.rows.length + "줄";
     const G = res.rows.map((r, i) => [imgFx(r.img), ...L[i]]);
-    const gl = { name: "구매내역", values: [["사진", "주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...G], nf: [[7, "#,##0"]], widths: [[1, 70], [2, 90], [3, 170], [4, 330], [5, 80], [6, 50], [7, 90], [8, 150], [9, 130], [10, 260]], heights: [], styles: [] };
-    if (G.length) { gl.heights.push([4, G.length, 54]); res.rows.forEach((r, i) => { if (r.cancel) gl.styles.push([i + 4, 2, 1, 9, { fc: "#aaaaaa", strike: true }]); else if (i % 2) gl.styles.push([i + 4, 1, 1, 10, { bg: "#FFFBF0" }]); }); }
-    frame(gl, 10, "🛒 " + vn + " 구매내역  ·  " + nm.file.replace("_", " ~ "), left, total);
+    const gl = { name: "구매내역", values: [["사진", "주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "분류", "사진 주소"], ...G], nf: [[7, "#,##0"]], widths: [[1, 70], [2, 90], [3, 170], [4, 330], [5, 80], [6, 50], [7, 90], [8, 150], [9, 130], [10, 90], [11, 260]], heights: [], styles: [] };
+    if (G.length) { gl.heights.push([4, G.length, 54]); res.rows.forEach((r, i) => { if (r.cancel) gl.styles.push([i + 4, 2, 1, 10, { fc: "#aaaaaa", strike: true }]); else if (i % 2) gl.styles.push([i + 4, 1, 1, 11, { bg: "#FFFBF0" }]); }); }
+    frame(gl, 11, "🛒 " + vn + " 구매내역  ·  " + nm.file.replace("_", " ~ "), left, total);
     const ol = { name: "주문별", values: [["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O], nf: [[5, "#,##0"]], widths: [[1, 90], [2, 170], [3, 360], [4, 60], [5, 120], [6, 90]] };
     frame(ol, 6, "🧾 " + vn + " 주문별 합계  ·  " + nm.file.replace("_", " ~ "), "기간 " + period + "  ·  주문 " + by.size + "건", total);
-    return { X, wb, sheets: [gl, ...dailySheets(res), ol] };
+    const ps = priceSheet(res, vn);
+    return { X, wb, sheets: [gl, ...dailySheets(res), ...closeSheets(res), catSheet(res, vn, period), ...(ps ? [ps] : []), ol] };
   }
   async function saveXls() {
     const res = S.res; if (!res) return;
@@ -233,7 +337,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     X.writeFile(wb, names(res).file + ".xlsx");
   }
   // 구글 드라이브 저장: 사장님 구글 계정의 Apps Script(웹 앱)가 폴더를 만들고 파일을 저장합니다. 주소·열쇠는 이 크롬에만 저장(코드에 넣지 않음).
-  const GS_CODE = "// 구매내역(쿠팡·네이버·G마켓·11번가) → 구글 스프레드시트 저장용 Apps Script (사장님 구글 계정에서 한 번만 설정)\n// 폴더 \"쿠팡구매내역2026년\"(또는 네이버구매내역…) 이 없으면 만들고, 그 안에 구글 스프레드시트를 만듭니다.\n// 같은 이름의 시트가 이미 있으면 휴지통으로 보내고 새로 만듭니다. (사진 수식·병합·서식도 여기서 적용)\n// 아래 TOKEN 을 사장님만 아는 긴 문자로 바꾼 뒤, 관리자 사이트의 '드라이브 연결 설정'에 같은 값을 넣으세요.\nconst TOKEN = \"여기에-사장님만-아는-긴-문자를-넣으세요\";\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse(e.postData.contents);\n    if (!TOKEN || TOKEN.indexOf(\"여기에\") === 0) return out({ ok: false, error: \"스크립트의 TOKEN 을 먼저 바꿔 주세요\" });\n    if (d.token !== TOKEN) return out({ ok: false, error: \"열쇠(TOKEN)가 달라요\" });\n    const bad = /[\\\\\\/:*?\"<>|]/g;\n    const folderName = String(d.folder || \"\").replace(bad, \"\").slice(0, 60);\n    const fileName = String(d.name || \"\").replace(bad, \"\").slice(0, 100);\n    if (!folderName || !fileName || !Array.isArray(d.sheets) || !d.sheets.length) return out({ ok: false, error: \"내용이 올바르지 않아요\" });\n    const it = DriveApp.getFoldersByName(folderName);\n    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);\n    let replaced = false;\n    const old = folder.getFilesByName(fileName);\n    while (old.hasNext()) { const f = old.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { f.setTrashed(true); replaced = true; } }\n    const ss = SpreadsheetApp.create(fileName);\n    d.sheets.forEach(function (sh, i) {\n      const vals = sh.values || [];\n      const w = vals.reduce(function (m, r) { return Math.max(m, r.length); }, 1);\n      const rows = vals.map(function (r) { const x = r.slice(); while (x.length < w) x.push(\"\"); return x; });\n      const ws = i === 0 ? ss.getSheets()[0].setName(String(sh.name).slice(0, 50)) : ss.insertSheet(String(sh.name).slice(0, 50));\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setValues(rows);\n      const hdr = !sh.freeze;   // 제목 줄이 있는 시트는 화면에서 서식을 직접 지시함\n      ws.setFrozenRows(sh.freeze || 1);\n      if (hdr) ws.getRange(1, 1, 1, w).setFontWeight(\"bold\").setBackground(\"#f3f3f3\").setHorizontalAlignment(\"center\");\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setVerticalAlignment(\"middle\");\n      for (let c = 1; c <= w; c++) ws.autoResizeColumn(c);\n      if (sh.border && rows.length) ws.getRange(1, 1, rows.length, w).setBorder(true, true, true, true, true, true, \"#d6d6d6\", SpreadsheetApp.BorderStyle.SOLID);\n      // 서식: 숫자 칸(쉼표), 열 너비, 행 높이, 병합, 색, 굵은 선 — 화면에서 보낸 지시대로\n      (sh.nf || []).forEach(function (a) { if (rows.length > 1) ws.getRange(2, a[0], rows.length - 1, 1).setNumberFormat(a[1]); });\n      (sh.widths || []).forEach(function (a) { ws.setColumnWidth(a[0], a[1]); });\n      (sh.heights || []).forEach(function (a) { ws.setRowHeights(a[0], a[1], a[2]); });\n      (sh.merges || []).forEach(function (a) { ws.getRange(a[0], a[1], a[2], a[3]).merge(); });\n      (sh.styles || []).forEach(function (a) {\n        const r = ws.getRange(a[0], a[1], a[2], a[3]), s = a[4] || {};\n        if (s.bg) r.setBackground(s.bg);\n        if (s.fc) r.setFontColor(s.fc);\n        if (s.b) r.setFontWeight(\"bold\");\n        if (s.size) r.setFontSize(s.size);\n        if (s.strike) r.setFontLine(\"line-through\");\n        if (s.al) r.setHorizontalAlignment(s.al);\n        if (s.bt) r.setBorder(true, null, null, null, null, null, s.bt, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);\n      });\n      if (sh.hideGrid) ws.setHiddenGridlines(true);\n    });\n    const file = DriveApp.getFileById(ss.getId());\n    folder.addFile(file); DriveApp.getRootFolder().removeFile(file);\n    return out({ ok: true, url: ss.getUrl(), replaced: replaced });\n  } catch (err) { return out({ ok: false, error: String(err && err.message || err).slice(0, 120) }); }\n}\nfunction doGet() { return out({ ok: true, hello: \"구매내역 스프레드시트 저장용\" }); }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
+  const GS_CODE = "// 구매내역(쿠팡·네이버·G마켓·11번가) → 구글 스프레드시트 저장용 Apps Script (사장님 구글 계정에서 한 번만 설정)\n// 폴더 \"쿠팡구매내역2026년\"(또는 네이버구매내역…) 이 없으면 만들고, 그 안에 구글 스프레드시트를 만듭니다.\n// 같은 이름의 시트가 이미 있으면 휴지통으로 보내고 새로 만듭니다. (사진 수식·병합·서식도 여기서 적용)\n// 아래 TOKEN 을 사장님만 아는 긴 문자로 바꾼 뒤, 관리자 사이트의 '드라이브 연결 설정'에 같은 값을 넣으세요.\nconst TOKEN = \"여기에-사장님만-아는-긴-문자를-넣으세요\";\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse(e.postData.contents);\n    if (!TOKEN || TOKEN.indexOf(\"여기에\") === 0) return out({ ok: false, error: \"스크립트의 TOKEN 을 먼저 바꿔 주세요\" });\n    if (d.token !== TOKEN) return out({ ok: false, error: \"열쇠(TOKEN)가 달라요\" });\n    const bad = /[\\\\\\/:*?\"<>|]/g;\n    const folderName = String(d.folder || \"\").replace(bad, \"\").slice(0, 60);\n    const fileName = String(d.name || \"\").replace(bad, \"\").slice(0, 100);\n    if (!folderName || !fileName || !Array.isArray(d.sheets) || !d.sheets.length) return out({ ok: false, error: \"내용이 올바르지 않아요\" });\n    const it = DriveApp.getFoldersByName(folderName);\n    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);\n    let replaced = false;\n    const old = folder.getFilesByName(fileName);\n    while (old.hasNext()) { const f = old.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { f.setTrashed(true); replaced = true; } }\n    const ss = SpreadsheetApp.create(fileName);\n    d.sheets.forEach(function (sh, i) {\n      const vals = sh.values || [];\n      const w = vals.reduce(function (m, r) { return Math.max(m, r.length); }, 1);\n      const rows = vals.map(function (r) { const x = r.slice(); while (x.length < w) x.push(\"\"); return x; });\n      const ws = i === 0 ? ss.getSheets()[0].setName(String(sh.name).slice(0, 50)) : ss.insertSheet(String(sh.name).slice(0, 50));\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setValues(rows);\n      const hdr = !sh.freeze;   // 제목 줄이 있는 시트는 화면에서 서식을 직접 지시함\n      ws.setFrozenRows(sh.freeze || 1);\n      if (hdr) ws.getRange(1, 1, 1, w).setFontWeight(\"bold\").setBackground(\"#f3f3f3\").setHorizontalAlignment(\"center\");\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setVerticalAlignment(\"middle\");\n      for (let c = 1; c <= w; c++) ws.autoResizeColumn(c);\n      if (sh.border && rows.length) ws.getRange(1, 1, rows.length, w).setBorder(true, true, true, true, true, true, \"#d6d6d6\", SpreadsheetApp.BorderStyle.SOLID);\n      // 서식: 숫자 칸(쉼표), 열 너비, 행 높이, 병합, 색, 굵은 선 — 화면에서 보낸 지시대로\n      (sh.nf || []).forEach(function (a) { if (rows.length > 1) ws.getRange(2, a[0], rows.length - 1, 1).setNumberFormat(a[1]); });\n      (sh.widths || []).forEach(function (a) { ws.setColumnWidth(a[0], a[1]); });\n      (sh.heights || []).forEach(function (a) { ws.setRowHeights(a[0], a[1], a[2]); });\n      (sh.merges || []).forEach(function (a) { ws.getRange(a[0], a[1], a[2], a[3]).merge(); });\n      (sh.styles || []).forEach(function (a) {\n        const r = ws.getRange(a[0], a[1], a[2], a[3]), s = a[4] || {};\n        if (s.bg) r.setBackground(s.bg);\n        if (s.fc) r.setFontColor(s.fc);\n        if (s.b) r.setFontWeight(\"bold\");\n        if (s.size) r.setFontSize(s.size);\n        if (s.strike) r.setFontLine(\"line-through\");\n        if (s.al) r.setHorizontalAlignment(s.al);\n        if (s.bt) r.setBorder(true, null, null, null, null, null, s.bt, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);\n      });\n      (sh.cb || []).forEach(function (a) { ws.getRange(a[0], a[1], a[2], a[3]).insertCheckboxes(); });\n      (sh.cf || []).forEach(function (a) {   // 조건부 서식: [행, 열, 행수, 열수, 수식, 배경, 글자색]\n        const rule = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(a[4]).setRanges([ws.getRange(a[0], a[1], a[2], a[3])]);\n        if (a[5]) rule.setBackground(a[5]);\n        if (a[6]) rule.setFontColor(a[6]);\n        const rs = ws.getConditionalFormatRules(); rs.push(rule.build()); ws.setConditionalFormatRules(rs);\n      });\n      if (sh.hideGrid) ws.setHiddenGridlines(true);\n    });\n    const file = DriveApp.getFileById(ss.getId());\n    folder.addFile(file); DriveApp.getRootFolder().removeFile(file);\n    return out({ ok: true, url: ss.getUrl(), replaced: replaced });\n  } catch (err) { return out({ ok: false, error: String(err && err.message || err).slice(0, 120) }); }\n}\nfunction doGet() { return out({ ok: true, hello: \"구매내역 스프레드시트 저장용\" }); }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
   const DK = "cph_drive_url", DT = "cph_drive_token";
   const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
   function rndToken() { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); }
@@ -354,13 +458,14 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   function start() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor }; S.dmsg = ""; S.durl = ""; S.msg = VN[S.vendor] + " 주문내역에 연결하는 중…"; S.t0s = Date.now(); S.resLabel = r.label; view(); liveInit(); clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000);
-    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: S.vendor, t0: r.t0, t1: r.t1 }, location.origin);
+    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }; S.dmsg = ""; S.durl = ""; S.msg = VN[S.vendor] + " 주문내역에 연결하는 중…"; S.t0s = Date.now(); S.resLabel = r.label; view(); liveInit(); clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000);
+    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: S.vendor, t0: r.t0, t1: r.t1, run: S.run.id }, location.origin);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
 
   root.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.star) { const a = new Set(lsGet("cph_star", [])); if (a.has(t.dataset.star)) a.delete(t.dataset.star); else a.add(t.dataset.star); try { localStorage.setItem("cph_star", JSON.stringify([...a])); } catch (er) {} return keepScroll(); }
     if (t.dataset.v) { if (!S.busy) { S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
     if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
     if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
@@ -375,7 +480,9 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (t.id === "cph-copy") return copyTsv();
   });
   root.addEventListener("input", (e) => { if (e.target.id === "cph-gt") S.gt = e.target.value; if (e.target.id === "cph-gu") S.gu = e.target.value; });
+  const keepScroll = () => { const f = document.querySelector("#cph-out .cph-feed"), t = f ? f.scrollTop : 0; view(); const g = document.querySelector("#cph-out .cph-feed"); if (g) g.scrollTop = t; };
   root.addEventListener("change", (e) => {
+    if (e.target.classList && e.target.classList.contains("cph-cat")) { const mp = lsGet("cph_cat_map", {}); mp[e.target.dataset.ck] = e.target.value; try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} return keepScroll(); }
     if (e.target.id === "cph-from") S.from = e.target.value;
     if (e.target.id === "cph-to") S.to = e.target.value;
     if (e.target.id === "cph-from" || e.target.id === "cph-to") view();
@@ -384,9 +491,10 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.src !== "pcb-ext") return;
     const d = e.data;
     if (d.type === "ready") { S.ext = true; return; }
+    if (/^cph-/.test(d.type) && (!S.run || (d.run && d.run !== S.run.id))) return;   // 다른 탭에서 시작한 가져오기의 결과는 무시
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - (S.t0s || Date.now())) / 1000) + "초)"; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
-    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.22 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
+    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.23 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
     if (d.type === "cph-result") { S.ext = true; finishRun(d); return; }
     if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
