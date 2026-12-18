@@ -64,6 +64,6 @@
     if (!b) { b = document.createElement("div"); b.id = "aw-banner"; b.className = "aw-banner"; v.prepend(b); }
     b.innerHTML = `🕒 <b>${esc(s.name)}</b>님, 아직 출근 기록이 없어요. 매장 PC에서 출근을 기록한 후 재고조사를 해 주세요.`;
   }
-  setInterval(banner, 30000); setTimeout(banner, 3000);
+  setInterval(() => { const v = document.getElementById("view-stock"); if (document.hidden || !v || !v.classList.contains("is-active")) return; banner(); }, 180000); setTimeout(banner, 3000);   // 데이터 줄이기: 재고 화면을 볼 때만 3분마다
   document.addEventListener("click", (e) => { if (e.target.closest(".tab, #sp-me, #stock-sub")) setTimeout(banner, 400); });
 })();

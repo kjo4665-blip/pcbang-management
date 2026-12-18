@@ -4,7 +4,7 @@
   const KEY = "pcbang.alerts";
   const PRESETS = [1, 5, 10, 30, 60, 240, 720]; // 분
   const label = (m) => (m < 60 ? `${m}분` : `${m / 60}시간`);
-  const defaults = { interval: 1, sound: true, voice: true, browser: true, types: { handover: true, notice: true, low: true, missing: true }, done: {}, noticeBase: null };
+  const defaults = { interval: 5, sound: true, voice: true, browser: true, types: { handover: true, notice: true, low: true, missing: true }, done: {}, noticeBase: null };
   let cfg = load();
   let timer = null;
 

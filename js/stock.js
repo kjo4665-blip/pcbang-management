@@ -143,7 +143,7 @@
   const collapsed = new Set();
   const SHIP = { "배송완료": "st-done", "배송중": "st-go", "배송준비": "st-prep", "결제완료": "st-pay" };
   const SHIPIC = { "배송완료": "📬", "배송중": "🚚", "배송준비": "📦" };
-  const shipTag = (o) => { const s = o.ship_status || "", eta = s && s !== "배송완료" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; const lab = s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s; return `<b class="${SHIP[s] || "st-ord"}"><span class="st-ic">${SHIPIC[s] || "🛒"}</span>${lab}</b>${eta}`; };
+  const shipTag = (o) => { if (!o.paid && !o.ship_status) return `<b class="st-ord"><span class="st-ic">💳</span>결제 전</b>`; const s = o.ship_status || "", eta = s && s !== "배송완료" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; const lab = s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s; return `<b class="${SHIP[s] || "st-ord"}"><span class="st-ic">${SHIPIC[s] || "🛒"}</span>${lab}</b>${eta}`; };
   const fxCls = (o) => Number(o.received_qty) ? "" : " fx-" + ({ 배송완료: "done", 배송중: "go", 배송준비: "prep" }[o.ship_status] || "ord");
   function card(p) {
     const low = isLow(p);
@@ -558,7 +558,7 @@
     const set = (id, n) => { const el = $(id); el.textContent = n || ""; el.hidden = !n; };
     set("#sb-low", cache.filter((p) => isLow(p) && !cjHide(p)).length);
     set("#sb-unpaid", ordersLoaded ? pending().filter((o) => !o.paid).length : 0);
-    set("#sb-paid", ordersLoaded ? pending().filter((o) => o.paid).length : 0);
+    set("#sb-paid", ordersLoaded ? pending().length : 0);
     set("#sb-missing", missing().length);
   }
   const TITLES = { audit: "재고조사", all: "재고현황", low: "부족재고/발주" };
@@ -573,6 +573,7 @@
     if (bar.parentNode !== cartHome.parent) cartHome.parent.insertBefore(bar, cartHome.next);
   }
   function setSub(name) {
+    if (name === "unpaid") name = "paid";   // 입고대기/결제 완료 메뉴는 「상품 입고」로 합쳐짐
     const openTools = name === "manage"; if (openTools) name = "all";
     if (name === "audit" && sub !== "audit" && !window.matchMedia("(max-width: 900px)").matches && window.Common && window.Common.say) window.Common.say("재고 조사를 시작합니다");   // PC: 재고조사 화면을 열 때 (폰은 「재고조사 시작하기」를 누를 때)
     sub = name;
@@ -605,7 +606,7 @@
   $("#stock-sub").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) setSub(b.dataset.sub); });
 
   function renderPending() {
-    const paid = sub === "paid";
+    const paid = sub === "paid";   // 합쳐진 「상품 입고」: 결제 전·배송중·도착을 한 곳에서 (카드마다 결제 여부로 버튼을 정함)
     if (!["unpaid", "paid"].includes(sub)) return;
     const gate = $("#pend-gate"), ocBar = document.querySelector("#sv-pend .oc-bar");
     if (gate) gate.hidden = ordersLoaded; if (ocBar) ocBar.hidden = !ordersLoaded;
@@ -614,10 +615,11 @@
       const tt = document.querySelector("#sv-pend .oc-ttl"); if (tt && tt.firstChild) tt.firstChild.textContent = T.ttl; }
     if (!ordersLoaded) { $("#pend-title").textContent = sub === "paid" ? "상품 입고" : "입고대기/결제 완료"; $("#pend-hint").textContent = ""; $("#pend-count").textContent = ""; $("#pend-list").innerHTML = ""; return; }
     const vo0 = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
-    const rows = pending().filter((o) => !!o.paid === paid && !vOff(vo0(o)));
+    const RK = { 배송완료: 0, 배송중: 1, 배송준비: 2, 결제완료: 3 }, rk = (o) => (!o.paid && !o.ship_status ? 4 : RK[o.ship_status] ?? 3);
+    const rows = pending().filter((o) => !vOff(vo0(o))).sort((a, b) => rk(a) - rk(b));
     ["coupang", "naver", "bigfood"].forEach((k) => { const b = document.querySelector(`#sv-pend [data-ocgo="${k}"]`); if (b) b.hidden = vOff(k); });
-    $("#pend-title").textContent = paid ? "상품 입고" : "입고대기/결제 완료";
-    $("#pend-hint").textContent = paid ? "결제를 마치고 아직 다 들어오지 않은 주문입니다. 물건이 오면 📥 입고를 누르세요." : "주문은 했지만 아직 결제 전인 주문입니다. 결제하면 💳 결제 완료를 누르세요.";
+    $("#pend-title").textContent = "상품 입고";
+    $("#pend-hint").textContent = "도착한 것부터 위에 보여요. 물건이 오면 📥 입고를 누르세요. 쿠팡은 결제·배송 상태가 자동으로 바뀝니다. (결제 전 주문은 결제하면 자동으로 넘어가요. 다른 쇼핑몰은 💳 결제 완료를 눌러 주세요)";
     $("#pend-count").textContent = rows.length + "건";
     $("#pend-cols").innerHTML = ["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("");
     const cardOf = (o) => {
@@ -629,7 +631,7 @@
         <div class="pc-name">${esc(p.name)}${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
         <div class="pc-info"><span class="pc-big">${o.amount}<small>${esc(unit)}</small></span><span class="muted">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span></div>
         <div class="muted pc-sub">${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</div>
-        <div class="pc-act">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
+        <div class="pc-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${o.paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     };
     // 구매처별 묶음 (부족 재고와 같은 모양: 1 쿠팡 / 2 네이버 / 3 빅푸드 …)
     const vo = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
@@ -642,7 +644,7 @@
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       const ph0 = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
       const ph = /^https?:\/\//i.test(p.link || "") ? `<a class="ph-go" href="${esc(p.link)}" target="_blank" rel="noopener" title="제품 페이지로 이동">${ph0}</a>` : ph0;
-      return `<div class="plr${fxCls(o)}">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><span class="acts">${paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
+      return `<div class="plr${fxCls(o)}">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><span class="acts">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${o.paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
     };
     $("#pend-list").innerHTML = rows.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;

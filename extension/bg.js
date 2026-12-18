@@ -611,6 +611,92 @@ async function pollOrders() {
   } catch (e) {} finally { clearInterval(keep); running = false; }
 }
 
+// ---- 쿠팡 자동 확인: 쿠팡 주문 데이터를 몇 분마다 읽어서 우리 주문의 결제·배송 상태를 맞춥니다 (읽기만 함, 재고는 건드리지 않음) ----
+// 기본은 저장함(상태·결제 칸만). 미리보기로 바꾸려면 확장 프로그램 콘솔에서 chrome.storage.local.set({cpWrite:false})
+const CP_STATE = { WAIT_PAYMENT: "결제전", BEFORE_PAYMENT: "결제전", ASYNC_REQUESTED: "결제전", ASYNC_REPAYMENT: "결제전", ACCEPT: "결제완료", INSTRUCT: "배송준비", DEPARTURE_3P: "배송준비", DEPARTURE: "배송중", DELIVERING: "배송중", NON_TRACKING: "배송중", FINAL_DELIVERY: "배송완료" };
+const kstDay = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+function cpItems(list) {   // 쿠팡 주문 목록 → 상품 줄 (개인정보 칸은 읽지 않음)
+  const out = [];
+  for (const o of list || []) {
+    const at = typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt); if (!isFinite(at)) continue;
+    for (const g of o.deliveryGroupList || []) for (const p of g.productList || []) out.push({
+      at, vid: String(p.vendorItemId || ""), pid: String(p.productId || ""), nm: normN(p.vendorItemName || p.productName), qty: Number(p.quantity) || 1,
+      lost: (Number(p.cancelQuantity) || 0) + (Number(p.oosCancelQuantity) || 0), st: (g.groupStatus && g.groupStatus.status) || "",
+      eta: g.estimatedDeliveryDate || null, pdd: (g.pddMessage && g.pddMessage.message) || "" });
+  }
+  return out;
+}
+// pend: [{id, created_at, paid, ship_status, ship_eta, amount, link, note}] → 바꿀 것들 [{id, via, ns, paid, eta, ...}]
+function cpMatch(pend, items) {
+  const used = new Set(), res = [], none = [];
+  const list = pend.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  for (const o of list) {
+    const day = kstDay(new Date(o.created_at).getTime()), t0 = Date.parse(day + "T00:00:00+09:00");
+    const nk = (String(o.note || "").match(/⟦site\|coupang\|[^|]*\|([^|⟧]*)/) || [])[1] || "", key = normN(nk);
+    const pid = ((o.link || "").match(/\/vp\/products\/(\d+)/) || [])[1] || "", vid = ((o.link || "").match(/vendorItemId=(\d+)/) || [])[1] || "";
+    const free = items.map((it, k) => ({ it, k })).filter(({ k }) => !used.has(k));
+    let a = [], via = "";
+    // 이름 대조는 가져온 주문(스캔 기간 3일)이라 3일 전까지, 번호 대조는 담은 날 이후만 허용
+    if (key) { a = free.filter(({ it }) => it.at >= t0 - 3 * 86400000 && it.nm.length >= 8 && (key.startsWith(it.nm.slice(0, 24)) || it.nm.startsWith(key.slice(0, 24)))); if (a.length) via = "name"; }
+    if (!a.length && vid) { a = free.filter(({ it }) => it.at >= t0 && it.vid === vid); if (a.length) via = "vid"; }
+    if (!a.length && pid) { a = free.filter(({ it }) => it.at >= t0 && it.pid === pid); if (a.length) via = "pid"; }
+    if (!a.length) { none.push(o.id); continue; }
+    a.sort((x, y) => (x.it.qty === Number(o.amount) ? 0 : 1) - (y.it.qty === Number(o.amount) ? 0 : 1) || Math.abs(x.it.at - t0) - Math.abs(y.it.at - t0));
+    const { it, k } = a[0]; used.add(k);
+    if (it.lost >= it.qty) continue;   // 전부 취소된 줄은 건드리지 않음
+    const ns = CP_STATE[it.st]; if (!ns) continue;
+    const eta = ns === "배송완료" ? "" : (it.pdd || (it.eta ? new Date(it.eta + 9 * 3600000).toISOString().slice(5, 10).replace("-", "/") + " 도착" : ""));
+    const paid = ns !== "결제전";
+    const ship = ns === "결제전" || ns === "결제완료" ? (o.ship_status || "") : ns;   // 결제전·결제완료는 배송 칸을 비워 둠
+    const shipNew = ns === "결제완료" ? "결제완료" : ship;
+    if ((paid && !o.paid) || shipNew !== (o.ship_status || "") || (eta || "") !== (o.ship_eta || "")) res.push({ id: o.id, via, ns, paid, ship: shipNew, eta, wasPaid: !!o.paid, wasShip: o.ship_status || "" });
+  }
+  return { changes: res, none };
+}
+async function coupangAutoSync(force) {
+  if (running || cphBusy) return;
+  const st = await chrome.storage.local.get(["cpLast", "cpWrite", "autoOff"]); if (st.autoOff && !force) return;
+  if (!force && Date.now() - (st.cpLast || 0) < 12 * 60000) return;   // 12분에 한 번 (이 확인 전에는 서버를 부르지 않음)
+  await chrome.storage.local.set({ cpLast: Date.now() });
+  let pend;
+  try {
+    const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,paid,created_at,note,ship_status,ship_eta,supplier&order=created_at.asc`);
+    const ps = await productsOfLink((os || []).map((o) => o.product_id));
+    pend = (os || []).map((o) => { const p = ps.get(o.product_id); return p && vkeyOf(p.vendor || o.supplier) === "coupang" ? Object.assign({}, o, { link: p.link || "" }) : null; }).filter(Boolean);
+  } catch (e) { return; }
+  if (!pend.length) return;
+  const oldest = Math.min(...pend.map((o) => new Date(o.created_at).getTime())) - 3 * 86400000;
+  let tab = null, items = [];
+  try {
+    tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
+    await cphReady(tab.id, 30000, true);
+    if (/login|signin|sign-in|member/i.test((await chrome.tabs.get(tab.id)).url || "")) throw new Error("쿠팡 로그인 필요");
+    const years = [...new Set([new Date().getFullYear(), new Date(oldest).getFullYear()])];
+    for (const y of years) for (let i = 0; i < 12; i++) {
+      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {
+        try { const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
+          const res = await fetch("/ssr/api/myorders/model/page?requestYear=" + y + "&pageIndex=" + i + "&size=5", { credentials: "include", headers: h }); if (!res.ok) return { err: res.status };
+          const t = await res.text(); return { j: JSON.parse(t.replace(/([:\[,]\s*)(-?[0-9]{16,})(?=\s*[,\]}])/g, '$1"$2"')) }; } catch (e) { return { err: String(e).slice(0, 40) }; } } });
+      const v = r && r.result; if (!v || !v.j) throw new Error("쿠팡 응답 없음" + (v && v.err ? " (" + v.err + ")" : ""));
+      const L = v.j.orderList || []; if (!L.length) break;
+      items = items.concat(cpItems(L));
+      const times = L.map((o) => (typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt))).filter(isFinite);
+      if (times.length && Math.min(...times) < oldest) break;
+      await sleep(600 + Math.random() * 600);
+    }
+  } catch (e) { await chrome.storage.local.set({ cpPreview: { at: Date.now(), error: String(e.message || e).slice(0, 80) } }); return; }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); }
+  const { changes, none } = cpMatch(pend, items);
+  const w = st.cpWrite !== false;
+  if (w) for (const c of changes) await api(`/rest/v1/orders?id=eq.${c.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ paid: c.paid || c.wasPaid, ship_status: c.ship || null, ship_eta: c.eta || null, ship_at: new Date().toISOString() }) }).catch(() => {});
+  await chrome.storage.local.set({ cpPreview: { at: Date.now(), write: w, lines: items.length, pending: pend.length, changes: changes.length, none: none.length, gone: none.filter((id) => (pend.find((o) => o.id === id) || {}).paid && /site\|coupang/.test((pend.find((o) => o.id === id) || {}).note || "")).length } });
+}
+async function productsOfLink(ids) {
+  const u = [...new Set(ids.filter(Boolean))]; if (!u.length) return new Map();
+  const ps = await api(`/rest/v1/products?id=in.(${u.join(",")})&select=id,name,vendor,link`);
+  return new Map((ps || []).map((p) => [p.id, p]));
+}
+
 // 채팅 알림이 오면 최소화된 채팅 창(앱 창)을 복원해서 화면 중앙 맨 앞으로 가져옵니다
 async function raiseChat(sender) {
   try {
@@ -1115,4 +1201,4 @@ chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); chrome.
 chrome.runtime.onStartup.addListener(() => { setAlarm(); paintBadge(); });
 chrome.storage.onChanged.addListener((c) => { if (c.profileName) paintBadge(); });
 paintBadge();
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).catch(() => {}); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).then(() => coupangAutoSync()).catch(() => {}); });

@@ -118,7 +118,7 @@
     scrollEnd();
   }
   async function catchUp() {
-    loadNames();
+    if (!namesOk) loadNames();   // 데이터 줄이기: 이름 설정은 한 번 읽었으면 다시 읽지 않음
     if (!lastAt) return load();
     const { data } = await sb().from("chat_messages").select("*").is("deleted_at", null).gt("created_at", lastAt).order("created_at");
     (data || []).forEach(onIncoming);
@@ -196,7 +196,7 @@
     });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && started) { catchUp(); if (chatVisible()) markRead(); } });
     window.addEventListener("online", () => started && catchUp());
-    setInterval(() => { if (started && document.visibilityState === "visible") catchUp(); }, 30000);
+    setInterval(() => { if (started && document.visibilityState === "visible") catchUp(); }, 90000);   // 데이터 줄이기: 30초 → 90초 (새 글은 실시간 연결로 바로 옴)
     // 채팅 말풍선 · 별도 창
     const panel = $("#chat-panel");
     const openPanel = () => { panel.hidden = false; $("#chat-panel-body").appendChild(box()); markRead(); scrollEnd(); inp.focus(); };
