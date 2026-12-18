@@ -193,17 +193,44 @@
 
   // ---- 사이트엔 있는데 앱엔 주문 기록이 없는 품목: 자동 등록(이름이 하나로 맞을 때) + 직접 고르기 ----
   // 직접 고른 이름 연결 기억: 사이트 상품명 → 앱 상품 (store_settings.opts_json.nameMap, 폰·PC 공통)
-  const NM_LS = "pcb_namemap", nmKey = (it) => (it.vendor || "") + "|" + norm(it.name);
-  let nameMap = (() => { try { return JSON.parse(localStorage.getItem(NM_LS) || "{}"); } catch (e) { return {}; } })();
-  (async () => { try { const { data } = await Store.client().from("store_settings").select("opts_json").maybeSingle(); const m = data && data.opts_json && data.opts_json.nameMap; if (m) { nameMap = Object.assign({}, nameMap, m); localStorage.setItem(NM_LS, JSON.stringify(nameMap)); } } catch (e) {} })();
-  async function rememberName(it, p) {
-    nameMap[nmKey(it)] = p.id; try { localStorage.setItem(NM_LS, JSON.stringify(nameMap)); } catch (e) {}
+  // ---- 이름 학습: ① 수량(", 1개")을 뺀 이름으로 기억 ② 직접 고른 이름의 핵심 단어를 상품에 학습(비슷하면 같은 상품으로 인식) ----
+  const NM_LS = "pcb_namemap", AM_LS = "pcb_aliasmap";
+  const coreOf = (name) => { let t = String(name || "").trim(); for (let i = 0; i < 3; i++) t = t.replace(/[,，]\s*\d+\s*(개|팩|세트|병|박스|봉|입|ea|EA|통|캔|포)\s*$/, "").replace(/\s+\d+\s*(개|팩|세트|박스)\s*$/, ""); return t; };
+  const nmKey = (it) => (it.vendor || "") + "|" + norm(coreOf(it.name));
+  const nmKeyOld = (it) => (it.vendor || "") + "|" + norm(it.name);
+  const toks = (name) => [...new Set(String(coreOf(name)).toLowerCase().split(/[^0-9a-z가-힣.]+/).map((t) => t.replace(/^\.+|\.+$/g, "")).filter((t) => t.length >= 2 || /\d/.test(t)))];
+  const sim = (a, b) => { const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach((t) => { if (B.has(t)) n++; }); return n < 2 ? 0 : n / (A.size + B.size - n); };
+  const jget = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { return {}; } };
+  let nameMap = jget(NM_LS), aliasMap = jget(AM_LS);   // aliasMap: 상품 id → 학습한 사이트 이름 목록
+  const saveLocal = () => { try { localStorage.setItem(NM_LS, JSON.stringify(nameMap)); localStorage.setItem(AM_LS, JSON.stringify(aliasMap)); } catch (e) {} };
+  (async () => { try { const { data } = await Store.client().from("store_settings").select("opts_json").maybeSingle(); const o = data && data.opts_json; if (o && o.nameMap) nameMap = Object.assign({}, nameMap, o.nameMap); if (o && o.aliasMap) aliasMap = Object.assign({}, aliasMap, o.aliasMap); saveLocal(); } catch (e) {} })();
+  async function saveMaps() {
+    saveLocal();
     try {
       const sb = Store.client(), { data: row } = await sb.from("store_settings").select("user_id,opts_json").maybeSingle();
-      const all = Object.assign({}, (row && row.opts_json) || {}); all.nameMap = Object.assign({}, all.nameMap || {}, { [nmKey(it)]: p.id });
+      const all = Object.assign({}, (row && row.opts_json) || {}); all.nameMap = nameMap; all.aliasMap = aliasMap;
       if (row) await sb.from("store_settings").update({ opts_json: all, updated_at: new Date().toISOString() }).eq("user_id", row.user_id);
       else { const { data: ss } = await sb.auth.getSession(); await sb.from("store_settings").insert({ user_id: ss.session.user.id, opts_json: all }); }
     } catch (e) {}
+  }
+  async function rememberName(it, p) {
+    nameMap[nmKey(it)] = p.id;
+    const list = (aliasMap[p.id] = aliasMap[p.id] || []), c = it.vendor + "|" + toks(it.name).join(" ");
+    if (toks(it.name).length >= 2 && !list.includes(c)) list.push(c);
+    if (list.length > 6) list.shift();
+    await saveMaps();
+  }
+  // 학습한 이름과 비슷한 앱 상품 찾기 (핵심 단어가 75% 이상 겹치면 같은 상품)
+  function learnedProduct(it, cache) {
+    const t = toks(it.name); if (t.length < 2) return null;
+    let best = null, bs = 0;
+    cache.forEach((p) => (aliasMap[p.id] || []).forEach((c) => { const i = c.indexOf("|"); if (c.slice(0, i) !== it.vendor) return; const sc = sim(t, c.slice(i + 1).split(" ")); if (sc >= 0.75 && sc > bs) { bs = sc; best = p; } }));
+    return best;
+  }
+  async function forgetName(key, pid) {
+    Object.keys(nameMap).forEach((k) => { if (nameMap[k] === pid && (key === "*" || k === key)) delete nameMap[k]; });
+    if (key === "*") delete aliasMap[pid]; else if (aliasMap[pid]) { aliasMap[pid] = aliasMap[pid].filter((c) => c !== key); if (!aliasMap[pid].length) delete aliasMap[pid]; }
+    await saveMaps();
   }
   const iKey = (it) => ["site", it.vendor, it.date || "", String(it.name || "").replace(/\s+/g, "").slice(0, 40), it.price || ""].join("|");
   const DAY = 86400000;
@@ -219,7 +246,7 @@
       // 같은 이름·같은 업체로 중복 등록된 상품은 하나로 봅니다 (열린 주문이 있는 쪽을 우선)
       const all = cache.filter((p) => (!vkey(p.vendor) || vkey(p.vendor) === it.vendor) && nameHit(p.name, it.name)), grp = new Map();
       all.forEach((p) => { const g = norm(p.name) + "|" + vkey(p.vendor); (grp.get(g) || grp.set(g, []).get(g)).push(p); });
-      const mp = nameMap[nmKey(it)] && cache.find((p) => p.id === nameMap[nmKey(it)]);
+      const mid = nameMap[nmKey(it)] || nameMap[nmKeyOld(it)], mp = (mid && cache.find((p) => p.id === mid)) || learnedProduct(it, cache);
       const cands = mp ? [mp] : [...grp.values()].map((arr) => arr.find((p) => orders.some((o) => o.product_id === p.id && !o.cancelled && !o.received)) || arr[0]);
       const groupIds = (p) => (grp.get(norm(p.name) + "|" + vkey(p.vendor)) || [p]).map((q) => q.id);
       const idate = it.date ? new Date(it.date).getTime() : today;
@@ -299,14 +326,26 @@
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span></li>`).join("")}</ul>`;
     stat = { deliv: deliv.length, paidNow: (doneBox || autoDone) + imported, miss: missUnpaid.length, unpaid: unpaid.length };
     if (fin && !fin.ack) html = `<div class="oc-fin"><div class="of-h">✅ 확인 끝났어요</div><div class="of-big">배송 도착 ${stat.deliv}건</div><div class="of-sub">결제 확인 ${stat.paidNow}건 · 못 찾음 ${stat.miss}건</div>${fin.auto ? '<div class="of-cnt" id="of-cnt">볼 결과가 없어서 10초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)</div>' : ""}</div>` + html;
+    // 🧠 학습한 이름 (잘못 연결된 건 지울 수 있음)
+    { const { cache } = window.StockData.get(), ids = Object.keys(aliasMap).filter((id) => cache.some((q) => q.id === id) && (aliasMap[id] || []).length);
+      if (ids.length) html += `<details class="oc-learn"><summary class="muted">🧠 학습한 이름 ${ids.length}개 상품 (잘못 연결됐으면 지우세요)</summary><ul class="list">${ids.map((id) => { const q = cache.find((x) => x.id === id); return `<li class="prod"><span><b>${esc(q.name)}</b><br /><small class="muted">${aliasMap[id].map((c) => esc(c.split("|")[1])).join(" / ")}</small></span><button type="button" class="btn small" data-forget="${id}">🗑 학습 지우기</button></li>`; }).join("")}</ul></details>`; }
     // 체크 상태 유지: 같은 목록이면 다시 그리지 않음
     const key = (fin ? (fin.ack ? "a" : "f") : "") + "|" + doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
+    $("#oc-body").querySelectorAll("[data-forget]").forEach((b) => b.addEventListener("click", async () => {
+      const q = window.StockData.get().cache.find((x) => x.id === b.dataset.forget);
+      if (!confirm(`'${q ? q.name : "이 상품"}'에 학습된 이름을 모두 지울까요?\n(다음부터는 이름이 달라도 자동으로 못 맞추고, 직접 고르면 다시 학습해요)`)) return;
+      b.disabled = true; await forgetName("*", b.dataset.forget); $("#oc-body").dataset.k = ""; draw();
+    }));
     $("#oc-body").querySelectorAll("[data-xreg]").forEach((b) => b.addEventListener("click", async () => {
       const x = extraMap.get(b.dataset.xreg), sel = $(`[data-xp="${b.dataset.xreg}"]`), pid = sel && sel.value; if (!x) return;
       if (!pid) { say("먼저 오른쪽에서 상품을 고르세요."); return; }
-      const p = window.StockData.get().cache.find((q) => q.id === pid); if (!p) return; b.disabled = true;
+      const p = window.StockData.get().cache.find((q) => q.id === pid); if (!p) return;
+      { const amt = Number(x.it.qty) || 1, t0 = x.it.date ? new Date(x.it.date).getTime() : Date.now();   // 이미 같은 주문을 등록했는지 확인 (중복 등록 방지)
+        const dup = window.StockData.get().orders.find((o) => o.product_id === p.id && !o.cancelled && Number(o.amount) === amt && Math.abs(new Date(o.created_at).getTime() - t0) <= 3 * DAY);
+        if (dup && !confirm(`'${p.name}' ${amt}개 주문이 ${new Date(dup.created_at).toLocaleDateString("ko-KR")}에 이미 등록돼 있어요.\n같은 주문이면 중복이에요. 그래도 또 등록할까요?`)) return; }
+      b.disabled = true;
       try { await addOrderFrom(x.it, p); rememberName(x.it, p); imported++; say(`✅ ${p.name} 주문으로 등록했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("등록 실패: " + e.message); b.disabled = false; }
     }));
