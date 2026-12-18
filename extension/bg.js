@@ -905,7 +905,7 @@ async function cphGmarket(m) {
         if (!list.length || !fresh) break;
         if (last && n >= last) break;
         if (n === 400) truncated = true;
-        await sleep(600 + Math.random() * 400);
+        await sleep(350 + Math.random() * 250);
       }
     }
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
@@ -933,7 +933,7 @@ async function cphSt11(m) {
       rows = rows.concat(pageRows);
       if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: rows.length });
       if (n === 400) truncated = true;
-      await sleep(400 + Math.random() * 300);
+      await sleep(350 + Math.random() * 250);
     }
     rows.sort((x, z) => (z.date || 0) - (x.date || 0));
     await cphEmit({ type: "cph-result", vendor: "st11", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
@@ -992,7 +992,7 @@ async function cphNaver(m) {
       if (!fresh || older === items.length) break;
       if (total && n >= total) break;
       if (n === 600) truncated = true;
-      await sleep(600 + Math.random() * 400);
+      await sleep(350 + Math.random() * 250);
     }
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));
     await cphEmit({ type: "cph-result", vendor: "naver", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
@@ -1053,7 +1053,7 @@ async function cphRun(m) {
         if (oldest !== Infinity && oldest < t0) break;   // 이 쪽의 주문이 이미 시작일보다 옛것이면 더 읽을 필요 없음(최신순)
         i = typeof j.nextPageIndex === "number" && j.nextPageIndex > i ? j.nextPageIndex : i + 1;
         if (turn === 399) truncated = true;
-        await sleep(600 + Math.random() * 400);
+        await sleep(350 + Math.random() * 250);
       }
     }
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));

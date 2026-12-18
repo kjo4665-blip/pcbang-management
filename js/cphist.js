@@ -45,7 +45,8 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6}
 .cph-feed.done{overflow-y:auto}
 .cph-item.new{animation:cphIn .4s ease-out}@keyframes cphIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.cph-bars div{transition:background .3s}.cph-bars.fin div{transition:none}
+.cph-bars div{transition:height .45s cubic-bezier(.2,.8,.2,1),background .3s}
+.cph-steps{margin:12px 0 0 20px;display:grid;gap:12px;font-size:14px;line-height:1.6}.cph-steps a{color:#c47f00;font-weight:700}.cph-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.cph-row input{flex:1;min-width:200px;border:1px solid #e3d6bd;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}.cph-steps code{background:#fff3d6;border-radius:5px;padding:1px 5px;font-size:12px}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
 .cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
 `;
@@ -97,7 +98,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
     const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${VN[S.vendor]}에서 가져오기</button>`;
     const keep = S.busy ? document.getElementById("cph-out") : null;
-    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
+    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>${guideHtml()}`;
     if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
@@ -150,22 +151,53 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     X.writeFile(wb, names(res).file + ".xlsx");
   }
   // 구글 드라이브 저장: 사장님 구글 계정의 Apps Script(웹 앱)가 폴더를 만들고 파일을 저장합니다. 주소·열쇠는 이 크롬에만 저장(코드에 넣지 않음).
+  const GS_CODE = "// 구매내역(쿠팡·네이버) → 구글 스프레드시트 저장용 Apps Script (사장님 구글 계정에서 한 번만 설정)\n// 폴더 \"쿠팡구매내역2026년\"(또는 네이버구매내역…) 이 없으면 만들고, 그 안에 구글 스프레드시트를 만듭니다.\n// 같은 이름의 시트가 이미 있으면 휴지통으로 보내고 새로 만듭니다.\n// 아래 TOKEN 을 사장님만 아는 긴 문자로 바꾼 뒤, 관리자 사이트의 '드라이브 연결 설정'에 같은 값을 넣으세요.\nconst TOKEN = \"여기에-사장님만-아는-긴-문자를-넣으세요\";\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse(e.postData.contents);\n    if (!TOKEN || TOKEN.indexOf(\"여기에\") === 0) return out({ ok: false, error: \"스크립트의 TOKEN 을 먼저 바꿔 주세요\" });\n    if (d.token !== TOKEN) return out({ ok: false, error: \"열쇠(TOKEN)가 달라요\" });\n    const bad = /[\\\\\\/:*?\"<>|]/g;\n    const folderName = String(d.folder || \"\").replace(bad, \"\").slice(0, 60);\n    const fileName = String(d.name || \"\").replace(bad, \"\").slice(0, 100);\n    if (!folderName || !fileName || !Array.isArray(d.sheets) || !d.sheets.length) return out({ ok: false, error: \"내용이 올바르지 않아요\" });\n    const it = DriveApp.getFoldersByName(folderName);\n    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);\n    let replaced = false;\n    const old = folder.getFilesByName(fileName);\n    while (old.hasNext()) { const f = old.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { f.setTrashed(true); replaced = true; } }\n    const ss = SpreadsheetApp.create(fileName);\n    d.sheets.forEach(function (sh, i) {\n      const vals = sh.values || [];\n      const w = vals.reduce(function (m, r) { return Math.max(m, r.length); }, 1);\n      const rows = vals.map(function (r) { const x = r.slice(); while (x.length < w) x.push(\"\"); return x; });\n      const ws = i === 0 ? ss.getSheets()[0].setName(String(sh.name).slice(0, 50)) : ss.insertSheet(String(sh.name).slice(0, 50));\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setValues(rows);\n      ws.setFrozenRows(1); ws.getRange(1, 1, 1, w).setFontWeight(\"bold\");\n      for (let c = 1; c <= w; c++) ws.autoResizeColumn(c);\n    });\n    const file = DriveApp.getFileById(ss.getId());\n    folder.addFile(file); DriveApp.getRootFolder().removeFile(file);\n    return out({ ok: true, url: ss.getUrl(), replaced: replaced });\n  } catch (err) { return out({ ok: false, error: String(err && err.message || err).slice(0, 120) }); }\n}\nfunction doGet() { return out({ ok: true, hello: \"구매내역 스프레드시트 저장용\" }); }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
   const DK = "cph_drive_url", DT = "cph_drive_token";
-  function driveSet(force) {
-    let u = localStorage.getItem(DK) || "", t = localStorage.getItem(DT) || "";
-    if (!u || force) {
-      u = (window.prompt("구글 드라이브 저장용 웹 앱 주소(https://script.google.com/…/exec)를 붙여 넣어 주세요", u) || "").trim();
-      if (!u) return null;
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { S.dmsg = "주소 모양이 달라요. https://script.google.com/macros/s/…/exec 로 끝나는 주소여야 해요."; S.dbad = true; view(); return null; }
-      t = (window.prompt("설정한 비밀 열쇠(TOKEN)를 입력해 주세요", t) || "").trim();
-      if (!t) return null;
-      localStorage.setItem(DK, u); localStorage.setItem(DT, t);
+  const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  function rndToken() { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); }
+  function guideOpen() {
+    S.guide = true; S.gu = localStorage.getItem(DK) || ""; S.gt = localStorage.getItem(DT) || rndToken(); S.gmsg = ""; S.gbad = false; view();
+    const g = document.getElementById("cph-guide"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function guideHtml() {
+    if (!S.guide) return "";
+    const A = (h, t) => `<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
+    return `<div class="card" id="cph-guide"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">🔗 구글 스프레드시트 저장 연결 설정 (한 번만)</b><button class="cph-chip" id="cph-gclose">닫기</button></div>
+<ol class="cph-steps">
+<li><b>열쇠 정하기</b> — 아래 칸의 열쇠를 그대로 쓰시면 돼요. (다른 사람에게 알려 주지 마세요)<div class="cph-row"><input id="cph-gt" value="${esc(S.gt || "")}" spellcheck="false"><button class="cph-chip" id="cph-ggen">새로 만들기</button></div></li>
+<li><b>구글 Apps Script 열기</b> — ${A("https://script.google.com/home/projects/create", "여기를 눌러 새 프로젝트 열기")} (사장님 구글 계정으로 로그인)</li>
+<li><b>코드 붙여 넣기</b> — 아래 <b>코드 복사</b>를 누르고, 열린 화면의 코드 칸에서 기존 글을 모두 지운 뒤 붙여 넣기(Ctrl+V)하고 저장(Ctrl+S).<div class="cph-row"><button class="cph-chip on" id="cph-gcopy">코드 복사 (열쇠 포함)</button></div></li>
+<li><b>배포하기</b> — 오른쪽 위 <b>배포 → 새 배포</b> → 톱니바퀴 <b>유형: 웹 앱</b> → 실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → <b>배포</b>. 구글이 승인을 물으면 직접 <b>액세스 승인 → 고급 → 이동 → 허용</b>을 눌러 주세요.</li>
+<li><b>주소 복사해 붙여 넣기</b> — 배포가 끝나면 나오는 <b>웹 앱 주소</b>(<code>https://script.google.com/…/exec</code>)를 복사해서 아래에 붙여 넣으세요.<div class="cph-row"><input id="cph-gu" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.gu || "")}" spellcheck="false"></div></li>
+<li><b>시험하고 저장</b><div class="cph-row"><button class="cph-chip" id="cph-gtest">연결 시험</button><button class="cph-chip on" id="cph-gsave">저장하고 닫기</button></div></li></ol>
+<div class="cph-note" id="cph-gmsg" style="display:${S.gmsg ? "block" : "none"}${S.gbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.gmsg || "")}</div>
+<p class="muted" style="font-size:12.5px">주소와 열쇠는 이 크롬에만 저장돼요. 이미 만들어 두셨다면 ${A("https://script.google.com/home", "내 프로젝트")}에서 <b>배포 → 배포 관리</b>로 주소를 다시 볼 수 있어요. 코드를 바꿨다면 <b>배포 관리 → 연필 → 새 버전 → 배포</b>를 눌러야 적용돼요.</p></div>`;
+  }
+  async function guideAct(id) {
+    if (id === "cph-gclose") { S.guide = false; return view(); }
+    if (id === "cph-ggen") { S.gt = rndToken(); return view(); }
+    if (id === "cph-gcopy") {
+      const t = (S.gt || "").trim(); if (!t) { S.gmsg = "열쇠 칸이 비어 있어요."; S.gbad = true; return view(); }
+      try { await navigator.clipboard.writeText(GS_CODE.replace(/const TOKEN = "[^"]*";/, 'const TOKEN = "' + t.replace(/["\\]/g, "") + '";')); S.gmsg = "코드를 복사했어요. Apps Script 화면에 붙여 넣으세요."; S.gbad = false; } catch (e) { S.gmsg = "복사하지 못했어요."; S.gbad = true; }
+      return view();
     }
-    return { u, t };
+    const u = (S.gu || "").trim(), t = (S.gt || "").trim();
+    if (id === "cph-gtest" || id === "cph-gsave") {
+      if (!URL_RE.test(u)) { S.gmsg = "주소 모양이 달라요. https://script.google.com/macros/s/…/exec 로 끝나는 주소여야 해요."; S.gbad = true; return view(); }
+      if (!t) { S.gmsg = "열쇠 칸이 비어 있어요."; S.gbad = true; return view(); }
+      if (id === "cph-gtest") {
+        S.gmsg = "연결 확인 중…"; S.gbad = false; view();
+        try { const r = await fetch(u, { redirect: "follow" }), j = await r.json(); S.gmsg = j && j.ok ? "✅ 연결됐어요. 저장하고 닫기를 눌러 주세요." : "응답이 이상해요. 배포 설정(액세스: 모든 사용자)을 확인해 주세요."; S.gbad = !(j && j.ok); }
+        catch (e) { S.gmsg = "연결하지 못했어요. 배포 설정(웹 앱 / 액세스: 모든 사용자)과 주소를 확인해 주세요."; S.gbad = true; }
+        return view();
+      }
+      localStorage.setItem(DK, u); localStorage.setItem(DT, t); S.guide = false; S.dmsg = "✅ 연결 설정을 저장했어요. 이제 구글 스프레드시트 저장을 눌러 주세요."; S.dbad = false; return view();
+    }
   }
   async function saveDrive() {
     const res = S.res; if (!res) return;
-    const c = driveSet(false); if (!c) return;
+    const c = { u: localStorage.getItem(DK) || "", t: localStorage.getItem(DT) || "" };
+    if (!URL_RE.test(c.u) || !c.t) { S.dmsg = "먼저 구글 연결 설정을 한 번 해 주세요."; S.dbad = false; guideOpen(); return; }
     S.drive = true; S.dmsg = "구글 스프레드시트로 만드는 중…"; S.dbad = false; view();
     try {
       const { sheets } = await book(res), nm = names(res);
@@ -183,10 +215,10 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   }
 
   // ---- 읽는 중 실시간 표시: 상품이 하나씩 쌓이고 막대가 조금씩 자랍니다 (전체를 다시 그리지 않음) ----
-  const L = { q: [], timer: null, raf: 0, disp: new Map(), dsum: 0, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
+  const L = { shown: false, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
   const bucketOf = (ms, single) => { const d = new Date(ms); return single ? String(d.getDate()) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
   function liveInit() {
-    L.q = []; clearInterval(L.timer); L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; L.disp = new Map(); L.dsum = 0; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
+    L.shown = false; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
     const st = stats({ rows: [], t0: S.run.t0, t1: S.run.t1 });
     L.single = new Date(S.run.t0).getFullYear() === new Date(S.run.t1 - 1).getFullYear() && new Date(S.run.t0).getMonth() === new Date(S.run.t1 - 1).getMonth();
     L.keys = st.months.map((m) => m[0]);
@@ -196,53 +228,29 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cph-lb">${st.months.map(([k, v, lab]) => `<div data-k="${esc(k)}" style="height:0%"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 <div class="cph-feed" id="cph-lf"></div></div>`;
   }
-  function liveRow(r) {
+  function liveRow(r, i) {
     if (r.cancel) L.canc.add(r.order); else { L.sum += r.amount || 0; L.orders.add(r.order); if (r.date !== null) { const k = bucketOf(r.date, L.single); L.bk.set(k, (L.bk.get(k) || 0) + (r.amount || 0)); } }
     const f = document.getElementById("cph-lf"); if (!f) return;
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
-    const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : "");
+    const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : ""); d.style.animationDelay = Math.min(i || 0, 12) * 45 + "ms";
     d.innerHTML = `${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
-    f.appendChild(d); L.go = true;   // 화면 갱신(스크롤·막대·숫자)은 프레임마다 부드럽게 따라감
+    f.appendChild(d);
   }
-  // 프레임마다 조금씩: 쪽 하나가 한꺼번에 와도 다음 쪽이 올 때까지 고르게 풀어서 보여 줌
-  let lastTs = 0, budget = 0;
-  function liveFrame(ts) {
-    L.raf = 0;
-    const dt = Math.min(0.1, lastTs ? (ts - lastTs) / 1000 : 0.016); lastTs = ts;
-    if (L.q.length) {
-      const rate = Math.min(45, Math.max(5, L.q.length / 1.3));   // 초당 줄 수: 밀린 만큼 1.3초 안에 비우되 너무 빠르거나 느리지 않게
-      budget += rate * dt;
-      while (budget >= 1 && L.q.length) { liveRow(L.q.shift()); budget -= 1; }
-    } else budget = 0;
-    let moving = L.q.length > 0;
-    // 목록: 맨 아래로 부드럽게 따라 내려감
-    const f = document.getElementById("cph-lf");
-    if (f) { const t = f.scrollHeight - f.clientHeight, gap = t - f.scrollTop; if (gap > 0.5) { f.scrollTop += Math.max(0.6, gap * 0.14); moving = true; } }
-    // 막대: 목표 높이로 서서히 (가장 높은 막대가 바뀌어도 같이 부드럽게)
+  // 읽는 즉시 보여 줌: 쪽이 도착하는 대로 목록·막대·숫자를 바로 갱신 (부드러움은 CSS 효과로만)
+  function liveFeed(rows) {
+    rows.forEach((r, i) => liveRow(r, i)); L.shown = true;
+    const f = document.getElementById("cph-lf"); if (f) f.scrollTo({ top: f.scrollHeight, behavior: "smooth" });
+    const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    set("cph-k1", L.orders.size + "건"); set("cph-k2", won(L.sum));
+    if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
     const bars = document.getElementById("cph-lb");
     if (bars) {
       const max = Math.max(1, ...L.keys.map((k) => L.bk.get(k) || 0)); let top = "", tv = 0;
       L.keys.forEach((k) => { const v = L.bk.get(k) || 0; if (v > tv) { tv = v; top = k; } });
-      bars.querySelectorAll("[data-k]").forEach((e) => {
-        const k = e.dataset.k, goal = (L.bk.get(k) || 0) / max * 100, cur = L.disp.get(k) || 0, nx = Math.abs(goal - cur) < 0.15 ? goal : cur + (goal - cur) * 0.12;
-        if (nx !== cur) moving = true;
-        L.disp.set(k, nx); e.style.height = nx.toFixed(2) + "%"; e.classList.toggle("hi", k === top);
-      });
+      bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
     }
-    // 숫자: 올라가듯이
-    const sd = Math.abs(L.sum - L.dsum) < 1 ? L.sum : L.dsum + (L.sum - L.dsum) * 0.18; if (sd !== L.dsum) moving = true; L.dsum = sd;
-    const set = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; };
-    set("cph-k1", L.orders.size + "건"); set("cph-k2", won(Math.round(L.dsum)));
-    if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
-    if (moving) L.raf = requestAnimationFrame(liveFrame);
-    else { lastTs = 0; liveDone(); }
   }
-  function liveDone() {   // 다 쌓인 뒤에 결과가 도착해 있으면 마무리 화면으로
-    if (!L.pending || L.q.length) return;
-    const d = L.pending; L.pending = null;
-    setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, 700);
-  }
-  function liveFeed(rows) { L.q.push(...rows); if (!L.raf) L.raf = requestAnimationFrame(liveFrame); }
+  function finishRun(d) { setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
   function start() {
     const r = range(); if (!r || r.bad) return;
@@ -263,9 +271,11 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (t.id === "cph-stop") { window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
     if (t.id === "cph-xls") return saveXls().catch((x) => { S.err = "엑셀 저장 실패: " + (x.message || x); view(); });
     if (t.id === "cph-drive") return saveDrive();
-    if (t.id === "cph-dset") { driveSet(true); return view(); }
+    if (t.id === "cph-dset") return guideOpen();
+    if (/^cph-g(close|gen|copy|test|save)$/.test(t.id)) return guideAct(t.id);
     if (t.id === "cph-copy") return copyTsv();
   });
+  root.addEventListener("input", (e) => { if (e.target.id === "cph-gt") S.gt = e.target.value; if (e.target.id === "cph-gu") S.gu = e.target.value; });
   root.addEventListener("change", (e) => {
     if (e.target.id === "cph-from") S.from = e.target.value;
     if (e.target.id === "cph-to") S.to = e.target.value;
@@ -277,9 +287,9 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "ready") { S.ext = true; return; }
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
-    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.22 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
-    if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.raf) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
-    if (d.type === "cph-error") { L.q = []; if (L.raf) cancelAnimationFrame(L.raf); L.raf = 0; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
+    if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.22 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
+    if (d.type === "cph-result") { S.ext = true; finishRun(d); return; }
+    if (d.type === "cph-error") { S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
   function init() {
