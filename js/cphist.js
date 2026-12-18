@@ -135,6 +135,44 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   function names(res) {   // 폴더: 쿠팡구매내역2026년(시작일의 연도) / 파일: 2026년09월01일_2026년09월30일
     return { folder: VN[res.vendor || S.vendor] + "구매내역" + new Date(res.t0).getFullYear() + "년", file: kd(res.t0) + "_" + kd(res.t1 - 86400000) };
   }
+  const imgFx = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? '=IMAGE("' + String(u).replace(/"/g, '""') + '")' : ""; } catch (e) { return ""; } };
+  const WD = "일월화수목금토";
+  // 월별 일별정리: 기간 안의 모든 날짜를 표시, 하루 여러 건이면 여러 줄 + 일 합계(병합)
+  function dailySheets(res) {
+    const out = [], d0 = new Date(res.t0), last = new Date(res.t1 - 86400000);
+    let y = d0.getFullYear(), m = d0.getMonth();
+    const HEAD = ["일", "요일", "사진", "상품명", "수량", "금액", "판매자", "상태", "일 합계"];
+    while (y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth())) {
+      const dim = new Date(y, m + 1, 0).getDate();
+      const from = (y === d0.getFullYear() && m === d0.getMonth()) ? d0.getDate() : 1;
+      const to = (y === last.getFullYear() && m === last.getMonth()) ? last.getDate() : dim;
+      const byDay = new Map();
+      for (const r of res.rows) { if (r.date === null) continue; const dt = new Date(r.date); if (dt.getFullYear() === y && dt.getMonth() === m) { const k = dt.getDate(); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(r); } }
+      const values = [HEAD], merges = [], styles = [], heights = [];
+      let row = 2, total = 0;
+      for (let day = from; day <= to; day++) {
+        const items = byDay.get(day) || [], n = Math.max(1, items.length);
+        const sum = items.reduce((a, r) => a + (r.cancel ? 0 : (r.amount || 0)), 0); total += sum;
+        const wd = WD[new Date(y, m, day).getDay()];
+        for (let j = 0; j < n; j++) {
+          const r = items[j];
+          values.push([j === 0 ? day + "일" : "", j === 0 ? wd : "", r ? imgFx(r.img) : "", r ? r.name + (r.opt ? " · " + r.opt : "") : "", r ? r.qty : "", r ? r.amount : "", r ? r.seller : "", r ? r.status + (r.cancel ? " (합계 제외)" : "") : "", j === 0 ? sum : ""]);
+          if (r && r.cancel) styles.push([row + j, 3, 1, 7, { fc: "#aaaaaa", strike: true }]);
+        }
+        heights.push([row, n, items.length ? 54 : 24]);
+        if (n > 1) { merges.push([row, 1, n, 1], [row, 2, n, 1], [row, 9, n, 1]); }
+        styles.push([row, 1, n, 2, { bg: "#fff6dc", b: true, al: "center" }]);
+        styles.push([row, 9, n, 1, items.length ? { bg: "#fde2a6", b: true, size: 12, al: "right" } : { bg: "#faf5ea", fc: "#b9ae94", al: "right" }]);
+        row += n;
+      }
+      values.push(["", "", "", (m + 1) + "월 합계 (취소 제외)", "", "", "", "", total]);
+      styles.push([row, 1, 1, 9, { bg: "#f4a300", fc: "#ffffff", b: true, size: 12 }]); styles.push([row, 9, 1, 1, { al: "right" }]);
+      heights.push([row, 1, 32]);
+      out.push({ name: y + "-" + pad(m + 1) + " 일별정리", values, merges, styles, heights, nf: [[6, "#,##0"], [9, "#,##0"]], widths: [[1, 56], [2, 46], [3, 70], [4, 330], [5, 50], [6, 90], [7, 150], [8, 130], [9, 110]], border: true });
+      m++; if (m > 11) { m = 0; y++; }
+    }
+    return out;
+  }
   async function book(res) {
     const X = await window.Common.loadXLSX();
     const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : ""), r.img]);
@@ -143,7 +181,12 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     const wb = X.utils.book_new();
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L]), "구매내역");
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
-    return { X, wb, sheets: [{ name: "구매내역", values: [["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L] }, { name: "주문별", values: [["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O] }] };
+    // 구글 시트용: 사진을 맨 왼쪽에 (=IMAGE), 사진 주소는 오른쪽 끝에 그대로
+    const G = res.rows.map((r, i) => [imgFx(r.img), ...L[i]]);
+    const gl = { name: "구매내역", values: [["사진", "주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...G], nf: [[7, "#,##0"]], widths: [[1, 70], [2, 90], [3, 170], [4, 330], [5, 80], [6, 50], [7, 90], [8, 150], [9, 130], [10, 260]], border: true };
+    if (G.length) { gl.heights = [[2, G.length, 54]]; gl.styles = res.rows.map((r, i) => r.cancel ? [i + 2, 2, 1, 9, { fc: "#aaaaaa", strike: true }] : null).filter(Boolean); }
+    const sheets = [gl, ...dailySheets(res), { name: "주문별", values: [["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O], nf: [[5, "#,##0"]] }];
+    return { X, wb, sheets };
   }
   async function saveXls() {
     const res = S.res; if (!res) return;
@@ -151,7 +194,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     X.writeFile(wb, names(res).file + ".xlsx");
   }
   // 구글 드라이브 저장: 사장님 구글 계정의 Apps Script(웹 앱)가 폴더를 만들고 파일을 저장합니다. 주소·열쇠는 이 크롬에만 저장(코드에 넣지 않음).
-  const GS_CODE = "// 구매내역(쿠팡·네이버) → 구글 스프레드시트 저장용 Apps Script (사장님 구글 계정에서 한 번만 설정)\n// 폴더 \"쿠팡구매내역2026년\"(또는 네이버구매내역…) 이 없으면 만들고, 그 안에 구글 스프레드시트를 만듭니다.\n// 같은 이름의 시트가 이미 있으면 휴지통으로 보내고 새로 만듭니다.\n// 아래 TOKEN 을 사장님만 아는 긴 문자로 바꾼 뒤, 관리자 사이트의 '드라이브 연결 설정'에 같은 값을 넣으세요.\nconst TOKEN = \"여기에-사장님만-아는-긴-문자를-넣으세요\";\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse(e.postData.contents);\n    if (!TOKEN || TOKEN.indexOf(\"여기에\") === 0) return out({ ok: false, error: \"스크립트의 TOKEN 을 먼저 바꿔 주세요\" });\n    if (d.token !== TOKEN) return out({ ok: false, error: \"열쇠(TOKEN)가 달라요\" });\n    const bad = /[\\\\\\/:*?\"<>|]/g;\n    const folderName = String(d.folder || \"\").replace(bad, \"\").slice(0, 60);\n    const fileName = String(d.name || \"\").replace(bad, \"\").slice(0, 100);\n    if (!folderName || !fileName || !Array.isArray(d.sheets) || !d.sheets.length) return out({ ok: false, error: \"내용이 올바르지 않아요\" });\n    const it = DriveApp.getFoldersByName(folderName);\n    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);\n    let replaced = false;\n    const old = folder.getFilesByName(fileName);\n    while (old.hasNext()) { const f = old.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { f.setTrashed(true); replaced = true; } }\n    const ss = SpreadsheetApp.create(fileName);\n    d.sheets.forEach(function (sh, i) {\n      const vals = sh.values || [];\n      const w = vals.reduce(function (m, r) { return Math.max(m, r.length); }, 1);\n      const rows = vals.map(function (r) { const x = r.slice(); while (x.length < w) x.push(\"\"); return x; });\n      const ws = i === 0 ? ss.getSheets()[0].setName(String(sh.name).slice(0, 50)) : ss.insertSheet(String(sh.name).slice(0, 50));\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setValues(rows);\n      ws.setFrozenRows(1); ws.getRange(1, 1, 1, w).setFontWeight(\"bold\");\n      for (let c = 1; c <= w; c++) ws.autoResizeColumn(c);\n    });\n    const file = DriveApp.getFileById(ss.getId());\n    folder.addFile(file); DriveApp.getRootFolder().removeFile(file);\n    return out({ ok: true, url: ss.getUrl(), replaced: replaced });\n  } catch (err) { return out({ ok: false, error: String(err && err.message || err).slice(0, 120) }); }\n}\nfunction doGet() { return out({ ok: true, hello: \"구매내역 스프레드시트 저장용\" }); }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
+  const GS_CODE = "// 구매내역(쿠팡·네이버·G마켓·11번가) → 구글 스프레드시트 저장용 Apps Script (사장님 구글 계정에서 한 번만 설정)\n// 폴더 \"쿠팡구매내역2026년\"(또는 네이버구매내역…) 이 없으면 만들고, 그 안에 구글 스프레드시트를 만듭니다.\n// 같은 이름의 시트가 이미 있으면 휴지통으로 보내고 새로 만듭니다. (사진 수식·병합·서식도 여기서 적용)\n// 아래 TOKEN 을 사장님만 아는 긴 문자로 바꾼 뒤, 관리자 사이트의 '드라이브 연결 설정'에 같은 값을 넣으세요.\nconst TOKEN = \"여기에-사장님만-아는-긴-문자를-넣으세요\";\n\nfunction doPost(e) {\n  try {\n    const d = JSON.parse(e.postData.contents);\n    if (!TOKEN || TOKEN.indexOf(\"여기에\") === 0) return out({ ok: false, error: \"스크립트의 TOKEN 을 먼저 바꿔 주세요\" });\n    if (d.token !== TOKEN) return out({ ok: false, error: \"열쇠(TOKEN)가 달라요\" });\n    const bad = /[\\\\\\/:*?\"<>|]/g;\n    const folderName = String(d.folder || \"\").replace(bad, \"\").slice(0, 60);\n    const fileName = String(d.name || \"\").replace(bad, \"\").slice(0, 100);\n    if (!folderName || !fileName || !Array.isArray(d.sheets) || !d.sheets.length) return out({ ok: false, error: \"내용이 올바르지 않아요\" });\n    const it = DriveApp.getFoldersByName(folderName);\n    const folder = it.hasNext() ? it.next() : DriveApp.createFolder(folderName);\n    let replaced = false;\n    const old = folder.getFilesByName(fileName);\n    while (old.hasNext()) { const f = old.next(); if (f.getMimeType() === MimeType.GOOGLE_SHEETS) { f.setTrashed(true); replaced = true; } }\n    const ss = SpreadsheetApp.create(fileName);\n    d.sheets.forEach(function (sh, i) {\n      const vals = sh.values || [];\n      const w = vals.reduce(function (m, r) { return Math.max(m, r.length); }, 1);\n      const rows = vals.map(function (r) { const x = r.slice(); while (x.length < w) x.push(\"\"); return x; });\n      const ws = i === 0 ? ss.getSheets()[0].setName(String(sh.name).slice(0, 50)) : ss.insertSheet(String(sh.name).slice(0, 50));\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setValues(rows);\n      ws.setFrozenRows(1); ws.getRange(1, 1, 1, w).setFontWeight(\"bold\").setBackground(\"#f3f3f3\").setHorizontalAlignment(\"center\");\n      if (rows.length) ws.getRange(1, 1, rows.length, w).setVerticalAlignment(\"middle\");\n      for (let c = 1; c <= w; c++) ws.autoResizeColumn(c);\n      // 서식: 숫자 칸(쉼표), 열 너비, 행 높이, 병합, 색 — 화면에서 보낸 지시대로\n      (sh.nf || []).forEach(function (a) { if (rows.length > 1) ws.getRange(2, a[0], rows.length - 1, 1).setNumberFormat(a[1]); });\n      (sh.widths || []).forEach(function (a) { ws.setColumnWidth(a[0], a[1]); });\n      (sh.heights || []).forEach(function (a) { ws.setRowHeights(a[0], a[1], a[2]); });\n      (sh.merges || []).forEach(function (a) { ws.getRange(a[0], a[1], a[2], a[3]).merge(); });\n      (sh.styles || []).forEach(function (a) {\n        const r = ws.getRange(a[0], a[1], a[2], a[3]), s = a[4] || {};\n        if (s.bg) r.setBackground(s.bg);\n        if (s.fc) r.setFontColor(s.fc);\n        if (s.b) r.setFontWeight(\"bold\");\n        if (s.size) r.setFontSize(s.size);\n        if (s.strike) r.setFontLine(\"line-through\");\n        if (s.al) r.setHorizontalAlignment(s.al);\n      });\n      if (sh.border && rows.length) ws.getRange(1, 1, rows.length, w).setBorder(true, true, true, true, true, true, \"#d6d6d6\", SpreadsheetApp.BorderStyle.SOLID);\n      if (sh.hideGrid) ws.setHiddenGridlines(true);\n    });\n    const file = DriveApp.getFileById(ss.getId());\n    folder.addFile(file); DriveApp.getRootFolder().removeFile(file);\n    return out({ ok: true, url: ss.getUrl(), replaced: replaced });\n  } catch (err) { return out({ ok: false, error: String(err && err.message || err).slice(0, 120) }); }\n}\nfunction doGet() { return out({ ok: true, hello: \"구매내역 스프레드시트 저장용\" }); }\nfunction out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
   const DK = "cph_drive_url", DT = "cph_drive_token";
   const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
   function rndToken() { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); }
