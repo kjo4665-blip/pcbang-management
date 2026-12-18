@@ -2831,3 +2831,12 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .qs-in.saved { border-color: #2fa84f; background: #e9f8ee; }
 .qs-in.bad { border-color: #d6455d; background: #fdeaea; }
 .scard.ro .sc-mid .qs-in { width: 76px; font-size: 20px; }
+
+/* 주문내역 확인 창: 긴 상품명·선택칸이 창 밖으로 넘어가지 않게 */
+.oc-box, .oc-dlg .oc-box { max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+.oc-box .prod { min-width: 0; }
+.oc-box .prod > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: keep-all; }
+.oc-box .prod.xr { flex-direction: column; align-items: stretch; }
+.oc-box .prod.xr .prod-actions { width: 100%; flex-wrap: nowrap; justify-content: stretch; gap: 8px; }
+.oc-box .prod.xr select { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.oc-box .prod.xr .btn { flex: 0 0 auto; white-space: nowrap; }
