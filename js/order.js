@@ -8,6 +8,9 @@
     let ps;
     try { ps = await Store.list("products", { order: "name", ascending: true }); }
     catch (e) { return ($("#od-msg").textContent = "불러오기 실패: " + e.message); }
+    let lastMove = {};   // 상품별 마지막 수량 변경 (누가·언제)
+    try { (await Store.list("stock_moves", { order: "at", ascending: false, limit: 300 })).forEach((m) => { if (!lastMove[m.product_id]) lastMove[m.product_id] = m; }); } catch (e) { /* 이력 못 읽어도 목록은 보여줌 */ }
+    const when = (t) => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     low = ps.filter((p) => !p.hidden && Number(p.min_qty) > 0 && Number(p.qty) <= Number(p.min_qty));
     $("#od-count").textContent = `부족 ${low.length}개`;
     const groups = {};
@@ -19,7 +22,7 @@
           const need = Math.max(1, (Number(p.target_qty) || Number(p.min_qty) * 2) - Number(p.qty));
           const ordered = p.ordered_at && Date.now() - new Date(p.ordered_at) < 3 * 86400000;
           return `<li class="prod"><span style="display:flex;align-items:center">${p.photo_url ? `<img src="${esc(p.photo_url)}" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : ""}
-            <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${window.QtyStep ? window.QtyStep.html(p) : p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span></span></span>
+            <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${window.QtyStep ? window.QtyStep.html(p) : p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span>${lastMove[p.id] ? `<br /><small class="muted od-last">수량 ${lastMove[p.id].delta > 0 ? "+" : ""}${lastMove[p.id].delta} · ${esc(lastMove[p.id].actor || "이름 없음")} · ${when(lastMove[p.id].at)}${lastMove[p.id].reason ? " · " + esc(lastMove[p.id].reason) : ""}</small>` : ""}</span></span>
             <span class="prod-actions"><input type="number" min="1" value="${need}" data-od-qty="${p.id}" style="max-width:80px" />
               ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 상품 열기</a>` : ""}
               <button class="btn small" data-od-done="${p.id}">✔️ 주문함</button><button type="button" class="btn small hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></span></li>`;
@@ -46,6 +49,7 @@
     if (t.dataset.odDone) {
       try {
         const q = qtyOf(t.dataset.odDone), p = low.find((x) => x.id === t.dataset.odDone);
+        if (!confirm(`'${p.name}'\n현재 재고 ${p.qty}${p.unit || "개"} → 주문 ${q}${p.unit || "개"}\n\n이대로 주문함으로 기록할까요?`)) return;
         await Store.update("products", p.id, { ordered_at: new Date().toISOString(), order_qty: q });
         await Store.insert("orders", { product_id: p.id, amount: q, unit: p.unit || "", supplier: p.vendor || "", actor: "", note: "발주 탭", received: false, received_qty: 0, paid: false, cancelled: false });
       }
