@@ -39,6 +39,9 @@
 .cph-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f2e9d6;font-size:14px}.cph-item:last-child{border:0}
 .cph-ph{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#ffe3a8,#f4b63a);flex:none;object-fit:cover}
 .cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
+.cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6;scroll-behavior:smooth}
+.cph-item.new{animation:cphIn .5s cubic-bezier(.2,.8,.2,1)}@keyframes cphIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.cph-bars div{transition:height .5s cubic-bezier(.2,.8,.2,1),background .3s}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
 .cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
 `;
@@ -88,7 +91,9 @@
     const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
     const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>쿠팡에서 가져오기</button>`;
+    const keep = S.busy ? document.getElementById("cph-out") : null;
     root.innerHTML = `<div class="card">${modeSeg}${chips}${pick}${sel}${ext}${how}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
+    if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
   function monthKey(ms) { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
@@ -109,7 +114,7 @@
     return { sum, orders: orders.size, canc: canc.size, months };
   }
   function resultHtml() {
-    const res = S.res || (S.busy && S.run && S.live.length ? { rows: S.live, t0: S.run.t0, t1: S.run.t1, partial: true } : null); if (!res) return "";
+    const res = S.res; if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
     const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
@@ -173,10 +178,53 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     try { await navigator.clipboard.writeText(t); window.Common.say && window.Common.say("복사했어요. 엑셀·구글시트에 붙여넣기 하세요."); } catch (e) { S.err = "복사하지 못했어요."; view(); }
   }
 
+  // ---- 읽는 중 실시간 표시: 상품이 하나씩 쌓이고 막대가 조금씩 자랍니다 (전체를 다시 그리지 않음) ----
+  const L = { q: [], timer: null, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
+  const bucketOf = (ms, single) => { const d = new Date(ms); return single ? String(d.getDate()) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
+  function liveInit() {
+    L.q = []; clearInterval(L.timer); L.timer = null; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
+    const st = stats({ rows: [], t0: S.run.t0, t1: S.run.t1 });
+    L.single = new Date(S.run.t0).getFullYear() === new Date(S.run.t1 - 1).getFullYear() && new Date(S.run.t0).getMonth() === new Date(S.run.t1 - 1).getMonth();
+    L.keys = st.months.map((m) => m[0]);
+    const o = document.getElementById("cph-out"); if (!o) return;
+    o.innerHTML = `<div class="card"><div class="cph-ok" id="cph-lh">⏳ 읽는 중…<small>${esc(S.resLabel || "")}</small></div>
+<div class="cph-kpi"><div><small>주문</small><b id="cph-k1">0건</b></div><div><small>합계(취소 제외)</small><b id="cph-k2">0원</b></div><div id="cph-k3b" style="display:none"><small>취소·반품</small><b id="cph-k3">0건</b></div></div>
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cph-lb">${st.months.map(([k, v, lab]) => `<div data-k="${esc(k)}" style="height:0%"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
+<div class="cph-feed" id="cph-lf"></div></div>`;
+  }
+  function liveRow(r) {
+    if (r.cancel) L.canc.add(r.order); else { L.sum += r.amount || 0; L.orders.add(r.order); if (r.date !== null) { const k = bucketOf(r.date, L.single); L.bk.set(k, (L.bk.get(k) || 0) + (r.amount || 0)); } }
+    const f = document.getElementById("cph-lf"); if (!f) return;
+    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
+    const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : "");
+    d.innerHTML = `${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
+    f.appendChild(d); f.scrollTop = f.scrollHeight;
+    const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    set("cph-k1", L.orders.size + "건"); set("cph-k2", won(L.sum));
+    if (L.canc.size) { set("cph-k3", L.canc.size + "건"); const b = document.getElementById("cph-k3b"); if (b) b.style.display = ""; }
+    const bars = document.getElementById("cph-lb");
+    if (bars) {
+      const max = Math.max(1, ...L.keys.map((k) => L.bk.get(k) || 0)); let top = "", tv = 0;
+      L.keys.forEach((k) => { const v = L.bk.get(k) || 0; if (v > tv) { tv = v; top = k; } });
+      bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
+    }
+  }
+  function liveTick() {
+    if (!L.q.length) { clearInterval(L.timer); L.timer = null; return liveDone(); }
+    const n = Math.max(1, Math.ceil(L.q.length / 25));   // 많이 밀리면 한 번에 여러 줄
+    for (let i = 0; i < n && L.q.length; i++) liveRow(L.q.shift());
+  }
+  function liveDone() {   // 다 쌓인 뒤에 결과가 도착해 있으면 마무리 화면으로
+    if (!L.pending || L.q.length) return;
+    const d = L.pending; L.pending = null;
+    setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, 700);
+  }
+  function liveFeed(rows) { L.q.push(...rows); if (!L.timer) L.timer = setInterval(liveTick, 130); }
+
   function start() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1 }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view();
+    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1 }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view(); liveInit();
     window.postMessage({ src: "pcb-app", type: "cph-start", t0: r.t0, t1: r.t1 }, location.origin);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
@@ -204,9 +252,9 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     const d = e.data;
     if (d.type === "ready") { S.ext = true; return; }
     if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
-    if (d.type === "cph-rows") { S.ext = true; S.live = S.live.concat(d.rows || []); const o = document.getElementById("cph-out"); if (o) o.innerHTML = resultHtml(); return; }
-    if (d.type === "cph-result") { S.busy = false; S.ext = true; S.err = ""; S.res = d; S.live = []; view(); return; }
-    if (d.type === "cph-error") { S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
+    if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
+    if (d.type === "cph-result") { S.ext = true; if (!L.q.length && !L.timer) { S.busy = false; S.err = ""; S.res = d; view(); } else { L.pending = d; } return; }
+    if (d.type === "cph-error") { L.q = []; clearInterval(L.timer); L.timer = null; L.pending = null; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
   function init() {
