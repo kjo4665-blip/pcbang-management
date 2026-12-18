@@ -9,8 +9,10 @@
   const pad = (n) => String(n).padStart(2, "0");
   const dstr = (ms) => { if (ms === null || ms === undefined) return ""; const d = new Date(ms); return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()); };
   const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const VN = { coupang: "쿠팡", naver: "네이버" };
+  const imgHost = /(^|\.)(coupangcdn\.com|pstatic\.net|naver\.net)$/;
   const NOW = new Date();
-  const S = { mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false };
+  const S = { vendor: "coupang", mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false };
 
   function css() {
     if (document.getElementById("cph-css")) return;
@@ -73,6 +75,7 @@
 
   function view() {
     const r = range(), bad = r && r.bad;
+    const vend = `<div class="cph-seg">${["coupang", "naver"].map((v) => `<button data-v="${v}" class="${S.vendor === v ? "on" : ""}"${S.busy ? " disabled" : ""}>${v === "coupang" ? "쿠팡" : "네이버페이"}</button>`).join("")}</div>`;
     const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
     const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip" data-q="${k}">${t}</button>`).join("")}</div>`;
     let pick;
@@ -86,13 +89,13 @@
       }).join("")}</div><div class="cph-note" style="margin-top:12px">월을 한 번 누르면 그 달, 이어서 다른 달을 누르면 그 사이 기간이 선택돼요.</div>`;
     }
     const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
-    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.19 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
-    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>쿠팡 창</b>이 잠깐 열렸다 닫혀요. ② 이 크롬에 쿠팡 로그인이 돼 있어야 해요. 로그인·결제는 직접 하세요. ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
+    const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.21 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
+    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 이 크롬에 ${VN[S.vendor]} 로그인이 돼 있어야 해요. 로그인·결제는 직접 하세요. ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
     const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
-    const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>쿠팡에서 가져오기</button>`;
+    const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${VN[S.vendor]}에서 가져오기</button>`;
     const keep = S.busy ? document.getElementById("cph-out") : null;
-    root.innerHTML = `<div class="card">${modeSeg}${chips}${pick}${sel}${ext}${how}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
+    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
     if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
@@ -116,7 +119,7 @@
   function resultHtml() {
     const res = S.res; if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
-    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
+    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
     const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
@@ -127,7 +130,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
 
   const kd = (ms) => { const d = new Date(ms); return d.getFullYear() + "년" + pad(d.getMonth() + 1) + "월" + pad(d.getDate()) + "일"; };
   function names(res) {   // 폴더: 쿠팡구매내역2026년(시작일의 연도) / 파일: 2026년09월01일_2026년09월30일
-    return { folder: "쿠팡구매내역" + new Date(res.t0).getFullYear() + "년", file: kd(res.t0) + "_" + kd(res.t1 - 86400000) };
+    return { folder: VN[res.vendor || S.vendor] + "구매내역" + new Date(res.t0).getFullYear() + "년", file: kd(res.t0) + "_" + kd(res.t1 - 86400000) };
   }
   async function book(res) {
     const X = await window.Common.loadXLSX();
@@ -195,7 +198,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   function liveRow(r) {
     if (r.cancel) L.canc.add(r.order); else { L.sum += r.amount || 0; L.orders.add(r.order); if (r.date !== null) { const k = bucketOf(r.date, L.single); L.bk.set(k, (L.bk.get(k) || 0) + (r.amount || 0)); } }
     const f = document.getElementById("cph-lf"); if (!f) return;
-    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
+    const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
     const d = document.createElement("div"); d.className = "cph-item new" + (r.cancel ? " off" : "");
     d.innerHTML = `${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div>`;
     f.appendChild(d); f.scrollTop = f.scrollHeight;
@@ -224,13 +227,14 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   function start() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1 }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view(); liveInit();
-    window.postMessage({ src: "pcb-app", type: "cph-start", t0: r.t0, t1: r.t1 }, location.origin);
+    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view(); liveInit();
+    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: S.vendor, t0: r.t0, t1: r.t1 }, location.origin);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
 
   root.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.v) { if (!S.busy) { S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; view(); } return; }
     if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
     if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
     if (t.dataset.y) { S.y += Number(t.dataset.y); return view(); }

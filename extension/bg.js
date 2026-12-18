@@ -773,11 +773,72 @@ function cphRows(o) {   // 주문 하나 → 상품 줄들 (배송지·전화번
   if (!out.length) out.push({ date: when, order: str(o.orderId), seller: "", name: str(o.title), opt: "", qty: null, unit: null, amount: num(o.totalProductPrice), status: all ? "주문취소" : "", cancel: all, img: "" });
   return out;
 }
+
+// 네이버페이 결제내역 (기간·월 지정) — 읽기 전용. 결과만 앱으로 돌려줍니다.
+async function cphNaver(m) {
+  const t0 = Number(m.t0), t1 = Number(m.t1);
+  let tab = null;
+  try {
+    cphEmit({ type: "cph-progress", text: "네이버페이 결제내역 창을 여는 중…" });
+    tab = await chrome.tabs.create({ url: "https://pay.naver.com/pc/history", active: false });
+    await waitComplete(tab.id, 30000); await sleep(3000);
+    if (LOGIN_RE.test((await chrome.tabs.get(tab.id)).url || "")) throw Object.assign(new Error("이 크롬의 네이버에 로그인이 안 돼 있어요. 네이버에 로그인한 뒤 다시 눌러 주세요."), { login: true });
+    const page = async (n) => {
+      for (let tries = 0; ; tries++) {
+        const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [n], func: async (n) => {
+          try {
+            const u = "https://new-m.pay.naver.com/api/timeline/v2/search?page=" + n + "&requestUrl=" + encodeURIComponent("https://new-m.pay.naver.com/historybenefit/paymenthistory?page=1") + "&from=MOBILE_PAYMENT_HISTORY";
+            const res = await fetch(u, { credentials: "include", headers: { Accept: "application/json, text/plain, */*" } });
+            if (!res.ok) return { err: res.status };
+            return { j: await res.json() };
+          } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+        } });
+        const v = r && r.result;
+        if (v && v.j) return v.j;
+        if (v && (v.err === 429 || v.err === 503) && tries < 2) { await sleep(4000 * (tries + 1)); continue; }
+        throw new Error("네이버가 응답하지 않았어요" + (v && v.err ? " (" + v.err + ")" : "") + ". 로그인 상태를 확인하고 다시 시도해 주세요.");
+      }
+    };
+    const str = (v) => (v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim());
+    const num = (v) => { if (v === null || v === undefined || v === "") return null; const x = typeof v === "number" ? v : Number(String(v).replace(/[^0-9.\-]/g, "")); return isFinite(x) ? x : null; };
+    const when = (v) => { if (v === null || v === undefined || v === "") return null; if (typeof v === "number") return v > 1e11 ? v : v * 1000; const t = Date.parse(v); return isNaN(t) ? null : t; };
+    const findKey = (v, k, depth) => { if (!v || typeof v !== "object" || depth <= 0) return undefined; if (Object.prototype.hasOwnProperty.call(v, k)) return v[k]; for (const x of Object.keys(v).slice(0, 50)) { const r = findKey(v[x], k, depth - 1); if (r !== undefined) return r; } return undefined; };
+    const seen = new Set(); let rows = [], total = 0, truncated = false;
+    for (let n = 1; n <= 600 && !cphStop; n++) {
+      cphEmit({ type: "cph-progress", text: "네이버페이 " + n + (total ? "/" + total : "") + "쪽 읽는 중… (결제 " + rows.length + "건)" });
+      const j = await page(n), items = j && j.result && j.result.items;
+      if (!Array.isArray(items)) throw new Error("네이버 응답 모양이 달라요. (확장 업데이트가 필요할 수 있어요)");
+      total = Number(findKey(j, "totalPage", 4)) || total;
+      if (!items.length) break;
+      let fresh = 0, older = 0; const pageRows = [];
+      for (const it of items) {
+        const id = str((it || {})._id), d = when(it.date);
+        if (d !== null && d < t0) older++;
+        if (!id || seen.has(id)) continue;
+        seen.add(id); fresh++;
+        if (d !== null && (d < t0 || d >= t1)) continue;
+        const p = it.product || {}, a = it.additionalData || {}, st = it.status || {}, label = str(st.text || st.name);
+        let price = num(p.price); if (price === null) price = num(a.orderAmount);
+        pageRows.push({ date: d, order: id, seller: str(it.merchantName), name: str(p.name), opt: "", qty: null, unit: null, amount: price, status: label, cancel: /취소|반품|환불|CANCEL|RETURN|REFUND/i.test(label + " " + str(st.name)), img: str(p.imgUrl) });
+      }
+      rows = rows.concat(pageRows);
+      if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: rows.length });
+      if (!fresh || older === items.length) break;
+      if (total && n >= total) break;
+      if (n === 600) truncated = true;
+      await sleep(600 + Math.random() * 400);
+    }
+    rows.sort((a, b) => (b.date || 0) - (a.date || 0));
+    await cphEmit({ type: "cph-result", vendor: "naver", rows, orders: rows.length, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
+}
 async function cphRun(m) {
   if (cphBusy) return cphEmit({ type: "cph-error", note: "이미 가져오는 중이에요." });
   const t0 = Number(m.t0), t1 = Number(m.t1);
   if (!isFinite(t0) || !isFinite(t1) || t1 <= t0) return cphEmit({ type: "cph-error", note: "날짜가 올바르지 않아요." });
   cphBusy = true; cphStop = false;
+  if (m.vendor === "naver") return cphNaver(m);
   let tab = null;
   try {
     cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
@@ -828,7 +889,7 @@ async function cphRun(m) {
       }
     }
     rows.sort((a, b) => (b.date || 0) - (a.date || 0));
-    await cphEmit({ type: "cph-result", rows, orders, t0, t1, stopped: cphStop, truncated });
+    await cphEmit({ type: "cph-result", vendor: "coupang", rows, orders, t0, t1, stopped: cphStop, truncated });
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; }
 }
