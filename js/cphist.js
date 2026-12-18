@@ -42,6 +42,7 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
 .cph-ph{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#ffe3a8,#f4b63a);flex:none;object-fit:cover}
 .cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
 .cph-feed{height:350px;overflow:hidden;border-top:1px solid #f2e9d6;scroll-behavior:smooth}
+.cph-feed.done{overflow-y:auto}
 .cph-item.new{animation:cphIn .5s cubic-bezier(.2,.8,.2,1)}@keyframes cphIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .cph-bars div{transition:height .5s cubic-bezier(.2,.8,.2,1),background .3s}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
@@ -124,7 +125,7 @@ const VN = { coupang: "쿠팡", naver: "네이버" };
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
-${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
+${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
 ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "올리는 중…" : "구글드라이브 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "block" : "none"}${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.dmsg || "")}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
   }
 
