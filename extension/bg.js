@@ -809,15 +809,16 @@ async function cphRun(m) {
         cphEmit({ type: "cph-progress", text: y + "년 " + (turn + 1) + "쪽 읽는 중… (주문 " + orders + "건)" });
         const j = await page(y, i), list = j && j.orderList;
         if (!Array.isArray(list)) throw new Error("쿠팡 응답 모양이 달라요. (확장 업데이트가 필요할 수 있어요)");
-        let fresh = 0, newest = Infinity, oldest = Infinity;
+        let fresh = 0, newest = Infinity, oldest = Infinity; const pageRows = [];
         for (const o of list) {
           const id = String((o || {}).orderId || ""); if (!id || seen.has(id)) continue;
           seen.add(id); fresh++;
           const rs = cphRows(o), d = rs[0] && rs[0].date;
           if (d !== null && d !== undefined) { oldest = Math.min(oldest, d); newest = Math.min(newest, d); }
           if (d !== null && (d < t0 || d >= t1)) continue;
-          orders++; rows = rows.concat(rs);
+          orders++; rows = rows.concat(rs); pageRows.push(...rs);
         }
+        if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders });   // 읽는 즉시 화면에 보여 주기 위해 쪽마다 보냄
         if (!list.length || !fresh) break;
         if (j.hasNext === false && list.length < 5) break;
         if (oldest !== Infinity && oldest < t0) break;   // 이 쪽의 주문이 이미 시작일보다 옛것이면 더 읽을 필요 없음(최신순)

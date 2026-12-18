@@ -10,7 +10,7 @@
   const dstr = (ms) => { if (ms === null || ms === undefined) return ""; const d = new Date(ms); return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()); };
   const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const NOW = new Date();
-  const S = { mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null };
+  const S = { mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false };
 
   function css() {
     if (document.getElementById("cph-css")) return;
@@ -85,7 +85,7 @@
     const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
     const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.19 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
     const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>쿠팡 창</b>이 잠깐 열렸다 닫혀요. ② 이 크롬에 쿠팡 로그인이 돼 있어야 해요. 로그인·결제는 직접 하세요. ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
-    const prog = S.busy ? `<div class="cph-note">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
+    const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
     const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>쿠팡에서 가져오기</button>`;
     root.innerHTML = `<div class="card">${modeSeg}${chips}${pick}${sel}${ext}${how}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>`;
@@ -97,34 +97,75 @@
     let sum = 0;
     for (const r of ok) { sum += r.amount || 0; orders.add(r.order); if (r.date !== null) byM.set(monthKey(r.date), (byM.get(monthKey(r.date)) || 0) + (r.amount || 0)); }
     for (const r of res.rows) if (r.cancel) canc.add(r.order);
-    // 월 칸은 선택 기간 전체를 채워서 보여줌 (없는 달은 0)
-    const months = []; const a = new Date(res.t0); let y = a.getFullYear(), m = a.getMonth();
-    const last = new Date(res.t1 - 1);
-    while (y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth())) { const k = y + "-" + pad(m + 1); months.push([k, byM.get(k) || 0]); if (++m > 11) { m = 0; y++; } }
+    const months = [], a = new Date(res.t0), last = new Date(res.t1 - 1);
+    const single = a.getFullYear() === last.getFullYear() && a.getMonth() === last.getMonth();
+    if (single) {   // 한 달만 고르면 막대를 '일'별로
+      const byD = new Map(); for (const r of ok) if (r.date !== null) { const d = new Date(r.date).getDate(); byD.set(d, (byD.get(d) || 0) + (r.amount || 0)); }
+      for (let d = a.getDate(); d <= last.getDate(); d++) months.push([String(d), byD.get(d) || 0, d + "일"]);
+    } else {
+      let y = a.getFullYear(), m = a.getMonth();
+      while (y < last.getFullYear() || (y === last.getFullYear() && m <= last.getMonth())) { const k = y + "-" + pad(m + 1); months.push([k, byM.get(k) || 0, (m + 1) + "월"]); if (++m > 11) { m = 0; y++; } }
+    }
     return { sum, orders: orders.size, canc: canc.size, months };
   }
   function resultHtml() {
-    const res = S.res; if (!res) return "";
+    const res = S.res || (S.busy && S.run && S.live.length ? { rows: S.live, t0: S.run.t0, t1: S.run.t1, partial: true } : null); if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && /(^|\.)coupangcdn\.com$/.test(x.hostname); } catch (e) { return false; } };
     const list = res.rows.map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
-    return `<div class="card"><div class="cph-ok">✔ 가져오기 ${res.stopped ? "중단 (여기까지)" : "완료"}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
+    return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
-${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${Number(k.slice(5))}월</small></div>`).join("")}</div>` : ""}
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 ${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
-<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button id="cph-copy">복사</button></div></div>`;
+${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "올리는 중…" : "구글드라이브 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "block" : "none"}${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.dmsg || "")}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
   }
 
-  async function saveXls() {
-    const res = S.res; if (!res) return;
+  const kd = (ms) => { const d = new Date(ms); return d.getFullYear() + "년" + pad(d.getMonth() + 1) + "월" + pad(d.getDate()) + "일"; };
+  function names(res) {   // 폴더: 쿠팡구매내역2026년(시작일의 연도) / 파일: 2026년09월01일_2026년09월30일
+    return { folder: "쿠팡구매내역" + new Date(res.t0).getFullYear() + "년", file: kd(res.t0) + "_" + kd(res.t1 - 86400000) };
+  }
+  async function book(res) {
     const X = await window.Common.loadXLSX();
-    const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : "")]);
+    const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : ""), r.img]);
     const by = new Map(); for (const r of res.rows) { const o = by.get(r.order) || { d: r.date, n: r.name, c: 0, s: 0, off: true }; o.c++; if (!r.cancel) { o.s += r.amount || 0; o.off = false; } by.set(r.order, o); }
     const O = [...by].map(([id, o]) => [dstr(o.d), id, o.n + (o.c > 1 ? " 외 " + (o.c - 1) + "건" : ""), o.c, o.s, o.off ? "취소/반품" : ""]);
     const wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태"], ...L]), "구매내역");
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "사진 주소"], ...L]), "구매내역");
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
-    X.writeFile(wb, "구매내역_쿠팡_" + new Date(res.t0).getFullYear() + pad(new Date(res.t0).getMonth() + 1) + "-" + new Date(res.t1 - 1).getFullYear() + pad(new Date(res.t1 - 1).getMonth() + 1) + ".xlsx");
+    return { X, wb };
+  }
+  async function saveXls() {
+    const res = S.res; if (!res) return;
+    const { X, wb } = await book(res);
+    X.writeFile(wb, names(res).file + ".xlsx");
+  }
+  // 구글 드라이브 저장: 사장님 구글 계정의 Apps Script(웹 앱)가 폴더를 만들고 파일을 저장합니다. 주소·열쇠는 이 크롬에만 저장(코드에 넣지 않음).
+  const DK = "cph_drive_url", DT = "cph_drive_token";
+  function driveSet(force) {
+    let u = localStorage.getItem(DK) || "", t = localStorage.getItem(DT) || "";
+    if (!u || force) {
+      u = (window.prompt("구글 드라이브 저장용 웹 앱 주소(https://script.google.com/…/exec)를 붙여 넣어 주세요", u) || "").trim();
+      if (!u) return null;
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { S.dmsg = "주소 모양이 달라요. https://script.google.com/macros/s/…/exec 로 끝나는 주소여야 해요."; S.dbad = true; view(); return null; }
+      t = (window.prompt("설정한 비밀 열쇠(TOKEN)를 입력해 주세요", t) || "").trim();
+      if (!t) return null;
+      localStorage.setItem(DK, u); localStorage.setItem(DT, t);
+    }
+    return { u, t };
+  }
+  async function saveDrive() {
+    const res = S.res; if (!res) return;
+    const c = driveSet(false); if (!c) return;
+    S.drive = true; S.dmsg = "구글 드라이브에 올리는 중…"; S.dbad = false; view();
+    try {
+      const { X, wb } = await book(res), nm = names(res);
+      const b64 = X.write(wb, { type: "base64", bookType: "xlsx" });
+      const r = await fetch(c.u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.t, folder: nm.folder, name: nm.file + ".xlsx", b64 }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "저장 실패");
+      S.dmsg = "✅ 드라이브에 저장했어요: " + nm.folder + " / " + nm.file + ".xlsx" + (j.replaced ? " (같은 이름이 있어 바꿨어요)" : ""); S.dbad = false;
+    } catch (e) { S.dmsg = "드라이브 저장 실패: " + (e.message || e) + " — 연결 설정을 확인해 주세요."; S.dbad = true; }
+    S.drive = false; view();
   }
   async function copyTsv() {
     const res = S.res; if (!res) return;
@@ -135,7 +176,7 @@ ${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 �
   function start() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view();
+    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1 }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view();
     window.postMessage({ src: "pcb-app", type: "cph-start", t0: r.t0, t1: r.t1 }, location.origin);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
@@ -149,6 +190,8 @@ ${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 �
     if (t.id === "cph-go") return start();
     if (t.id === "cph-stop") { window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
     if (t.id === "cph-xls") return saveXls().catch((x) => { S.err = "엑셀 저장 실패: " + (x.message || x); view(); });
+    if (t.id === "cph-drive") return saveDrive();
+    if (t.id === "cph-dset") { driveSet(true); return view(); }
     if (t.id === "cph-copy") return copyTsv();
   });
   root.addEventListener("change", (e) => {
@@ -160,8 +203,9 @@ ${res.rows.length ? list : `<p class="muted">이 기간에는 구매내역이 �
     if (e.source !== window || e.origin !== location.origin || !e.data || e.data.src !== "pcb-ext") return;
     const d = e.data;
     if (d.type === "ready") { S.ext = true; return; }
-    if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; return view(); }
-    if (d.type === "cph-result") { S.busy = false; S.ext = true; S.err = ""; S.res = d; view(); return; }
+    if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; else view(); return; }
+    if (d.type === "cph-rows") { S.ext = true; S.live = S.live.concat(d.rows || []); const o = document.getElementById("cph-out"); if (o) o.innerHTML = resultHtml(); return; }
+    if (d.type === "cph-result") { S.busy = false; S.ext = true; S.err = ""; S.res = d; S.live = []; view(); return; }
     if (d.type === "cph-error") { S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
