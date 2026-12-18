@@ -9,7 +9,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const dstr = (ms) => { if (ms === null || ms === undefined) return ""; const d = new Date(ms); return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()); };
   const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "11번가" };
+const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "11번가", all: "통합" };
   // 쇼핑몰 로고 (북마크 도구에서 쓰던 벡터 그림 + 11번가 공식 사이트의 로고 벡터)
   const LOGO = {"coupang":{"w":866,"h":196,"t":16,"p":[["#E94B22","M448 90c0 6-3 26-27 26c-23 0-27-20-27-26v-40c0-5 4-25 27-25c24 0 27 20 27 25zM469 25c-5-11-17-24-42-24c-17 0-27 7-34 14v-10c0 0-1-1-2-1h-22c-1 0-2 1-2 1v185c0 1 1 2 2 2h24c1 0 1-1 1-2v-63c7 6 18 12 33 12c25 0 37-12 42-23c6-12 7-24 7-27v-38c0-2-1-14-7-26"],["#894F24","M139 90c0 6 4 25 27 26c23-1 27-20 27-26v-40c0-5-4-25-27-25c-23 0-27 20-27 25zM112 51c0-2 0-14 7-26c6-11 20-24 47-24c28 0 41 13 47 24c7 12 7 24 7 26v38c0 3 0 15-7 27c-6 11-19 23-47 23c-27 0-41-12-47-23c-7-12-7-24-7-27zM347 5c0 0-1-1-2-1h-24c-1 0-2 1-2 1v85c0 6-3 26-27 26c-23 0-27-20-27-26v-85c0 0 0-1-1-1h-24c-1 0-2 1-2 1v84c0 3 0 15 6 27c6 11 18 23 43 23c8 0 15-1 20-4c6-2 11-6 14-9v9c0 1 1 2 2 2h22c1 0 2-1 2-2zM103 111l-21-11c-1 0-2 0-2 1h-1c-3 7-10 15-24 15c-23-1-27-20-27-26v-40c0-5 4-25 27-25c14 0 21 7 25 15c0 0 1 1 1 1c1 0 1 0 1-1c0 1 21-10 21-10c1-1 1-2 1-3c-1 0-1-1-2-2c-6-11-19-24-47-24c-27 0-41 13-47 24c-7 12-7 24-7 26v38c0 3 0 15 7 27c6 11 20 23 47 23c28 0 41-12 47-23c0 0 2-3 2-3c0-1 0-2-1-2"],["#FAC000","M569 92c0 6-4 24-26 24c-23 0-26-18-26-24v-2c0-5 3-24 26-24c22 0 26 19 26 24zM594 50c0-10-5-35-29-45c-23-10-54 1-64 5c0 0-2 1-2 1c-1 0-1 1-1 2l7 19c0 1 1 1 2 1c0 0 1 0 1 0c9-5 33-13 48-6c14 7 13 22 13 24v3c-7-5-17-10-31-10c-25 0-36 12-42 23c-6 11-7 22-7 25c0 2 1 14 7 25c6 10 17 22 42 22c15 0 25-5 32-10v6c0 1 1 2 1 2h22c1 0 1-1 1-2v-84c0 0 0-1 0-1"],["#3DACDC","M823 51c0 5-4 24-27 24c-23 0-27-19-27-24v-2c0-5 4-24 27-24c23 0 27 19 27 24zM863 2c-14 0-23 5-29 12c-8-7-20-13-38-13c-28 0-41 12-47 23c-7 11-7 23-7 25v1c0 3 0 15 7 26c2 4 7 9 13 14c-10 5-19 16-19 35v10c0 1 0 2 1 2h79c9 0 14 6 15 12c2 7-1 17-13 24h-1c-1 1-1 2-1 2l11 19c0 1 1 2 2 1c0 0 6-3 7-4c2-2 4-3 5-4c14-13 16-30 13-44c-4-18-19-29-38-29h-54c3-16 22-16 24-16c0 0 3 0 3 0c27 0 41-12 47-22c7-11 7-23 7-26v-1c0-2 0-11-4-20c3-2 9-5 17-4c1 0 2-1 2-2v-19c0-1-1-2-2-2"],["#80BC27","M718 25c-6-11-18-24-43-24c-16 0-27 7-34 14v-10c0 0-1-1-2-1h-22c-1 0-2 1-2 1v130c0 1 1 2 2 2h24c1 0 2-1 2-2v-86c0-7 5-24 27-24c23 0 27 20 27 25v85c0 1 0 2 1 2h24c1 0 2-1 2-2v-84c0-2 0-14-6-26"]]},"naver":{"w":24,"h":24,"t":14,"p":[["#03C75A","M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"]]},"gmarket":{"w":652,"h":170,"t":16,"p":[["#00C01E","M85 170c-47 0-85-38-85-85c0-47 38-85 85-85c20 0 39 7 54 19c4 3 7 9 7 13c0 4-2 8-5 11c-3 3-7 5-11 5c-4 0-8-1-11-4c-9-7-22-12-34-12c-29 0-53 24-53 53c0 29 24 53 53 53c27 0 44-19 44-37h-43v-31h60c8 0 15 6 16 14c0 3 0 6 0 8c0 20-5 40-20 55c-15 15-33 23-57 23z"],["#0028AC","M102 85c0 9-7 16-16 16c-8 0-15-7-15-16c0-8 7-15 15-15c9 0 16 7 16 15zM426 72c-2 1-5 2-7 4v-6h-21v80h21v-39c0-11 9-20 20-20h1v-21h-1c-4 0-9 1-13 2zM257 68c-9 0-18 4-24 10c-6-6-15-10-24-10c-19 0-35 16-35 35v47h21v-47c0-8 6-14 14-14c7 0 13 6 13 14v47h22v-47c0-8 6-14 13-14c8 0 14 6 14 14v47h21v-47c0-19-15-35-35-35zM363 76c-1-1-4-3-5-3c-5-3-11-4-17-4c-22 0-41 19-41 41c0 23 19 41 41 41c6 0 12-1 17-3c1-1 3-2 5-3v5h20v-80h-20v6zM341 131c-11 0-21-9-21-21c0-11 10-21 21-21c12 0 22 10 22 21c0 12-10 21-22 21zM652 91v-21h-18v-17h-21v17h-10v21h10v29c0 17 13 30 30 30h8v-21h-8c-5 0-9-4-9-9v-29h18zM524 70h-29l-26 28v-57h-21v109h21v-27l27 27h29l-39-40l38-40zM599 110c0-21-13-41-40-41c-24 0-41 19-41 41c0 25 18 41 43 41c15 0 26-5 34-15l-14-12c-6 6-12 7-19 7c-10 0-19-3-22-11h58c0 0 2-5 1-10zM559 89c10 0 16 5 19 13h-39c3-8 10-13 20-13z"]]},"st11":{"w":102,"h":48,"t":20,"vb":"-4 -4 102 48","g":[["#FF5A2E",0],["#FF0038",52],["#FF00EF",100]],"p":[["url(#cphg11)","M10.826 0L0 8.486v4.747h4.747L10.01 9.13v30.008l.77.769.013.013h5.103l.78-.783V.782l-.782-.781L10.826 0zm39.976 0l-.77.77-.011.013v5.104l.782.78h19.26L83.357 19.96 70.063 33.253H40.02V.783L39.236 0h-5.067L23.343 8.486v4.747h4.747l5.262-4.103v30.008l.77.769.013.013h38.69l19.96-19.96L72.825 0H50.802z"]]}};
   function logoSvg(k) {
@@ -21,7 +21,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
   const VB = { coupang: "쿠팡", naver: "네이버페이", gmarket: "G마켓", st11: "11번가" };
   const imgHost = /(^|\.)(coupangcdn\.com|pstatic\.net|naver\.net|gmarket\.co\.kr|011st\.com)$/;
   const NOW = new Date();
-  const S = { vendor: "coupang", mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false };
+  const S = { vendor: "coupang", mode: "range", from: "", to: "", y: NOW.getFullYear(), a: null, b: null, pick: false, ext: null, busy: false, msg: "", err: "", res: null, live: [], run: null, drive: false, all: false, ar: null, pre: "" };
 
   function css() {
     if (document.getElementById("cph-css")) return;
@@ -92,7 +92,8 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 
   function view() {
     const r = range(), bad = r && r.bad;
-    const vend = `<div class="cph-malls">${Object.keys(VB).map((v) => `<button data-v="${v}" class="cph-mall${S.vendor === v ? " on" : ""}"${S.busy ? " disabled" : ""} aria-pressed="${S.vendor === v}"><span class="lg">${logoSvg(v)}</span><span class="nm">${VB[v]}</span></button>`).join("")}</div>`;
+    const vend = `<div class="cph-malls">${Object.keys(VB).map((v) => `<button data-v="${v}" class="cph-mall${S.all || S.vendor === v ? " on" : ""}"${S.busy ? " disabled" : ""} aria-pressed="${S.vendor === v}"><span class="lg">${logoSvg(v)}</span><span class="nm">${VB[v]}</span></button>`).join("")}</div>`;
+    const allBtn = `<div style="margin:-4px 0 10px"><button class="cph-chip${S.all ? " on" : ""}" data-all="1"${S.busy ? " disabled" : ""}>${S.all ? "☑" : "☐"} 네 곳 한 번에 가져오기 (쿠팡 → 네이버페이 → G마켓 → 11번가 차례로)</button></div>`;
     const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
     const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip" data-q="${k}">${t}</button>`).join("")}</div>`;
     let pick;
@@ -107,12 +108,12 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     }
     const sel = r && !bad ? `<div class="cph-sel">선택한 기간 <b>${esc(r.label)}</b>${r.months ? ` <span class="muted">(${r.months}개월)</span>` : ""}</div>` : bad ? `<div class="cph-note bad">${esc(bad)}</div>` : "";
     const ext = S.ext === false ? `<div class="cph-note bad">크롬 확장 프로그램(자동 담기)이 이 페이지와 연결되지 않았어요. 확장을 설치·업데이트(1.9.23 이상)한 뒤 이 페이지를 새로고침(F5) 해 주세요.</div>` : "";
-    const how = `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 로그인이 안 돼 있으면 ${VN[S.vendor]} 로그인 창이 앞으로 떠요. <b>그 창에서 직접 로그인</b>하시면 자동으로 이어져요. (결제는 하지 않아요) ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
+    const how = S.all ? `<div class="cph-note">① 아래 버튼을 누르면 <b>네 쇼핑몰 창이 차례로</b> 잠깐씩 열렸다 닫혀요. 한 곳씩 읽어서 <b>시간이 네 배 가까이</b> 걸려요. ② 로그인이 안 된 곳은 그 사이트 로그인 창이 앞으로 떠요. 직접 로그인하시면 이어져요(못 하면 그 곳만 건너뛰고 다음으로 가요). ③ 네이버페이 결제내역에 다른 쇼핑몰 주문이 겹쳐 나올 수 있어요. 같은 날·같은 금액이면 합계에서 빼지 않고 <b>중복 의심</b>으로만 표시해요.</div>` : `<div class="cph-note">① 아래 버튼을 누르면 <b>${VN[S.vendor]} 창</b>이 잠깐 열렸다 닫혀요. ② 로그인이 안 돼 있으면 ${VN[S.vendor]} 로그인 창이 앞으로 떠요. <b>그 창에서 직접 로그인</b>하시면 자동으로 이어져요. (결제는 하지 않아요) ③ 가져온 내용은 이 화면에서만 보이고 서버에 저장하지 않아요.</div>`;
     const prog = S.busy ? `<div class="cph-note" id="cph-prog">⏳ ${esc(S.msg || "가져오는 중…")}</div>` : "";
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
-    const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${VN[S.vendor]}에서 가져오기</button>`;
+    const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${S.all ? "네 곳에서 한 번에 가져오기" : VN[S.vendor] + "에서 가져오기"}</button>`;
     const keep = S.busy ? document.getElementById("cph-out") : null;
-    root.innerHTML = `<div class="card">${vend}${modeSeg}${chips}${pick}${sel}${ext}${how}${S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>${guideHtml()}`;
+    root.innerHTML = `<div class="card">${vend}${allBtn}${modeSeg}${chips}${pick}${sel}${ext}${how}${!S.all && S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${!S.all && S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>${guideHtml()}`;
     if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
@@ -133,13 +134,23 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     }
     return { sum, orders: orders.size, canc: canc.size, months };
   }
+  const ORDER = ["coupang", "naver", "gmarket", "st11"];
+  function shopHtml(res) {
+    if (!res.parts) return "";
+    const sums = {}; res.rows.forEach((r) => { if (!r.cancel) sums[r.shop] = (sums[r.shop] || 0) + (r.amount || 0); });
+    const dups = res.rows.filter((r) => r.dup).length;
+    return `<div class="cph-cats">${ORDER.map((v) => { const p = res.parts[v];
+      if (!p) return `<span class="cph-cc no"><b>${VN[v]}</b> 건너뜀</span>`;
+      if (p.err) return `<span class="cph-cc" style="background:#fde8e8;color:#9b1c1c"><b>${VN[v]}</b> 읽지 못함 · ${esc(p.err)}</span>`;
+      return `<span class="cph-cc"><b>${VN[v]}</b> ${won(sums[v] || 0)} <small>${p.n}줄${p.stopped ? " · 중단" : ""}${p.truncated ? " · 일부" : ""}</small></span>`; }).join("")}</div>${dups ? `<div class="cph-note">네이버페이 ${dups}줄이 다른 쇼핑몰 주문과 <b>같은 날·같은 금액</b>이라 '중복 의심'으로 표시했어요. 합계에서는 빼지 않았으니, ⚠ 줄을 눌러 확인해 주세요.</div>` : ""}`;
+  }
   function resultHtml() {
     const res = S.res; if (!res) return "";
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
     const list = res.rows.filter((r) => !S.onlyChk || chkOf(r)).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${chkOf(r) ? `<span class="cph-warn" title="${esc(chkOf(r))}">⚠ ${esc(chkOf(r))}</span> ` : ""}${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><select class="cph-cat" data-ck="${esc(nk(r.name))}" title="분류 바꾸기">${CATS.map((c) => `<option${c === catOf(r) ? " selected" : ""}>${c}</option>`).join("")}</select><div class="p">${won(r.amount)}</div></div>`).join("");
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
-<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}${chkCount(res) ? `<div><button class="cph-chip${S.onlyChk ? " on" : ""}" data-chk="1" style="border-color:#e0a000"><small style="display:block">⚠ 확인 필요</small><b>${chkCount(res)}건${S.onlyChk ? " (전체 보기)" : " (눌러서 보기)"}</b></button></div>` : ""}</div>
+${shopHtml(res)}<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}${chkCount(res) ? `<div><button class="cph-chip${S.onlyChk ? " on" : ""}" data-chk="1" style="border-color:#e0a000"><small style="display:block">⚠ 확인 필요</small><b>${chkCount(res)}건${S.onlyChk ? " (전체 보기)" : " (눌러서 보기)"}</b></button></div>` : ""}</div>
 ${res.partial ? "" : catHtml(res)}
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 ${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
@@ -210,6 +221,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     if (r.date === null || r.date === undefined) w.push("날짜 못 읽음");
     if (r.amount === null || r.amount === undefined || Number.isNaN(r.amount)) w.push("금액 못 읽음");
     if (!r.cancel && /반품|취소|환불|교환/.test(r.status || "")) w.push("일부 취소·반품 의심");
+    if (r.dup) w.push(r.dup);
     return w.join(", ");
   }
   const chkCount = (res) => res.rows.reduce((a, r) => a + (chkOf(r) ? 1 : 0), 0);
@@ -245,7 +257,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
       const left = "기간 " + period + "  ·  주문 " + ordersOf(inMonth) + "건  ·  상품 " + inMonth.length + "줄";
       const total = sumOf(inMonth), ttl = "🛒 " + vn + " " + y + "년 " + (m + 1) + "월 ";
       // --- 일별정리 ---
-      const values = [["일", "요일", "사진", "상품명", "수량", "금액", "판매자", "상태", "일 합계"]], merges = [], styles = [], heights = [];
+      const values = [["일", "요일", "사진", "상품명", "수량", "금액", res.vendor === "all" ? "쇼핑몰 / 판매자" : "판매자", "상태", "일 합계"]], merges = [], styles = [], heights = [];
       let row = 4, ci = 0;
       for (let day = from; day <= to; day++) {
         const items = byDay.get(day) || [], n = Math.max(1, items.length), sum = sumOf(items), wd = WD[new Date(y, m, day).getDay()];
@@ -348,28 +360,41 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     (sh.nf || []).forEach((a) => { for (let r = 1; r < aoa.length; r++) { const c = ws[X.utils.encode_cell({ r, c: a[0] - 1 })]; if (c && c.t === "n") c.z = a[1]; } });
     return ws;
   }
+  // 쇼핑몰별 월 합계 (네 곳 한 번에 가져왔을 때만)
+  function shopSheet(res, period) {
+    const sums = new Map(); let any = false;
+    for (const r of res.rows) { if (r.cancel || r.date === null || !r.shop) continue; const k = monthKey(r.date), o = sums.get(k) || {}; o[r.shop] = (o[r.shop] || 0) + (r.amount || 0); sums.set(k, o); any = true; }
+    if (!any) return null;
+    const ms = [...sums.keys()].sort(), tot = {}, values = [["월", ...ORDER.map((v) => VN[v]), "합계"]];
+    ms.forEach((k) => { const o = sums.get(k); let t = 0; const row = [k.slice(0, 4) + "년 " + Number(k.slice(5)) + "월"]; ORDER.forEach((v) => { const x = o[v] || 0; t += x; tot[v] = (tot[v] || 0) + x; row.push(x || ""); }); row.push(t); values.push(row); });
+    const all = ORDER.reduce((a, v) => a + (tot[v] || 0), 0); values.push(["합계", ...ORDER.map((v) => tot[v] || ""), all]);
+    const n = values.length - 1, bad = ORDER.filter((v) => !res.parts[v] || res.parts[v].err).map((v) => VN[v]);
+    const sh = { name: "쇼핑몰별합계", values, nf: [[2, "#,##0"], [3, "#,##0"], [4, "#,##0"], [5, "#,##0"], [6, "#,##0"]], widths: [[1, 130], [2, 120], [3, 120], [4, 120], [5, 120], [6, 130]], heights: [[4, n, 30]],
+      styles: [[3 + n, 1, 1, 6, { bg: "#FFF3D6", b: true }], [4, 6, n - 1, 1, { b: true }]] };
+    return frame(sh, 6, "🏬 쇼핑몰별 월 합계 (취소 제외)", "기간 " + period + (bad.length ? "  ·  못 읽은 곳: " + bad.join(", ") : ""), all);
+  }
   async function book(res) {
     const X = await window.Common.loadXLSX();
     const L = res.rows.map((r) => [dstr(r.date), r.order, r.name, r.opt, r.qty, r.amount, r.seller, r.status + (r.cancel ? " (합계 제외)" : ""), catOf(r), chkOf(r), r.img]);
     const by = new Map(); for (const r of res.rows) { const o = by.get(r.order) || { d: r.date, n: r.name, c: 0, s: 0, off: true }; o.c++; if (!r.cancel) { o.s += r.amount || 0; o.off = false; } by.set(r.order, o); }
     const O = [...by].map(([id, o]) => [dstr(o.d), id, o.n + (o.c > 1 ? " 외 " + (o.c - 1) + "건" : ""), o.c, o.s, o.off ? "취소/반품" : ""]);
     const wb = X.utils.book_new();
-    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "분류", "확인 필요", "사진 주소"], ...L]), "구매내역");
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "상품명", "옵션", "수량", "금액", res.vendor === "all" ? "쇼핑몰 / 판매자" : "판매자", "상태", "분류", "확인 필요", "사진 주소"], ...L]), "구매내역");
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O]), "주문별");
     // 구글 시트용
     const vn = VN[res.vendor || S.vendor], total = sumOf(res.rows), nm = names(res);
     const period = dstr(res.t0) + " ~ " + dstr(res.t1 - 86400000), left = "기간 " + period + "  ·  주문 " + ordersOf(res.rows) + "건  ·  상품 " + res.rows.length + "줄" + (chkCount(res) ? "  ·  ⚠ 확인 필요 " + chkCount(res) + "건" : "");
     const G = res.rows.map((r, i) => [imgFx(r.img), ...L[i]]);
-    const gl = { name: "구매내역", values: [["사진", "주문일", "주문번호", "상품명", "옵션", "수량", "금액", "판매자", "상태", "분류", "확인 필요", "사진 주소"], ...G], nf: [[7, "#,##0"]], widths: [[1, 70], [2, 90], [3, 170], [4, 330], [5, 80], [6, 50], [7, 90], [8, 150], [9, 130], [10, 90], [11, 150], [12, 260]], dv: G.length ? [[4, 10, G.length, 1, CATS]] : [], heights: [], styles: [] };
+    const gl = { name: "구매내역", values: [["사진", "주문일", "주문번호", "상품명", "옵션", "수량", "금액", res.vendor === "all" ? "쇼핑몰 / 판매자" : "판매자", "상태", "분류", "확인 필요", "사진 주소"], ...G], nf: [[7, "#,##0"]], widths: [[1, 70], [2, 90], [3, 170], [4, 330], [5, 80], [6, 50], [7, 90], [8, 150], [9, 130], [10, 90], [11, 150], [12, 260]], dv: G.length ? [[4, 10, G.length, 1, CATS]] : [], heights: [], styles: [] };
     if (G.length) { gl.heights.push([4, G.length, 54]); res.rows.forEach((r, i) => { if (r.cancel) gl.styles.push([i + 4, 2, 1, 11, { fc: "#aaaaaa", strike: true }]); else if (i % 2) gl.styles.push([i + 4, 1, 1, 12, { bg: "#FFFBF0" }]); if (chkOf(r)) gl.styles.push([i + 4, 11, 1, 1, { bg: "#FFE9A8", fc: "#8a5a00", b: true }]); }); }
     frame(gl, 12, "🛒 " + vn + " 구매내역  ·  " + nm.file.replace("_", " ~ "), left, total);
     const ol = { name: "주문별", values: [["주문일", "주문번호", "대표상품", "줄 수", "합계(취소 제외)", "비고"], ...O], nf: [[5, "#,##0"]], widths: [[1, 90], [2, 170], [3, 360], [4, 60], [5, 120], [6, 90]] };
     frame(ol, 6, "🧾 " + vn + " 주문별 합계  ·  " + nm.file.replace("_", " ~ "), "기간 " + period + "  ·  주문 " + by.size + "건", total);
-    const ps = priceSheet(res, vn), daily = dailySheets(res);
+    const ps = priceSheet(res, vn), daily = dailySheets(res), shs = res.vendor === "all" ? shopSheet(res, period) : null;
     // 엑셀: 구글 시트와 같은 탭(수식·사진 제외). 마감 대조표는 체크박스·수식이 필요해서 구글 시트 전용.
-    const xs = [...daily, catSheet(res, vn, period, false), ...(ps ? [ps] : [])];
+    const xs = [...(shs ? [shs] : []), ...daily, catSheet(res, vn, period, false), ...(ps ? [ps] : [])];
     xs.forEach((sh) => { X.utils.book_append_sheet(wb, xlsSheet(X, sh), String(sh.name).replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31)); });
-    return { X, wb, sheets: [gl, ...daily, ...closeSheets(res), catSheet(res, vn, period, true), ...(ps ? [ps] : []), ol] };
+    return { X, wb, sheets: [gl, ...(shs ? [shs] : []), ...daily, ...closeSheets(res), catSheet(res, vn, period, true), ...(ps ? [ps] : []), ol] };
   }
   async function saveXls() {
     const res = S.res; if (!res) return;
@@ -426,7 +451,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     if (!URL_RE.test(c.u) || !c.t) { S.dmsg = "먼저 구글 연결 설정을 한 번 해 주세요."; S.dbad = false; guideOpen(); return; }
     S.drive = true; S.durl = ""; S.dmsg = "구글 스프레드시트로 만드는 중…"; S.dbad = false; view();
     try {
-      const { sheets } = await book(res), nm = names(res), part = !!(res.stopped || res.truncated || !res.rows.length), fname = nm.file + (part ? " (일부)" : "");
+      const { sheets } = await book(res), nm = names(res), part = !!(res.stopped || res.truncated || res.incomplete || !res.rows.length), fname = nm.file + (part ? " (일부)" : "");
       const r = await fetch(c.u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.t, folder: nm.folder, name: fname, sheets }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "저장 실패");
@@ -495,7 +520,57 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   }
   function finishRun(d) { liveSync(d.rows || []); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
+  // ---- 네 곳 한 번에: 쿠팡 → 네이버 → G마켓 → 11번가 차례로 읽어 한 결과로 합친다 (한 곳이 실패해도 다음으로 계속) ----
+  function runTick() { clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000); }
+  function startAll() {
+    const r = range(); if (!r || r.bad) return;
+    if (r.months && r.months > 12) { S.err = "네 곳 한 번에는 12개월까지만 가져올 수 있어요. (오래 걸려요)"; return view(); }
+    S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.dmsg = ""; S.durl = ""; S.t0s = Date.now(); S.resLabel = r.label;
+    S.ar = { i: 0, rows: [], parts: {}, stopped: false, trunc: false, stopReq: false, t0: r.t0, t1: r.t1, orders: 0 };
+    S.run = { t0: r.t0, t1: r.t1, vendor: ORDER[0], id: "" };
+    view(); liveInit(); runTick(); allStep();
+  }
+  function allStep() {
+    const A = S.ar, v = ORDER[A.i];
+    S.run = { t0: A.t0, t1: A.t1, vendor: v, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    S.pre = "[" + (A.i + 1) + "/4 " + VN[v] + "] "; S.msg = S.pre + VN[v] + " 주문내역에 연결하는 중…";
+    const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg;
+    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: v, t0: A.t0, t1: A.t1, run: S.run.id }, location.origin);
+    clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.ar = null; S.busy = false; S.ext = false; view(); } }, 4000);
+  }
+  function allNext() {
+    const A = S.ar; if (!A) return;
+    liveSync(A.rows);
+    if (A.stopReq || A.stopped || ++A.i >= ORDER.length) return allEnd();
+    allStep();
+  }
+  function dayNo(ms) { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; }
+  function allEnd() {
+    const A = S.ar; S.ar = null; S.pre = "";
+    const rows = A.rows.map((r) => ({ ...r, order: r.order ? VN[r.shop] + "·" + r.order : "", seller: VN[r.shop] + (r.seller && r.seller !== VN[r.shop] ? " / " + r.seller : "") }));
+    // 중복 의심: 네이버페이 줄이 다른 쇼핑몰의 주문(주문 합계 또는 상품 한 줄)과 같은 날(±1일)·같은 금액
+    const seen = new Map(), put = (amt, d, shop) => { if (!(amt > 0) || d === null) return; const k = amt; if (!seen.has(k)) seen.set(k, []); seen.get(k).push([dayNo(d), shop]); };
+    const ot = new Map();
+    for (const r of rows) { if (r.shop === "naver" || r.cancel) continue; put(r.amount, r.date, r.shop); if (r.order) { const o = ot.get(r.order) || { a: 0, d: r.date, s: r.shop }; o.a += r.amount || 0; ot.set(r.order, o); } }
+    for (const o of ot.values()) put(o.a, o.d, o.s);
+    for (const r of rows) if (r.shop === "naver" && !r.cancel && r.amount > 0 && r.date !== null) { const m = (seen.get(r.amount) || []).find((x) => Math.abs(x[0] - dayNo(r.date)) <= 1); if (m) r.dup = "중복 의심: " + VN[m[1]] + " 주문과 같은 날·같은 금액"; }
+    rows.sort((a, b) => (b.date === null ? -1 : a.date === null ? 1 : 0) || ((b.date || 0) - (a.date || 0)));
+    const parts = A.parts, incomplete = ORDER.some((v) => !parts[v] || parts[v].err || parts[v].stopped || parts[v].truncated);
+    const res = { vendor: "all", rows, t0: A.t0, t1: A.t1, orders: A.orders, stopped: A.stopped || A.stopReq, truncated: A.trunc, parts, incomplete };
+    if (!rows.length && ORDER.every((v) => parts[v] && parts[v].err)) { S.busy = false; S.err = "네 곳 모두 읽지 못했어요. 각 사이트에 로그인되어 있는지, 확장이 최신(1.9.23 이상)인지 확인해 주세요."; return view(); }
+    finishRun(res);
+  }
+  function allFail(note) { const A = S.ar; if (!A) return; A.parts[ORDER[A.i]] = { err: String(note || "읽지 못함").slice(0, 60) }; allNext(); }
+  function allGot(d) {
+    const A = S.ar, v = ORDER[A.i]; if (!A) return;
+    const rows = (d.rows || []).map((r) => ({ ...r, shop: v }));
+    A.rows.push(...rows); A.orders += d.orders || 0; A.parts[v] = { n: rows.length, stopped: !!d.stopped, truncated: !!d.truncated };
+    if (d.stopped) A.stopped = true; if (d.truncated) A.trunc = true;
+    allNext();
+  }
+
   function start() {
+    if (S.all) return startAll();
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
     S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }; S.dmsg = ""; S.durl = ""; S.msg = VN[S.vendor] + " 주문내역에 연결하는 중…"; S.t0s = Date.now(); S.resLabel = r.label; view(); liveInit(); clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000);
@@ -507,13 +582,14 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.chk) { S.onlyChk = !S.onlyChk; return keepScroll(); }
     if (t.dataset.star) { const a = new Set(lsGet("cph_star", [])); if (a.has(t.dataset.star)) a.delete(t.dataset.star); else a.add(t.dataset.star); try { localStorage.setItem("cph_star", JSON.stringify([...a])); } catch (er) {} return keepScroll(); }
-    if (t.dataset.v) { if (!S.busy) { S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
+    if (t.dataset.all) { if (!S.busy) { S.all = !S.all; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
+    if (t.dataset.v) { if (!S.busy) { S.all = false; S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
     if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
     if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
     if (t.dataset.y) { S.y += Number(t.dataset.y); return view(); }
     if (t.dataset.mi) { const i = Number(t.dataset.mi); if (!S.pick) { S.a = i; S.b = i; S.pick = true; } else { S.b = i; S.pick = false; } return view(); }
     if (t.id === "cph-go") return start();
-    if (t.id === "cph-stop") { window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
+    if (t.id === "cph-stop") { if (S.ar) S.ar.stopReq = true; window.postMessage({ src: "pcb-app", type: "cph-stop" }, location.origin); S.msg = "멈추는 중…"; return view(); }
     if (t.id === "cph-xls") return saveXls().catch((x) => { S.err = "엑셀 저장 실패: " + (x.message || x); view(); });
     if (t.id === "cph-drive") return saveDrive();
     if (t.id === "cph-dset") return guideOpen();
@@ -533,8 +609,11 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     const d = e.data;
     if (d.type === "ready") { S.ext = true; return; }
     if (/^cph-/.test(d.type) && (!S.run || (d.run && d.run !== S.run.id))) return;   // 다른 탭에서 시작한 가져오기의 결과는 무시
-    if (d.type === "cph-progress") { S.ext = true; S.msg = d.text || ""; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - (S.t0s || Date.now())) / 1000) + "초)"; else view(); return; }
+    if (d.type === "cph-progress") { S.ext = true; S.msg = (S.pre || "") + (d.text || ""); const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - (S.t0s || Date.now())) / 1000) + "초)"; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
+    if (S.ar && d.type === "cph-result" && d.vendor !== S.run.vendor) return allFail("확장이 옛 버전");
+    if (S.ar && d.type === "cph-result") { S.ext = true; return allGot(d); }
+    if (S.ar && d.type === "cph-error") return allFail(d.note);
     if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.23 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
     if (d.type === "cph-result") { S.ext = true; finishRun(d); return; }
     if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
