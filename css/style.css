@@ -2823,3 +2823,4 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .punch-pop .pp-ok { margin-top: 8px; min-width: 120px; }
 .punch-pop[data-kind="in"] { border-top: 8px solid #2fa84f; } .punch-pop[data-kind="out"] { border-top: 8px solid #2f7de1; }
 .punch-pop[data-kind="dup"], .punch-pop[data-kind="no"] { border-top: 8px solid #e8a317; } .punch-pop[data-kind="err"] { border-top: 8px solid #d6455d; }
+.punch-pop .pp-x { font-size: 20px; font-weight: 800; color: #b34700; background: #fff3d6; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }

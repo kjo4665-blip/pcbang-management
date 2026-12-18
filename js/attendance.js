@@ -258,12 +258,12 @@
   }
   // 출근/퇴근을 누른 뒤 가운데에 크게 뜨는 결과 팝업 (몇 초 뒤 저절로 닫힘, 눌러도 닫힘)
   let popTimer = null;
-  function punchPop(kind, title, sub, ms) {
+  function punchPop(kind, title, sub, ms, extra) {
     let d = document.getElementById("punch-pop");
     if (!d) { d = document.createElement("dialog"); d.id = "punch-pop"; d.className = "punch-pop"; d.addEventListener("click", () => d.close()); document.body.appendChild(d); }
     const ic = { in: "🟢", out: "🔵", dup: "⚠️", no: "⚠️", err: "❌" }[kind] || "ℹ️";
     d.dataset.kind = kind;
-    d.innerHTML = `<div class="pp-ic">${ic}</div><div class="pp-t">${esc(title)}</div>${sub ? `<div class="pp-s">${esc(sub)}</div>` : ""}<button type="button" class="btn primary pp-ok">확인</button>`;
+    d.innerHTML = `<div class="pp-ic">${ic}</div><div class="pp-t">${esc(title)}</div>${sub ? `<div class="pp-s">${esc(sub)}</div>` : ""}${extra ? `<div class="pp-x">${esc(extra)}</div>` : ""}<button type="button" class="btn primary pp-ok">확인</button>`;
     d.querySelector(".pp-ok").addEventListener("click", (e) => { e.stopPropagation(); d.close(); });
     try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute("open", ""); }
     clearTimeout(popTimer); popTimer = setTimeout(() => { try { d.close(); } catch (e) {} }, ms || 4000);
@@ -284,7 +284,7 @@
     try {
       const r = await window.Punch.send(worker, type);
       if (!r.ok) return punchPop("err", "저장하지 못했어요", r.error || "다시 한 번 눌러 주세요", 5000), warnBeep(r.error), msg("⚠️ " + (r.error || "저장 실패"));
-      punchPop(type, `${worker}님 ${label}하였습니다`, new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }), type === "in" ? 2400 : 4000);
+      punchPop(type, `${worker}님 ${label}하였습니다`, new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }), type === "in" ? 2400 : 6000, type === "out" ? "🗑️ 아 맞다! 쓰레기 버려주세요" : "");
       msg(`${worker}님 ${type === "in" ? "출근" : "퇴근"} 기록 완료 (${new Date().toLocaleTimeString("ko-KR")})`);
       warnBeep(type === "in" ? `${worker}님이 출근하셨습니다` : `${worker}님이 퇴근합니다`, true);
       if (type === "in" && window.NoticeGate) setTimeout(() => window.NoticeGate.run(worker), 2500);   // 출근 인사 음성 뒤에 공지 확인
