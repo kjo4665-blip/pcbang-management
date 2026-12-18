@@ -19,7 +19,7 @@
           const need = Math.max(1, (Number(p.target_qty) || Number(p.min_qty) * 2) - Number(p.qty));
           const ordered = p.ordered_at && Date.now() - new Date(p.ordered_at) < 3 * 86400000;
           return `<li class="prod"><span style="display:flex;align-items:center">${p.photo_url ? `<img src="${esc(p.photo_url)}" referrerpolicy="no-referrer" style="width:44px;height:44px;object-fit:cover;border-radius:10px;margin-right:8px" />` : ""}
-            <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span></span></span>
+            <span><b>${esc(p.name)}</b> ${ordered ? `<span class="badge ok">주문함 ${ago(p.ordered_at)} · ${p.order_qty}개</span>` : ""}<br /><span class="muted">현재 ${window.QtyStep ? window.QtyStep.html(p) : p.qty} / 최소 ${p.min_qty}${p.link ? "" : " · 링크 없음"}</span></span></span>
             <span class="prod-actions"><input type="number" min="1" value="${need}" data-od-qty="${p.id}" style="max-width:80px" />
               ${p.link ? `<a class="btn small" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 상품 열기</a>` : ""}
               <button class="btn small" data-od-done="${p.id}">✔️ 주문함</button><button type="button" class="btn small hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></span></li>`;

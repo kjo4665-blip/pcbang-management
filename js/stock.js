@@ -151,7 +151,7 @@
     const unit = p.unit || "개";
     const need = low && Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
     const photo = p.photo_url ? `<img class="sc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sc-photo none">${window.UI.icon(p.cat)}</div>`;
-    const qtyCell = auditMode
+    const qtyCell = sub === "low" && !auditMode && window.QtyStep ? window.QtyStep.html(p) : auditMode
       ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" class="sc-input" />`
       : `<span class="sc-qty${low ? " low" : ""}">${p.qty}<small>${esc(unit)}</small></span>`;
     const mm = Number(p.min_qty) || Number(p.target_qty) ? `최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}` : "최소·목표 미설정";
@@ -680,7 +680,7 @@
     const rows = missing();
     $$("#miss-seg [data-mview]").forEach((b) => b.classList.toggle("on", b.dataset.mview === missView));
     const ml = $("#miss-list"); ml.className = missView === "list" ? "list" : "list mgrid";
-    const inputs = (p) => `<input type="number" min="0" placeholder="최소" data-ms-min="${p.id}" /><input type="number" min="0" placeholder="목표" data-ms-tg="${p.id}" /><button class="btn small primary" data-ms-save="${p.id}">저장</button><button class="sc-ed" data-edit="${p.id}">✏️ 수정</button>`;
+    const inputs = (p) => `${window.QtyStep ? '<span class="muted">현재</span> ' + window.QtyStep.html(p) : ""}<input type="number" min="0" placeholder="최소" data-ms-min="${p.id}" /><input type="number" min="0" placeholder="목표" data-ms-tg="${p.id}" /><button class="btn small primary" data-ms-save="${p.id}">저장</button><button class="sc-ed" data-edit="${p.id}">✏️ 수정</button>`;
     ml.innerHTML = rows.length ? rows.map((p) => missView === "list"
       ? `<li class="prod mlr">${p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`}<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")} · 현재 ${p.qty}</small></span><span class="prod-actions">${inputs(p)}</span></li>`
       : `<li class="pcard mcard">${p.photo_url ? `<img class="pc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="pc-photo none">${window.UI.icon(p.cat)}</div>`}<div class="pc-name">${esc(p.name)}</div><div class="muted pc-sub">${esc(p.cat || "")} · 현재 ${p.qty}</div><div class="mc-in">${inputs(p)}</div></li>`).join("") : '<li class="muted">모든 품목에 최소·목표 수량이 입력되어 있습니다. 👍</li>';

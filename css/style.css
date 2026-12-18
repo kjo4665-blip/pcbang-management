@@ -2824,3 +2824,10 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .punch-pop[data-kind="in"] { border-top: 8px solid #2fa84f; } .punch-pop[data-kind="out"] { border-top: 8px solid #2f7de1; }
 .punch-pop[data-kind="dup"], .punch-pop[data-kind="no"] { border-top: 8px solid #e8a317; } .punch-pop[data-kind="err"] { border-top: 8px solid #d6455d; }
 .punch-pop .pp-x { font-size: 20px; font-weight: 800; color: #b34700; background: #fff3d6; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+
+.qs { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+.qs .btn { min-width: 34px; padding: 6px 8px; }
+.qs-in { width: 64px; flex: 0 0 64px; text-align: center; font-weight: 800; padding: 8px 4px; }
+.qs-in.saved { border-color: #2fa84f; background: #e9f8ee; }
+.qs-in.bad { border-color: #d6455d; background: #fdeaea; }
+.scard.ro .sc-mid .qs-in { width: 76px; font-size: 20px; }
