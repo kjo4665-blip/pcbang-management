@@ -128,7 +128,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 <div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 ${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
-${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "저장 중…" : "구글 스프레드시트 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "block" : "none"}${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}">${esc(S.dmsg || "")}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
+${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "저장 중…" : "구글 스프레드시트 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "flex" : "none"};align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}"><span>${esc(S.dmsg || "")}</span>${S.durl ? `<a class="cph-chip on" href="${esc(S.durl)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">보러가기 ↗</a>` : ""}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
   }
 
   const kd = (ms) => { const d = new Date(ms); return d.getFullYear() + "년" + pad(d.getMonth() + 1) + "월" + pad(d.getDate()) + "일"; };
@@ -198,13 +198,13 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     const res = S.res; if (!res) return;
     const c = { u: localStorage.getItem(DK) || "", t: localStorage.getItem(DT) || "" };
     if (!URL_RE.test(c.u) || !c.t) { S.dmsg = "먼저 구글 연결 설정을 한 번 해 주세요."; S.dbad = false; guideOpen(); return; }
-    S.drive = true; S.dmsg = "구글 스프레드시트로 만드는 중…"; S.dbad = false; view();
+    S.drive = true; S.durl = ""; S.dmsg = "구글 스프레드시트로 만드는 중…"; S.dbad = false; view();
     try {
       const { sheets } = await book(res), nm = names(res);
       const r = await fetch(c.u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.t, folder: nm.folder, name: nm.file, sheets }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error || "저장 실패");
-      S.dmsg = "✅ 구글 스프레드시트로 저장했어요: " + nm.folder + " / " + nm.file + (j.replaced ? " (같은 이름이 있어 바꿨어요)" : ""); S.dbad = false;
+      S.dmsg = "✅ 구글 스프레드시트로 저장했어요: " + nm.folder + " / " + nm.file + (j.replaced ? " (같은 이름이 있어 바꿨어요)" : ""); S.dbad = false; S.durl = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(String(j.url || "")) ? String(j.url) : "";
     } catch (e) { S.dmsg = "스프레드시트 저장 실패: " + (e.message || e) + " — 연결 설정을 확인해 주세요."; S.dbad = true; }
     S.drive = false; view();
   }
@@ -255,14 +255,14 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   function start() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor }; S.dmsg = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view(); liveInit();
+    S.busy = true; S.err = ""; S.res = null; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor }; S.dmsg = ""; S.durl = ""; S.msg = "쿠팡에 요청하는 중…"; S.resLabel = r.label; view(); liveInit();
     window.postMessage({ src: "pcb-app", type: "cph-start", vendor: S.vendor, t0: r.t0, t1: r.t1 }, location.origin);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
 
   root.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.v) { if (!S.busy) { S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; view(); } return; }
+    if (t.dataset.v) { if (!S.busy) { S.vendor = t.dataset.v; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
     if (t.dataset.m) { S.mode = t.dataset.m; return view(); }
     if (t.dataset.q) { setQuick(t.dataset.q); return view(); }
     if (t.dataset.y) { S.y += Number(t.dataset.y); return view(); }
