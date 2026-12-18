@@ -297,10 +297,10 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
   }
 
   // ---- 읽는 중 실시간 표시: 상품이 하나씩 쌓이고 막대가 조금씩 자랍니다 (전체를 다시 그리지 않음) ----
-  const L = { shown: false, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
+  const L = { q: [], tm: 0, shown: false, sum: 0, orders: new Set(), canc: new Set(), bk: new Map(), keys: [], pending: null };
   const bucketOf = (ms, single) => { const d = new Date(ms); return single ? String(d.getDate()) : d.getFullYear() + "-" + pad(d.getMonth() + 1); };
   function liveInit() {
-    L.shown = false; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
+    clearTimeout(L.tm); L.tm = 0; L.q = []; L.last = 0; L.gap = 0; L.shown = false; L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map(); L.pending = null;
     const st = stats({ rows: [], t0: S.run.t0, t1: S.run.t1 });
     L.single = new Date(S.run.t0).getFullYear() === new Date(S.run.t1 - 1).getFullYear() && new Date(S.run.t0).getMonth() === new Date(S.run.t1 - 1).getMonth();
     L.keys = st.months.map((m) => m[0]);
@@ -319,8 +319,8 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     f.appendChild(d);
   }
   // 읽는 즉시 보여 줌: 쪽이 도착하는 대로 목록·막대·숫자를 바로 갱신 (부드러움은 CSS 효과로만)
-  function liveFeed(rows) {
-    rows.forEach((r, i) => liveRow(r, i)); L.shown = true;
+  // 쪽이 도착하면 줄을 대기열에 넣고, 다음 쪽이 올 때쯤 다 보이도록 일정한 박자로 한 줄씩 쌓는다 (뭉텅이로 나타났다 멈추는 느낌 방지)
+  function livePaint() {
     const f = document.getElementById("cph-lf"); if (f) f.scrollTo({ top: f.scrollHeight, behavior: "smooth" });
     const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
     set("cph-k1", L.orders.size + "건"); set("cph-k2", won(L.sum));
@@ -332,7 +332,16 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
     }
   }
-  function finishRun(d) { setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
+  function liveTick() {
+    L.tm = 0; if (!L.q.length) return;
+    const n = L.q.length, take = n > 30 ? 3 : n > 14 ? 2 : 1;
+    for (let i = 0; i < take && L.q.length; i++) liveRow(L.q.shift(), 0);
+    L.shown = true; livePaint();
+    if (L.q.length) L.tm = setTimeout(liveTick, Math.max(18, Math.min(130, (L.gap || 800) * 0.95 / Math.max(L.batch || 1, 1))));
+  }
+  function liveFeed(rows) { const now = Date.now(); if (L.last) L.gap = L.gap ? L.gap * 0.6 + (now - L.last) * 0.4 : (now - L.last); L.last = now; L.batch = rows.length || 1; L.q.push(...rows); if (!L.tm) liveTick(); }
+  function liveFlush() { clearTimeout(L.tm); L.tm = 0; while (L.q.length) liveRow(L.q.shift(), 0); L.shown = true; livePaint(); }
+  function finishRun(d) { liveFlush(); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
   function start() {
     const r = range(); if (!r || r.bad) return;
@@ -371,7 +380,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
     if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.22 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
     if (d.type === "cph-result") { S.ext = true; finishRun(d); return; }
-    if (d.type === "cph-error") { S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
+    if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
   function init() {
