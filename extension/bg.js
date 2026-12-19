@@ -459,7 +459,7 @@ async function bigfoodLogin(tabId, L) {
 async function scanPage(url, func, args, L, tries) {
   const tab = await chrome.tabs.create({ url, active: false });
   try {
-    await waitComplete(tab.id, 30000); await sleep(3000 + Math.random() * 2500);
+    await waitComplete(tab.id, 30000); await sleep(600);
     const cur = (await chrome.tabs.get(tab.id)).url || "";
     if (LOGIN_RE.test(cur)) {
       let back = false;
@@ -474,7 +474,7 @@ async function scanPage(url, func, args, L, tries) {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args: args || [] });
       data = r && r.result;
       if (data && ((data.items && data.items.length) || (data.orders && data.orders.length))) break;
-      L("내용 기다리는 중… " + (i + 1)); await sleep(2500 + Math.random() * 1500);
+      L("내용 기다리는 중… " + (i + 1)); await sleep(1200);
     }
     return data || {};
   } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
@@ -573,10 +573,7 @@ async function pollOrders() {
         // 업체 보호: 접속 차단 중이면 요청하지 않고, 같은 업체를 너무 자주 읽지 않으며, 업체 사이에 천천히 쉽니다
         const gs = (await chrome.storage.local.get("ordGuard")).ordGuard || {}, gv = gs[j.vendor] || {};
         if (gv.blockedUntil && gv.blockedUntil > Date.now()) throw new Error(`접속 차단(Access Denied) 상태라 쉬는 중 — 약 ${Math.ceil((gv.blockedUntil - Date.now()) / 60000)}분 뒤 다시`);
-        const manual = /manual/.test(j.note || ""), COOL = manual ? 60000 : 5 * 60000;   // 직접 누른 확인은 1분, 자동은 5분
-        if (gv.lastAt && Date.now() - gv.lastAt < COOL) throw new Error(`${Math.ceil((Date.now() - gv.lastAt) / 60000)}분 전에 확인함 — 업체 차단 방지로 ${Math.ceil((COOL - (Date.now() - gv.lastAt)) / 60000)}분 뒤 가능`);
         gs[j.vendor] = Object.assign({}, gv, { lastAt: Date.now() }); await chrome.storage.local.set({ ordGuard: gs });
-        const pause = 4000 + Math.random() * 6000; L(`업체 보호를 위해 ${Math.round(pause / 1000)}초 천천히 시작합니다…`); await sleep(pause);
         L("주문내역 여는 중… (" + new URL(ORDER_URL[j.vendor]).hostname + ")");
         let items = [], sample = "";
         if (j.vendor === "bigfood") {
@@ -606,7 +603,7 @@ async function pollOrders() {
       } catch (e) { res = { status: "failed", note: e.login ? (j.vendor === "bigfood" ? "로그인 필요: 자동 로그인 실패 — 확장 프로그램 아이콘에서 빅푸드 아이디·비밀번호를 확인해 주세요" : "로그인 필요: 이 PC 크롬에서 로그인 후 다시 시도") : String(e.message || e).slice(0, 100) }; }
       if (res.status === "done" && res.result) { try { await processOrders(j.vendor, res.result.items || [], L); } catch (e) { L("알림 처리 실패: " + String(e.message || e).slice(0, 60)); } }
       await api(`/rest/v1/order_scans?id=eq.${j.id}`, { method: "PATCH", body: JSON.stringify({ status: res.status, note: res.note, result: res.result || null, log: lines.join("\n"), updated_at: new Date().toISOString() }) }).catch(() => {});
-      await sleep(3000 + Math.random() * 4000);
+      await sleep(300);
     }
   } catch (e) {} finally { clearInterval(keep); running = false; }
 }
