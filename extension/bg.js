@@ -654,9 +654,12 @@ function cpMatch(pend, items) {
 }
 async function coupangAutoSync(force) {
   if (running || cphBusy) return;
-  const st = await chrome.storage.local.get(["cpLast", "cpWrite", "autoOff"]); if (st.autoOff && !force) return;
-  if (!force && Date.now() - (st.cpLast || 0) < 12 * 60000) return;   // 12분에 한 번 (이 확인 전에는 서버를 부르지 않음)
-  await chrome.storage.local.set({ cpLast: Date.now() });
+  const st = await chrome.storage.local.get(["cpLast", "cpWrite", "autoOff", "ordGuard"]); if (st.autoOff && !force) return;
+  const gs0 = st.ordGuard || {}, gv0 = gs0.coupang || {};
+  if (gv0.blockedUntil && gv0.blockedUntil > Date.now()) return;   // 쿠팡이 접속을 막은 동안은 건드리지 않음 (주문확인과 같은 쉬는 기록을 공유)
+  if (Date.now() - Math.max(st.cpLast || 0, gv0.lastAt || 0) < (force ? 3 : 120) * 60000) return;   // 2시간에 한 번 (이 확인 전에는 서버도 부르지 않음), 주문확인이 방금 읽었으면 쉼
+  await chrome.storage.local.set({ cpLast: Date.now(), ordGuard: Object.assign({}, gs0, { coupang: Object.assign({}, gv0, { lastAt: Date.now() }) }) });
+  const blockIt = async (why) => { const g = (await chrome.storage.local.get("ordGuard")).ordGuard || {}; g.coupang = Object.assign({}, g.coupang, { blockedUntil: Date.now() + 6 * 3600000 }); await chrome.storage.local.set({ ordGuard: g, cpPreview: { at: Date.now(), error: why + " — 6시간 쉽니다" } }); };
   let pend;
   try {
     const os = await api(`/rest/v1/orders?cancelled=eq.false&received=eq.false&select=id,product_id,amount,paid,created_at,note,ship_status,ship_eta,supplier&order=created_at.asc`);
@@ -669,14 +672,17 @@ async function coupangAutoSync(force) {
   try {
     tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
     await cphReady(tab.id, 30000, true);
-    if (/login|signin|sign-in|member/i.test((await chrome.tabs.get(tab.id)).url || "")) throw new Error("쿠팡 로그인 필요");
+    const tinfo = await chrome.tabs.get(tab.id);
+    if (/access\s*denied/i.test(tinfo.title || "")) { await blockIt("쿠팡 접속 차단(Access Denied)"); return; }
+    if (/login|signin|sign-in|member/i.test(tinfo.url || "")) throw new Error("쿠팡 로그인 필요");
     const years = [...new Set([new Date().getFullYear(), new Date(oldest).getFullYear()])];
     for (const y of years) for (let i = 0; i < 12; i++) {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {
         try { const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
           const res = await fetch("/ssr/api/myorders/model/page?requestYear=" + y + "&pageIndex=" + i + "&size=5", { credentials: "include", headers: h }); if (!res.ok) return { err: res.status };
           const t = await res.text(); return { j: JSON.parse(t.replace(/([:\[,]\s*)(-?[0-9]{16,})(?=\s*[,\]}])/g, '$1"$2"')) }; } catch (e) { return { err: String(e).slice(0, 40) }; } } });
-      const v = r && r.result; if (!v || !v.j) throw new Error("쿠팡 응답 없음" + (v && v.err ? " (" + v.err + ")" : ""));
+      const v = r && r.result; if (v && (v.err === 403 || v.err === 429 || /JSON|Syntax|Unexpected/i.test(String(v.err || "")))) { await blockIt("쿠팡이 접속을 막음(" + v.err + ")"); return; }
+      if (!v || !v.j) throw new Error("쿠팡 응답 없음" + (v && v.err ? " (" + v.err + ")" : ""));
       const L = v.j.orderList || []; if (!L.length) break;
       items = items.concat(cpItems(L));
       const times = L.map((o) => (typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt))).filter(isFinite);
