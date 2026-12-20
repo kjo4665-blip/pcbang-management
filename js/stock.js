@@ -125,7 +125,9 @@
   try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
   const MAIN3 = ["쿠팡", "네이버", "식봄", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
-  const lowKey = (p) => (MAIN3.includes(vOf(p)) ? vOf(p) : "기타");
+  const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
+  const vKeys = () => [...MAIN3, ...vendorList().filter((v) => !MAIN3.includes(v))];   // 화면에 보일 구매처 전부
+  const vColor = (k) => LOWCOL[k] || VCOL[Math.max(0, vKeys().indexOf(k)) % VCOL.length];
   const VORDER = () => [...DEFAULT_VENDORS];
   const vOf = (p) => p.vendor || "미지정";
   // 이 매장에서 꺼 둔 구매처(vendoruse.js)의 품목은 부족재고/발주에서 빼고, 주문 목록에서도 뺍니다
@@ -181,9 +183,9 @@
   }
   function renderAllPills() {
     const el = $("#stock-vendors"); if (!el) return;
-    const cnt = { 전체: cache.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
-    cache.forEach((p) => cnt[lowKey(p)]++);
-    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${LOWCOL[k]}">${k} <b>${cnt[k]}</b></button>`).join("");
+    const cnt = { 전체: cache.length }; vKeys().forEach((k) => (cnt[k] = 0));
+    cache.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
+    el.innerHTML = ["전체", ...vKeys()].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
   }
   const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
@@ -225,16 +227,19 @@
       $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
       return;
     }
+    if (lowV !== "전체" && !vKeys().includes(lowV)) lowV = "전체";   // 예전에 고른 「기타」 같은 칸이 없어졌을 때
+    if (allV !== "전체" && !vKeys().includes(allV)) allV = "전체";
     if (vOff(lowV)) lowV = "전체";
     const offLows = cache.filter((p) => isLow(p) && !vOn(p) && !cjHide(p));
-    const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p)), cnt = { 전체: lows.length, 쿠팡: 0, 네이버: 0, 식봄: 0, 빅푸드: 0, 기타: 0 };
-    lows.forEach((p) => cnt[lowKey(p)]++);
+    const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p)), cnt = { 전체: lows.length }; vKeys().forEach((k) => (cnt[k] = 0));
+    lows.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
+    if (window.VendorUse) window.VendorUse.setList(vKeys());
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종` + (window.VendorUse ? window.VendorUse.off().map((v) => { const n = offLows.filter((p) => vOf(p) === v).length; return ` · ${v} 꺼짐${n ? ` (${n}종 숨김)` : ""}`; }).join("") : "");
     { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
     const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
-    el.innerHTML = ["전체", "쿠팡", "네이버", "식봄", "빅푸드", "기타"].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${LOWCOL[k]}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${btn[k][0]} mini" ${k === "기타" ? 'data-lowlinks="1"' : `data-cart="${k}"`}><i class="ci">${btn[k][1]}</i><span>${btn[k][2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${k}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
-    el.dataset.n = String(el.children.length - 1);   // 꺼 둔 구매처만큼 칸 수를 줄임
+    el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
+    el.dataset.n = String(el.children.length - 1); el.classList.toggle("many", el.children.length > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
@@ -244,9 +249,9 @@
     const mn = e.target.closest("[data-manual]"); if (mn) return openManual(mn.dataset.manual);
     const lk = e.target.closest("[data-lowlinks]");
     if (lk) {
-      const its = cache.filter((p) => isLow(p) && lowKey(p) === "기타" && p.link);
-      if (!its.length) return setMsg("링크가 등록된 '기타' 부족 품목이 없어요.");
-      if (!confirm(`'기타' 부족 품목 ${its.length}개의 링크를 새 탭으로 열까요?\n(팝업이 막히면 이 사이트의 팝업을 허용해 주세요)`)) return;
+      const vk = lk.dataset.lowlinks, its = cache.filter((p) => isLow(p) && lowKey(p) === vk && p.link);
+      if (!its.length) return setMsg(`링크가 등록된 '${vk}' 부족 품목이 없어요.`);
+      if (!confirm(`'${vk}' 부족 품목 ${its.length}개의 링크를 새 탭으로 열까요?\n(팝업이 막히면 이 사이트의 팝업을 허용해 주세요)`)) return;
       its.forEach((p) => window.open(p.link, "_blank", "noopener"));
       return;
     }
@@ -619,6 +624,7 @@
     const rows = pending().filter((o) => !vOff(vo0(o))).sort((a, b) => rk(a) - rk(b));
     ["coupang", "naver", "bigfood"].forEach((k) => { const b = document.querySelector(`#sv-pend [data-ocgo="${k}"]`); if (b) b.hidden = vOff(k); });
     $("#pend-title").textContent = "상품 입고";
+    { const vb = $("#vu-box-p"); if (vb && window.VendorUse) { window.VendorUse.setList(vKeys()); vb.innerHTML = window.VendorUse.boxHtml(); } }
     $("#pend-hint").textContent = "도착한 것부터 위에 보여요. 물건이 오면 📥 입고를 누르세요. 쿠팡은 결제·배송 상태가 자동으로 바뀝니다. (결제 전 주문은 결제하면 자동으로 넘어가요. 다른 쇼핑몰은 💳 결제 완료를 눌러 주세요)";
     $("#pend-count").textContent = rows.length + "건";
     $("#pend-cols").innerHTML = ["auto", 2, 3, 4, 5, 6].map((n) => `<button type="button" class="vc${String(n) === String(cols) ? " on" : ""}" data-cols="${n}">${n === "auto" ? "자동" : n}</button>`).join("");
