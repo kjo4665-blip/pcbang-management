@@ -141,6 +141,7 @@
   }
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
 
+  const pqKeep = new Map();
   let cols = "auto"; try { cols = localStorage.getItem("pcb_cols") || "auto"; } catch (e) {}
   const collapsed = new Set();
   const SHIP = { "배송완료": "st-done", "배송중": "st-go", "배송준비": "st-prep", "결제완료": "st-pay" };
@@ -639,7 +640,7 @@
       const s = o.ship_status || "", cur = !o.paid && !s ? -1 : (STG[s] ?? 0);
       return `<div class="stp${cur < 0 ? " none" : ""}">${STAGES.map((l, k) => `<span class="stp-i${k < cur ? " done" : ""}${k === cur ? " cur" : ""}"><i></i><em>${l}</em></span>`).join("")}</div>`;
     };
-    const cardOf = (o) => {
+    const cardOf = (o) => {   // pqKeep: 카드의 −/+ 로 맞춘 수량은 화면이 다시 그려져도 유지
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       const photo = p.photo_url ? `<img class="pc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="pc-photo none">${window.UI.icon(p.cat)}</div>`;
@@ -649,7 +650,7 @@
       return `<li class="pcard pcs${fxCls(o)}"><div class="pcs-top">${photoGo}<div class="pcs-main"><div class="pc-name"><span>${esc(p.name)}</span>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
         <div class="pcs-meta">주문 ${o.amount}${esc(unit)}${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</div>${arrived ? `<span class="pcs-eta ok">입고 확인 대기</span>` : eta ? `<span class="pcs-eta">${eta}</span>` : ""}</div></div>
         ${nl ? `<div class="pcs-cp muted">${esc(nl)}</div>` : ""}${stepper(o)}
-        <div class="pcs-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}${o.paid ? `<button class="btn small${arrived || !o.ship_status ? " primary" : " dim"}" data-pd-recv="${o.id}">📥 입고</button>` : ""}<span class="pcs-q"><button type="button" class="qb" data-pd-q="-1" aria-label="줄이기">−</button><b data-pq="${left}">${left}</b><button type="button" class="qb" data-pd-q="1" aria-label="늘리기">+</button></span><button class="btn small pcs-x" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
+        <div class="pcs-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}${o.paid ? `<button class="btn small${arrived || !o.ship_status ? " primary" : " dim"}" data-pd-recv="${o.id}">📥 입고</button>` : ""}<span class="pcs-q"><button type="button" class="qb" data-pd-q="-1" aria-label="줄이기">−</button><b data-pq="${left}">${pqKeep.has(o.id) ? Math.min(left, Math.max(1, pqKeep.get(o.id))) : left}</b><button type="button" class="qb" data-pd-q="1" aria-label="늘리기">+</button></span><button class="btn small pcs-x" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     };
     // 구매처별 묶음 (부족 재고와 같은 모양: 1 쿠팡 / 2 네이버 / 3 빅푸드 …)
     const vo = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
@@ -677,7 +678,7 @@
     const gh = t.closest("[data-pvg]");
     if (gh && !t.closest("button")) { const k = gh.dataset.pvg; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); return render(); }
     const qb = t.closest("[data-pd-q]");
-    if (qb) { const b = qb.parentNode.querySelector("[data-pq]"), mx = Number(b.dataset.pq) || 1; b.textContent = Math.min(mx, Math.max(1, (Number(b.textContent) || 1) + Number(qb.dataset.pdQ))); return; }
+    if (qb) { const b = qb.parentNode.querySelector("[data-pq]"), mx = Number(b.dataset.pq) || 1; b.textContent = Math.min(mx, Math.max(1, (Number(b.textContent) || 1) + Number(qb.dataset.pdQ))); const rb = qb.closest(".pcard") && qb.closest(".pcard").querySelector("[data-pd-recv]"); if (rb) pqKeep.set(rb.dataset.pdRecv, Number(b.textContent)); return; }
     const ed = t.closest("[data-pd-edit]");
     if (ed) { const pp = findP(ed.dataset.pdEdit); if (pp) { editProduct(pp); render(); } return; }
     try {
@@ -685,7 +686,7 @@
       if (t.dataset.pdCancel) { if (!confirm("이 주문을 취소할까요?")) return; await Store.update("orders", t.dataset.pdCancel, { cancelled: true }); }
       if (t.dataset.pdRecv) {
         const o = orders.find((x) => x.id === t.dataset.pdRecv), p = findP(o.product_id);
-        const left = Number(o.amount) - Number(o.received_qty || 0);
+        const left = Number(o.amount) - Number(o.received_qty || 0); pqKeep.delete(o.id);
         const qel = t.closest(".pcard") && t.closest(".pcard").querySelector("[data-pq]");
         const v = qel ? qel.textContent : prompt(`입고 수량 (남은 ${left})`, left); if (v === null) return;
         const n = Math.min(left, Math.max(0, Number(v) || 0)); if (!n) return;

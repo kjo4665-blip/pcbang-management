@@ -210,6 +210,7 @@
   // 쿠팡에서 들어올 낱개 수 = 제목 속 묶음 개수 (사이트 구매 수량이 2 이상이면 그만큼 곱함). 앱에 저장된 주문 수량은 쓰지 않음
   const arriveQty = (it) => (Number(it.qty) || 1) * packOf(it.name);
   const packNote = (it) => { const k = packOf(it.name), q = Number(it.qty) || 1; return `제목 기준 ${k}개${q > 1 ? ` × ${q}` : ""} = ${k * q}`; };
+  const rqKeep = new Map();   // 입고 수량 칸: 사용자가 −/+ 또는 직접 입력으로 맞춘 값을 기억 (화면이 다시 그려져도 원래 값으로 돌아가지 않게)
   const nmKey = (it) => (it.vendor || "") + "|" + norm(coreOf(it.name));
   const nmKeyOld = (it) => (it.vendor || "") + "|" + norm(it.name);
   const toks = (name) => [...new Set(String(coreOf(name)).toLowerCase().split(/[^0-9a-z가-힣.]+/).map((t) => t.replace(/^\.+|\.+$/g, "")).filter((t) => t.length >= 2 || /\d/.test(t)))];
@@ -347,6 +348,10 @@
     const key = (fin ? (fin.ack ? "a" : "f") : "") + "|" + doneBox + "|" + html.length + "|" + unpaid.map((r) => r.o.id).join(",");
     if ($("#oc-body").dataset.k === key) return;
     $("#oc-body").dataset.k = key; $("#oc-body").innerHTML = html;
+    $("#oc-body").querySelectorAll("[data-rq]").forEach((i) => {
+      const kv = rqKeep.get(i.dataset.rq); if (kv != null) i.value = String(Math.min(Number(i.max) || Infinity, Math.max(1, kv)));
+      i.addEventListener("input", () => rqKeep.set(i.dataset.rq, Number(i.value) || 1));
+    });
     $("#oc-body").querySelectorAll("[data-forget]").forEach((b) => b.addEventListener("click", async () => {
       const q = window.StockData.get().cache.find((x) => x.id === b.dataset.forget);
       if (!confirm(`'${q ? q.name : "이 상품"}'에 학습된 이름을 모두 지울까요?\n(다음부터는 이름이 달라도 자동으로 못 맞추고, 직접 고르면 다시 학습해요)`)) return;
@@ -366,10 +371,10 @@
     $("#oc-body").querySelectorAll("[data-rqm],[data-rqp]").forEach((b) => b.addEventListener("click", () => {   // − / + 로 입고 수량 맞추기 (1 ~ 남은 수량)
       const id = b.dataset.rqm || b.dataset.rqp, inp = $(`[data-rq="${id}"]`); if (!inp) return;
       const max = Number(inp.max) || Infinity, v = Number(inp.value) || 0;
-      inp.value = String(Math.min(max, Math.max(1, v + (b.dataset.rqm ? -1 : 1))));
+      inp.value = String(Math.min(max, Math.max(1, v + (b.dataset.rqm ? -1 : 1)))); rqKeep.set(id, Number(inp.value));
     }));
     $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {
-      const id = b.dataset.recv, qi = $(`[data-rq="${id}"]`), n = qi.value; b.disabled = true;
+      const id = b.dataset.recv, qi = $(`[data-rq="${id}"]`), n = qi.value; b.disabled = true; rqKeep.delete(id);
       try { const k = await window.StockData.receive(id, n, false, !!qi.dataset.over); say(k ? `✅ ${k}개 입고했습니다. 재고에 더해졌어요.` : "입고 수량이 없습니다."); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("입고 실패: " + e.message); b.disabled = false; }
     }));
@@ -378,7 +383,7 @@
       const ids = [...$("#oc-body").querySelectorAll("[data-recv]")].map((b) => b.dataset.recv);
       if (!(window.OrderOpt && await window.OrderOpt.auto()) && !confirm(`배송 도착 ${ids.length}건을 주문 수량대로 모두 입고할까요? 재고 수량이 늘어납니다.`)) return;
       ra.disabled = true; let ok = 0;
-      try { for (const id of ids) { const qi = $(`[data-rq="${id}"]`), n = qi.value; if (await window.StockData.receive(id, n, true, !!qi.dataset.over)) ok++; } window.StockData.say(`${ok}건 입고 완료하였습니다`); say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      try { for (const id of ids) { const qi = $(`[data-rq="${id}"]`), n = qi.value; rqKeep.delete(id); if (await window.StockData.receive(id, n, true, !!qi.dataset.over)) ok++; } window.StockData.say(`${ok}건 입고 완료하였습니다`); say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("입고 실패: " + e.message); ra.disabled = false; }
     });
     const ap = $("#oc-apply");
