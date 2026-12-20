@@ -200,6 +200,16 @@
   // ---- 이름 학습: ① 수량(", 1개")을 뺀 이름으로 기억 ② 직접 고른 이름의 핵심 단어를 상품에 학습(비슷하면 같은 상품으로 인식) ----
   const NM_LS = "pcb_namemap", AM_LS = "pcb_aliasmap";
   const coreOf = (name) => { let t = String(name || "").trim(); for (let i = 0; i < 3; i++) t = t.replace(/[,，]\s*\d+\s*(개|팩|세트|병|박스|봉|입|ea|EA|통|캔|포)\s*$/, "").replace(/\s+\d+\s*(개|팩|세트|박스)\s*$/, ""); return t; };
+  // 상품명(제목)에서 '묶음 개수'를 읽는다: "곰곰 데일리 우유, 900ml, 12개" → 12. 용량(ml·g·L)은 제외. 표기가 둘 이상으로 갈리면(예: 5개입 x 8) 헷갈리니 1(곱하지 않음)
+  const packOf = (name) => {
+    const t = String(name || "").replace(/\d+(?:\.\d+)?\s*(?:kg|㎏|㎖|ml|ℓ|리터|g|l)(?![a-z가-힣])/gi, " ");
+    const v = new Set(); let m; const re = /(?:^|[^\d.])(\d{1,3})\s*(?:개입|개|입|팩|병|캔|봉지|봉|통|포|ea)(?![가-힣a-z])|[x×*]\s*(\d{1,3})(?!\d)/gi;
+    while ((m = re.exec(t))) v.add(Number(m[1] || m[2]));
+    return v.size === 1 && [...v][0] >= 2 ? [...v][0] : 1;
+  };
+  // 쿠팡에서 들어올 낱개 수 = 제목 속 묶음 개수 (사이트 구매 수량이 2 이상이면 그만큼 곱함). 앱에 저장된 주문 수량은 쓰지 않음
+  const arriveQty = (it) => (Number(it.qty) || 1) * packOf(it.name);
+  const packNote = (it) => { const k = packOf(it.name), q = Number(it.qty) || 1; return `제목 기준 ${k}개${q > 1 ? ` × ${q}` : ""} = ${k * q}`; };
   const nmKey = (it) => (it.vendor || "") + "|" + norm(coreOf(it.name));
   const nmKeyOld = (it) => (it.vendor || "") + "|" + norm(it.name);
   const toks = (name) => [...new Set(String(coreOf(name)).toLowerCase().split(/[^0-9a-z가-힣.]+/).map((t) => t.replace(/^\.+|\.+$/g, "")).filter((t) => t.length >= 2 || /\d/.test(t)))];
@@ -263,7 +273,7 @@
   async function addOrderFrom(it, p) {
     const key = iKey(it); impBusy.add(key);
     try {
-      await Store.insert("orders", { product_id: p.id, amount: Number(it.qty) || 1, unit: p.unit || "", supplier: VN[it.vendor] || p.vendor || "", actor: "", note: `사이트 주문 가져옴 ⟦${key}⟧`, received: false, received_qty: 0, paid: it.paid !== false, cancelled: false });
+      await Store.insert("orders", { product_id: p.id, amount: arriveQty(it), unit: p.unit || "", supplier: VN[it.vendor] || p.vendor || "", actor: "", note: `사이트 주문 가져옴 ⟦${key}⟧`, received: false, received_qty: 0, paid: it.paid !== false, cancelled: false });
       return true;
     } catch (e) { impBusy.delete(key); throw e; }
   }
@@ -315,8 +325,8 @@
       html += `<h3>💳 결제 전 → 결제 완료 <small class="muted">(자동으로 넘어가요)</small></h3>`;
       if (autoDone) html += `<p class="oc-sub">✅ 이번에 자동으로 결제 완료로 넘긴 주문 ${autoDone}건</p>`;
       html += waiting.length ? `<p class="muted oc-sub">⏳ 업체에서 아직 결제 확인 중인 ${waiting.length}건 — 확인되면 자동으로 넘어갑니다.</p><ul class="list">${waiting.map((r) => {
-        const qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount);
-        return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b></span></span></li>`;
+        const qtyOk = !r.it.qty || Number(r.it.qty) === Number(r.o.amount) || arriveQty(r.it) === Number(r.o.amount);
+        return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} ↔ 확인 ${packOf(r.it.name) > 1 ? arriveQty(r.it) : r.it.qty}개${qtyOk ? "" : " ⚠️수량 다름"} · ${esc(r.it.date || "")} · <b>${esc(r.it.status || "")}</b></span></span></li>`;
       }).join("")}</ul>` : (autoDone ? "" : `<p class="muted">넘길 결제 건이 없습니다. (위에서 확인할 곳을 고르고 「주문내역 확인」 버튼을 누르세요)</p>`);
       if (missUnpaid.length) html += `<details><summary class="muted">못 찾은 주문 ${missUnpaid.length}건 (아직 결제 안 했거나 이름·기간이 다를 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
     }
@@ -326,7 +336,7 @@
       if (ex.length) { const { cache } = window.StockData.get(); const opts = (x) => { const first = x.cands.length ? x.cands : cache.filter((p) => !vkey(p.vendor) || vkey(p.vendor) === x.it.vendor); const rest = cache.filter((p) => !first.includes(p)); return `<option value="">상품 고르기…</option>` + first.concat(rest).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join(""); };
         html += `<h3>🧾 사이트엔 있는데 앱에 없는 주문 (${ex.length}건)</h3><p class="muted oc-sub">이름이 달라서 자동으로 못 맞춘 품목이에요. 상품을 고르고 「주문으로 등록」을 누르면 상품 입고로 넘어가요.</p><ul class="list">${ex.map((x) => `<li class="prod xr"><span><b>${esc(x.it.name)}</b> <span class="muted">${VN[x.it.vendor]} · ${x.it.qty}개 · ${Number(x.it.price || 0).toLocaleString()}원 · ${esc(x.it.date || "")} · ${esc(x.it.status || "")}</span></span><span class="prod-actions"><select data-xp="${x.it.uid}">${opts(x)}</select><button type="button" class="btn small primary" data-xreg="${x.it.uid}">주문으로 등록</button></span></li>`).join("")}</ul>`; } }
     const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
-    if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const left = Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · 주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}</span></span><span class="prod-actions"><span class="rq-step"><button type="button" class="btn small" data-rqm="${r.o.id}" aria-label="수량 줄이기">−</button><input type="number" min="1" max="${left}" value="${left}" data-rq="${r.o.id}" /><button type="button" class="btn small" data-rqp="${r.o.id}" aria-label="수량 늘리기">+</button></span><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
+    if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const pk = packOf(r.it.name), left = pk > 1 ? Math.max(1, arriveQty(r.it) - Number(r.o.received_qty || 0)) : Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${pk > 1 ? `${packNote(r.it)}${esc(r.o.unit || "개")} · 남은 ${left}` : `주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}`}</span></span><span class="prod-actions"><span class="rq-step"><button type="button" class="btn small" data-rqm="${r.o.id}" aria-label="수량 줄이기">−</button><input type="number" min="1" max="${pk > 1 ? 9999 : left}" value="${left}" data-rq="${r.o.id}"${pk > 1 ? ' data-over="1"' : ""} /><button type="button" class="btn small" data-rqp="${r.o.id}" aria-label="수량 늘리기">+</button></span><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span>${stepOf(r.it.status)}</li>`).join("")}</ul>`;
     stat = { deliv: deliv.length, paidNow: (doneBox || autoDone) + imported, miss: missUnpaid.length, unpaid: unpaid.length };
     if (fin && !fin.ack) html = `<div class="oc-fin"><div class="of-h">✅ 확인 끝났어요</div><div class="of-big">배송 도착 ${stat.deliv}건</div><div class="of-sub">결제 확인 ${stat.paidNow}건 · 못 찾음 ${stat.miss}건</div>${fin.auto ? '<div class="of-cnt" id="of-cnt">볼 결과가 없어서 10초 뒤 자동으로 닫혀요 (화면을 누르면 멈춰요)</div>' : ""}</div>` + html;
@@ -346,7 +356,7 @@
       const x = extraMap.get(b.dataset.xreg), sel = $(`[data-xp="${b.dataset.xreg}"]`), pid = sel && sel.value; if (!x) return;
       if (!pid) { say("먼저 오른쪽에서 상품을 고르세요."); return; }
       const p = window.StockData.get().cache.find((q) => q.id === pid); if (!p) return;
-      { const amt = Number(x.it.qty) || 1, t0 = x.it.date ? new Date(x.it.date).getTime() : Date.now();   // 이미 같은 주문을 등록했는지 확인 (중복 등록 방지)
+      { const amt = arriveQty(x.it), t0 = x.it.date ? new Date(x.it.date).getTime() : Date.now();   // 이미 같은 주문을 등록했는지 확인 (중복 등록 방지)
         const dup = window.StockData.get().orders.find((o) => o.product_id === p.id && !o.cancelled && Number(o.amount) === amt && Math.abs(new Date(o.created_at).getTime() - t0) <= 3 * DAY);
         if (dup && !confirm(`'${p.name}' ${amt}개 주문이 ${new Date(dup.created_at).toLocaleDateString("ko-KR")}에 이미 등록돼 있어요.\n같은 주문이면 중복이에요. 그래도 또 등록할까요?`)) return; }
       b.disabled = true;
@@ -359,8 +369,8 @@
       inp.value = String(Math.min(max, Math.max(1, v + (b.dataset.rqm ? -1 : 1))));
     }));
     $("#oc-body").querySelectorAll("[data-recv]").forEach((b) => b.addEventListener("click", async () => {
-      const id = b.dataset.recv, n = $(`[data-rq="${id}"]`).value; b.disabled = true;
-      try { const k = await window.StockData.receive(id, n); say(k ? `✅ ${k}개 입고했습니다. 재고에 더해졌어요.` : "입고 수량이 없습니다."); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      const id = b.dataset.recv, qi = $(`[data-rq="${id}"]`), n = qi.value; b.disabled = true;
+      try { const k = await window.StockData.receive(id, n, false, !!qi.dataset.over); say(k ? `✅ ${k}개 입고했습니다. 재고에 더해졌어요.` : "입고 수량이 없습니다."); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("입고 실패: " + e.message); b.disabled = false; }
     }));
     const ra = $("#oc-recv-all");
@@ -368,7 +378,7 @@
       const ids = [...$("#oc-body").querySelectorAll("[data-recv]")].map((b) => b.dataset.recv);
       if (!(window.OrderOpt && await window.OrderOpt.auto()) && !confirm(`배송 도착 ${ids.length}건을 주문 수량대로 모두 입고할까요? 재고 수량이 늘어납니다.`)) return;
       ra.disabled = true; let ok = 0;
-      try { for (const id of ids) { const n = $(`[data-rq="${id}"]`).value; if (await window.StockData.receive(id, n, true)) ok++; } window.StockData.say(`${ok}건 입고 완료하였습니다`); say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
+      try { for (const id of ids) { const qi = $(`[data-rq="${id}"]`), n = qi.value; if (await window.StockData.receive(id, n, true, !!qi.dataset.over)) ok++; } window.StockData.say(`${ok}건 입고 완료하였습니다`); say(`✅ ${ok}건 입고했습니다.`); await window.StockData.reload(); $("#oc-body").dataset.k = ""; draw(); }
       catch (e) { say("입고 실패: " + e.message); ra.disabled = false; }
     });
     const ap = $("#oc-apply");

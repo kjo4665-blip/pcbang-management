@@ -990,13 +990,13 @@
   function say(text) {
     try { if (!("speechSynthesis" in window) || localStorage.getItem("pcb_voice") === "0") return; const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch (e) {}
   }
-  async function receiveOrder(id, n, quiet) {
+  async function receiveOrder(id, n, quiet, over) {   // over=true: 제목의 묶음(12개 등) 환산 수량이라 주문 수량을 넘어도 허용
     if (!ordersLoaded) await loadOrders();
     const o = orders.find((x) => x.id === id); if (!o) throw new Error("주문을 찾을 수 없습니다");
     const p = findP(o.product_id), left = Number(o.amount) - Number(o.received_qty || 0);
-    const k = Math.min(left, Math.max(0, Number(n) || 0)); if (!k) return 0;
+    const k = Math.min(over ? 9999 : left, Math.max(0, Number(n) || 0)); if (!k) return 0;
     const got = Number(o.received_qty || 0) + k;
-    await Store.update("orders", o.id, { received_qty: got, received: got >= Number(o.amount), paid: true });
+    await Store.update("orders", o.id, { received_qty: got, received: over ? true : got >= Number(o.amount), paid: true });
     if (p) await changeQty(p, Number(p.qty) + k, "입고");
     if (!quiet) say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
     return k;
