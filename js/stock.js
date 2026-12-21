@@ -148,12 +148,14 @@
   const SHIPIC = { "배송완료": "📬", "배송중": "🚚", "배송준비": "📦" };
   const shipTag = (o) => { if (!o.paid && !o.ship_status) return `<b class="st-ord"><span class="st-ic">💳</span>결제 전</b>`; const s = o.ship_status || "", eta = s && s !== "배송완료" && o.ship_eta ? `<small class="st-eta">${esc(o.ship_eta)}</small>` : ""; const lab = s === "결제완료" || !s ? "주문" : s === "배송준비" ? "배송 준비중" : s; return `<b class="${SHIP[s] || "st-ord"}"><span class="st-ic">${SHIPIC[s] || "🛒"}</span>${lab}</b>${eta}`; };
   const fxCls = (o) => Number(o.received_qty) ? "" : " fx-" + ({ 배송완료: "done", 배송중: "go", 배송준비: "prep" }[o.ship_status] || "ord");
+  // 사진을 누르면 그 상품의 구매처 페이지(저장된 링크)가 새 탭으로 열립니다 (링크가 없으면 그냥 그림)
+  const phLink = (p, html) => (p.link && /^https?:\/\//i.test(p.link) ? `<a class="ph-link" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" title="상품 페이지 열기">${html}</a>` : html);
   function card(p) {
     const low = isLow(p);
     const pend = pending().filter((o) => o.product_id === p.id).reduce((s, o) => s + Number(o.amount) - Number(o.received_qty || 0), 0);
     const unit = p.unit || "개";
     const need = low && Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
-    const photo = p.photo_url ? `<img class="sc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sc-photo none">${window.UI.icon(p.cat)}</div>`;
+    const photo = phLink(p, p.photo_url ? `<img class="sc-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="sc-photo none">${window.UI.icon(p.cat)}</div>`);
     const qtyCell = sub === "low" && !auditMode && window.QtyStep ? window.QtyStep.html(p) : auditMode
       ? `<input type="number" min="0" data-count="${p.id}" value="${p.qty}" class="sc-input" />`
       : `<span class="sc-qty${low ? " low" : ""}">${p.qty}<small>${esc(unit)}</small></span>`;
@@ -175,7 +177,7 @@
 
   function listRow(p) {
     const unit = p.unit || "개", low = isLow(p), need = Number(p.target_qty) > Number(p.qty) ? Number(p.target_qty) - Number(p.qty) : 0;
-    const ph = p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`;
+    const ph = phLink(p, p.photo_url ? `<img class="lr-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="lr-ph none">${window.UI.icon(p.cat)}</span>`);
     const name = `<span class="ln"><b>${esc(p.name)}</b><small>${esc(p.cat || "")}</small></span>`;
     if (sub === "all") {
       return `<div class="lr fr">${ph}${name}<button type="button" class="lq${low ? " red" : ""}" data-qset="${p.id}" title="수량 입력">${p.qty}${esc(unit)}</button><span class="stp"><button type="button" class="btn small" data-dec="${p.id}">−</button><button type="button" class="btn small" data-inc="${p.id}">+</button></span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="bd"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span></span><span class="acts"><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed" data-ord="${p.id}" title="입고">📥 입고</button><button type="button" class="sc-ed sc-hide" data-hide="${p.id}" title="숨기기">🙈</button><button type="button" class="sc-ed" data-del="${p.id}" title="삭제">🗑</button></span></div>${openOrd === p.id ? `<div class="lr-ord">${ordPanel(p)}</div>` : ""}`;
