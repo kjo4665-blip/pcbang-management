@@ -282,13 +282,13 @@ async function pollAndRun() {
       const stuck = await api(`/rest/v1/cart_jobs?status=eq.running&updated_at=lt.${old}&select=id,note`);
       for (const k of stuck || []) await api(`/rest/v1/cart_jobs?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ status: "pending", note: String(k.note || "").startsWith(OLD_TAG) ? OLD_TAG : "재시도(이전 작업이 멈춤)" }) }).catch(() => {});
     } catch (e) {}
-    let n = 0, any = false;
+    let n = 0, slow = 0, any = false;   // slow: 쿠팡 새 방식(바로 담기)이 아닌, 페이지를 여는 느린 담기만 세어 30개 제한을 둡니다
     for (;;) {
       if ((await chrome.storage.local.get("stop")).stop) {
         await api(`/rest/v1/cart_jobs?status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "중지됨" }) }).catch(() => {});
         await chrome.storage.local.set({ stop: false }); break;
       }
-      if (n >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 3분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
+      if (slow >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 3분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
       const next = await api(`/rest/v1/cart_jobs?status=eq.pending&order=created_at&limit=1`);
       if (!next.length) break;
       const claimed = await api(`/rest/v1/cart_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
@@ -320,6 +320,7 @@ async function pollAndRun() {
           await notifyApp({ type: "acct", kind: "mismatch", vendor: "쿠팡", expected: e.expected, actual: e.actual });
         } else { L("오류: " + String(e.message || e).slice(0, 100)); r = { status: "failed", note: String(e.message || e).slice(0, 80) }; }
       }
+      if (!r.direct) slow++;
       await patch(j.id, { status: r.status, note: r.note || "", log: lines.join("\n") });
       if (r.status === "added") await makePendingOrder(j).catch(() => {}); // 담은 상품은 「결제 전 입고 대기」로 넘깁니다
       await notifyApp({ type: "progress", name: j.product_name, n });
