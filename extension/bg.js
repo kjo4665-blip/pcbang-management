@@ -129,7 +129,71 @@ async function checkCoupangAccount(tabId, L) {
   L("쿠팡 계정 확인 OK: " + r.name);
 }
 
+// ---- 쿠팡 직접 담기 (새 방식) ----
+// 상품 페이지를 열지 않고, 쿠팡 페이지 안에서 쿠팡이 쓰는 담기 요청(/next-api/order/add-cart)을 그대로 보냅니다.
+// 상품 번호·옵션 번호(vendorItemId)는 저장된 상품 링크에서 읽습니다. 실패하면 「새 방식 실패」로 기록하고,
+// 앱이 맨 끝에 한 번만 「예전 방식(버튼 클릭)으로 다시 담을까요?」라고 묻습니다. 예전 방식은 자동으로 이어서 하지 않습니다.
+const DIRECT_FAIL_STOP = 3;   // 새 방식이 이만큼 연속 실패하면 나머지도 멈추고 한 번에 묻습니다
+let directFails = 0, directBatch = "";
+const OLD_TAG = "⟦old⟧";      // 앱이 「예전 방식으로 다시 담기」를 누르면 작업 메모에 이 표시가 붙습니다
+function cpIdsOf(link) {
+  try {
+    const u = new URL(link); const m = u.pathname.match(/\/vp\/products\/(\d+)/);
+    const v = u.searchParams.get("vendorItemId"), it = u.searchParams.get("itemId");
+    return m && v && /^\d+$/.test(v) ? { productId: m[1], vendorItemId: v, itemId: it && /^\d+$/.test(it) ? it : null } : null;
+  } catch (e) { return null; }
+}
+async function coupangDirect(j, L) {
+  const fail = (why) => { L("새 방식 실패: " + why); return { status: "failed", note: "새 방식 실패: " + why, direct: true }; };
+  const ids = cpIdsOf(j.link);
+  if (!ids) return fail("상품 링크에 옵션 번호(vendorItemId)가 없음");
+  const tabId = await getTab("https://www.coupang.com/", L);
+  await checkCoupangAccount(tabId, L);
+  const qty = Math.max(1, Number(j.qty) || 1);
+  let out;
+  try {
+    out = (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: async (ids, qty) => {
+      try {
+        if (location.hostname !== "www.coupang.com") return { err: "쿠팡 탭이 아님" };
+        const body = { "items[]": [ids.vendorItemId + ": " + qty], productId: Number(ids.productId), clickProductId: Number(ids.productId), landProductId: String(ids.productId) };
+        if (ids.itemId) body.cartItemId = Number(ids.itemId);
+        const r = await fetch("/next-api/order/add-cart", { method: "POST", credentials: "include", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch (e) {}
+        // 쿠팡은 없는 옵션 번호를 보내도 "success"를 돌려주므로, 실제로 장바구니 목록에 생겼는지 한 번 더 확인합니다 (새로 담은 것이 맨 앞)
+        let inCart = null, cq = 0;
+        if (r.status >= 200 && r.status < 300 && d && d.resultCode === "OK") {
+          try {
+            const lr = await fetch("//cart.coupang.com/api/node/cart/miniCart/landing?timeStamp=" + Date.now(), { credentials: "include" });
+            const ld = await lr.json(); const list = (ld && ld.rData && ld.rData.cartItemList) || [];
+            const it = list.find((x) => String(x.vendorItemId) === String(ids.vendorItemId)); inCart = !!it; cq = it ? Number(it.quantity) || 0 : 0;
+          } catch (e) { inCart = null; }
+        }
+        return { status: r.status, d, head: t.slice(0, 120), inCart, cq };
+      } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
+    }, args: [ids, qty] }))[0].result;
+  } catch (e) { return fail("쿠팡 탭에서 실행하지 못함"); }
+  if (!out || out.err) return fail(out ? out.err : "응답 없음");
+  if (out.status === 403 || out.status === 429) { const e = new Error("BLOCKED"); throw e; }
+  const d = out.d;
+  if (out.status >= 200 && out.status < 300 && d && d.resultCode === "OK") {
+    const hit = (d.resultContents || []).find((x) => String(x.vendorItemId) === ids.vendorItemId);
+    if (!hit) return fail("응답에 이 상품이 없음");
+    if (out.inCart === true) { L(`완료: 담음 (직접 요청, 장바구니 안 수량 ${out.cq || hit.quantity})`); directFails = 0; return { status: "added", note: "", direct: true }; }
+    return fail(out.inCart === false ? "담긴 것이 장바구니 목록에 없음(옵션 번호가 바뀌었을 수 있음)" : "요청은 접수됐지만 장바구니 목록을 확인하지 못함(이미 담겼을 수 있음)");
+  }
+  const msg = d && d.resultMessage ? String(d.resultMessage).slice(0, 60) : out.head.slice(0, 60);
+  if (/품절|sold ?out/i.test(msg)) { L("품절 표시 (직접 요청)"); directFails = 0; return { status: "soldout", note: "품절", direct: true }; }
+  return fail(`HTTP ${out.status} ${msg}`);
+}
+
 async function doJob(j, L) {
+  if (/(^|\.)coupang\.com$/.test((() => { try { return new URL(j.link).hostname; } catch (e) { return ""; } })()) && !String(j.note || "").startsWith(OLD_TAG)) {
+    if (directBatch !== j.batch_id) { directBatch = j.batch_id; directFails = 0; }   // 묶음(배치)마다 따로 셉니다
+    if (directFails >= DIRECT_FAIL_STOP) { L("새 방식이 연속 실패해 멈춤"); return { status: "failed", note: "새 방식 실패: 앞선 " + directFails + "건이 연속 실패해 멈춤", direct: true }; }
+    const r = await coupangDirect(j, L);
+    if (r.status === "failed") directFails++;
+    return r;
+  }
   L("상품 페이지로 이동");
   const t0 = Date.now();
   const tabId = await getTab(j.link, L);
@@ -210,11 +274,14 @@ async function pollAndRun() {
   if (running) return;
   const cd = (await chrome.storage.local.get("cooldownUntil")).cooldownUntil || 0;
   if (Date.now() < cd) return;
-  running = true; Object.keys(acctDone).forEach((k) => delete acctDone[k]);
+  running = true; directFails = 0; Object.keys(acctDone).forEach((k) => delete acctDone[k]);
   const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
     const old = new Date(Date.now() - 10 * 60000).toISOString();
-    await api(`/rest/v1/cart_jobs?status=eq.running&updated_at=lt.${old}`, { method: "PATCH", body: JSON.stringify({ status: "pending", note: "재시도(이전 작업이 멈춤)" }) }).catch(() => {});
+    try {   // 멈춘 작업은 다시 대기로 돌리되, 「예전 방식」 표시는 지우지 않습니다
+      const stuck = await api(`/rest/v1/cart_jobs?status=eq.running&updated_at=lt.${old}&select=id,note`);
+      for (const k of stuck || []) await api(`/rest/v1/cart_jobs?id=eq.${k.id}`, { method: "PATCH", body: JSON.stringify({ status: "pending", note: String(k.note || "").startsWith(OLD_TAG) ? OLD_TAG : "재시도(이전 작업이 멈춤)" }) }).catch(() => {});
+    } catch (e) {}
     let n = 0, any = false;
     for (;;) {
       if ((await chrome.storage.local.get("stop")).stop) {
@@ -257,7 +324,7 @@ async function pollAndRun() {
       if (r.status === "added") await makePendingOrder(j).catch(() => {}); // 담은 상품은 「결제 전 입고 대기」로 넘깁니다
       await notifyApp({ type: "progress", name: j.product_name, n });
       // 빅푸드는 조금 빠르게(1.5~3.5초), 쿠팡·네이버는 차단 방지를 위해 4~9초
-      await sleep(/100woon\.com/.test(j.link || "") ? 1500 + Math.random() * 2000 : 4000 + Math.random() * 5000);
+      await sleep(r.direct ? 1200 + Math.random() * 1300 : /100woon\.com/.test(j.link || "") ? 1500 + Math.random() * 2000 : 4000 + Math.random() * 5000);
     }
     if (any) await notifyApp({ type: "done" });
   } catch (e) {

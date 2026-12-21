@@ -50,6 +50,33 @@
   const voiceSaved = localStorage.getItem("pcb_voice"); const vb = document.getElementById("cart-voice");
   if (vb) { vb.checked = voiceSaved !== "0"; vb.addEventListener("change", () => localStorage.setItem("pcb_voice", vb.checked ? "1" : "0")); }
 
+  // 쿠팡 새 방식(직접 요청)이 실패한 건은 맨 끝에 한 번만 묻고, 확인하면 예전 방식(상품 페이지 열고 버튼 클릭)으로 다시 담습니다
+  const NEWFAIL = /^새 방식 실패/, OLD_TAG = "⟦old⟧"; let askGen = 0;
+  async function requeueOld(ids) {
+    const { error } = await Store.client().from("cart_jobs").update({ status: "pending", note: OLD_TAG, updated_at: new Date().toISOString() }).in("id", ids).eq("status", "failed");
+    if (error) { $("#cart-text").textContent = "다시 담기 작업을 만들지 못했습니다: " + error.message; return false; }
+    return true;
+  }
+  function oldBtn(nf) {
+    let b = document.getElementById("cart-old");
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "cart-old"; b.className = "btn small"; const anchor = $("#cart-redo"); anchor.parentNode.insertBefore(b, anchor.nextSibling); }
+    b.hidden = !nf.length; b.textContent = `🔁 예전 방식으로 다시 담기 (${nf.length}개)`;
+    b.onclick = () => askOld(nf, true);
+  }
+  async function askOld(nf, direct, gen) {
+    if (gen !== undefined && gen !== askGen) return;   // 그사이 새 담기를 시작했으면 이전 배치 질문은 취소
+    const names = nf.slice(0, 5).map((r) => "· " + r.product_name).join("\n") + (nf.length > 5 ? `\n… 외 ${nf.length - 5}개` : "");
+    const maybe = nf.some((r) => /이미 담겼을 수/.test(r.note || "")) ? "\n※ 일부는 이미 담겼을 수 있어요. 쿠팡 장바구니에서 수량을 꼭 확인해 주세요." : "";
+    if (!direct && !confirm(`새 방식(바로 담기)으로 ${nf.length}개가 담기지 않았어요.\n\n${names}\n\n예전 방식(상품 페이지를 열고 버튼을 누르는 방식)으로 다시 담아 볼까요?\n쿠팡 페이지를 여러 번 열어서 시간이 더 걸립니다.${maybe}`)) return;
+    if (!(await requeueOld(nf.map((r) => r.id)))) return;
+    finished = false; startedAt = Date.now(); $("#cart-title").textContent = `🛒 ${vendor} 자동 담기 (예전 방식으로 다시)`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
+    const b = document.getElementById("cart-old"); if (b) b.hidden = true;
+    await refresh();
+    clearInterval(timer); timer = setInterval(() => { if (Date.now() - startedAt > 90 * 60000) return clearInterval(timer); refresh(); }, 3000);
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
+    if (extReady) { await sendSession(); post({ type: "cart-start" }); }
+  }
+
   function render() {
     const c = (s) => rows.filter((r) => r.status === s).length;
     const total = rows.length, done = rows.filter((r) => DONE.includes(r.status)).length;
@@ -72,7 +99,10 @@
       const msg = `${vendor} 자동 담기를 종료하였습니다. 담음 ${c("added")}건` + (c("review") ? `, 확인 필요 ${c("review")}건` : "") + (c("soldout") ? `, 품절 ${c("soldout")}건` : "") + (c("failed") ? `, 실패 ${c("failed")}건` : "") + (c("skipped") ? `, 중복 ${c("skipped")}건` : "") + "입니다.";
       const dupIds = rows.filter((r) => r.status === "skipped" && /24시간/.test(r.note || "") && r.product_id).map((r) => r.product_id);
       if (dupIds.length) { $("#cart-redo").hidden = false; $("#cart-redo").onclick = () => open(vendor, { onlyIds: dupIds, force: true }); }
+      const nf = rows.filter((r) => r.status === "failed" && NEWFAIL.test(r.note || ""));
+      oldBtn(nf);
       speak(msg); toast("✅ " + msg, c("failed") || c("review") ? "warn" : "ok");
+      { const g = askGen; if (nf.length) setTimeout(() => askOld(nf, false, g), 500); }
       $("#cart-title").textContent = "✅ 자동 담기 완료 — 결과 확인";
       $("#cart-close").textContent = "확인";
       $("#cart-list").querySelectorAll("details").forEach((d) => (d.open = true));
@@ -89,7 +119,7 @@
 
   async function open(v, opt) {
     opt = opt || {};
-    vendor = v; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now();
+    vendor = v; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now(); askGen++; { const ob = document.getElementById("cart-old"); if (ob) ob.hidden = true; }
     $("#cart-title").textContent = `🛒 ${vendor} 자동 담기`; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
     $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
     $("#cart-redo").hidden = true; $("#cart-dialog").classList.remove("mini"); if (!$("#cart-dialog").open) $("#cart-dialog").show();
@@ -132,7 +162,13 @@
     const tick = async () => {
       const r = await sb.from("cart_jobs").select("status,note").eq("id", data.id).maybeSingle();
       const st = (r.data && r.data.status) || "pending";
-      if (DONE.includes(st)) { say(st, r.data.note); try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {} return; }
+      if (DONE.includes(st)) {
+        say(st, r.data.note); try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {}
+        if (st === "failed" && NEWFAIL.test(r.data.note || "") && confirm(`새 방식(바로 담기)으로 담지 못했어요.\n(${r.data.note})\n\n예전 방식(상품 페이지를 열고 버튼을 누르는 방식)으로 다시 담아 볼까요?`)) {
+          if (await requeueOld([data.id])) { say("pending", "예전 방식으로 다시 담는 중"); post({ type: "ping" }); await new Promise((x) => setTimeout(x, 600)); if (extReady) { await sendSession(); post({ type: "cart-start" }); } setTimeout(tick, 3000); }
+        }
+        return;
+      }
       say(st, st === "pending" && Date.now() - t0 > 60000 ? "1분째 대기 — PC·크롬 확장이 켜져 있는지 확인" : "");
       if (Date.now() - t0 < 15 * 60000) setTimeout(tick, 3000);
     };
