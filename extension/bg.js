@@ -257,6 +257,14 @@ async function fgPage(a) {
       }
     }
     // 3) 배송 날짜 (서버 시각 기준: 마감 전이면 내일, 마감 후면 모레)
+    const getImg = async () => {   // 푸드가이드 상품 사진(200x200, 약 6KB)을 그림 데이터로 받아 우리 상품 사진 칸에 넣을 수 있게 돌려줌 (사진이 비어 있을 때만 요청)
+      if (!a.wantImg || !item.M) return "";
+      try {
+        const r = await fetch("/websquare/imageViewController.do?savePath=ItemImageRegist&&saveFileNm=" + item.M, { credentials: "include" });
+        if (!r.ok) return ""; const b = await r.blob(); if (!b.size || b.size > 80000) return "";
+        return await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+      } catch (e) { return ""; }
+    };
     const qty = Math.max(1, Number(a.qty) || 1);
     const cur = await post(mk("selectCurrDate", { UPJANG: up, NEED_DATE: "" }));
     const c0 = cur.j && cur.j.currDateList && cur.j.currDateList[0];
@@ -273,7 +281,7 @@ async function fgPage(a) {
     };
     const before = await readList();
     const had = before.find((x) => String(x.ITEM_CODE) === String(item.B));
-    if (had) return { exists: true, qty: Number(had.PR_QTY) || 0, linked, store, need };
+    if (had) return { exists: true, qty: Number(had.PR_QTY) || 0, linked, store, need, img: await getImg() };
     if (a.dry) return { dry: true, item: brief(item), linked, store, need };   // 시험용: 담기 직전에 멈춤(읽기만 함)
     // 4) 담기 (푸드가이드 화면의 「담기」 버튼과 같은 요청)
     const row = {
@@ -289,7 +297,7 @@ async function fgPage(a) {
     const after = await readList();
     const now = after.find((x) => String(x.ITEM_CODE) === String(item.B));
     if (!now) return { err: "담기 요청은 받았지만 주문내역에 안 보임", store, linked, need };
-    return { added: true, qty: Number(now.PR_QTY) || 0, prId: now.PR_ID, linked, store, need, item: brief(item) };
+    return { added: true, qty: Number(now.PR_QTY) || 0, prId: now.PR_ID, linked, store, need, item: brief(item), img: await getImg() };
   } catch (e) { return { err: String((e && e.message) || e).slice(0, 120) }; }
 }
 
@@ -313,16 +321,19 @@ async function fgDirect(j, L) {
   }
   const code = fgCodeOf(j.link), qty = Math.max(1, Number(j.qty) || 1);
   let out;
-  try { out = await fgRun(tabId, { code, name: j.product_name, qty }); } catch (e) { return fail("푸드가이드 탭에서 실행하지 못함"); }
+  let wantImg = false;
+  if (j.product_id) { try { const pp = await api(`/rest/v1/products?id=eq.${j.product_id}&select=photo_url`); wantImg = !!pp && !!pp[0] && !pp[0].photo_url; } catch (e) {} }
+  try { out = await fgRun(tabId, { code, name: j.product_name, qty, wantImg }); } catch (e) { return fail("푸드가이드 탭에서 실행하지 못함"); }
   if (!out) return fail("응답 없음");
   const saveLink = async (c) => { if (!c || !j.product_id) return; try { await api(`/rest/v1/products?id=eq.${j.product_id}`, { method: "PATCH", body: JSON.stringify({ link: FG_LINK(c) }) }); L("푸드가이드 상품 코드 저장: " + c); } catch (e) { L("상품 코드를 링크 칸에 저장하지 못함"); } };
+  const saveImg = async () => { if (!out.img || !j.product_id || !/^data:image\/jpeg;base64,/.test(out.img)) return; try { await api(`/rest/v1/products?id=eq.${j.product_id}&or=(photo_url.is.null,photo_url.eq.)`, { method: "PATCH", body: JSON.stringify({ photo_url: out.img }) }); L("푸드가이드 상품 사진을 사진 칸에 저장"); } catch (e) { L("사진을 저장하지 못함"); } };
   if (out.pick) {
     L(`확인 필요: 후보 ${out.pick.length}${out.more ? "+" + out.more : ""}개 (앱에서 맞는 상품을 골라 주세요)`);
     return { status: "review", note: "FGPICK:" + JSON.stringify({ c: out.pick.map((x) => [x.code, x.name, x.size, x.price, x.fav ? 1 : 0]), m: out.more || 0 }), direct: true };
   }
   if (out.err) return fail(out.err);
-  if (out.exists) { await saveLink(out.linked); L(`푸드가이드 주문내역에 이미 있음 (수량 ${out.qty})`); return { status: "skipped", note: "푸드가이드 주문내역에 이미 있음(수량 " + out.qty + ")", direct: true }; }
-  if (out.added) { await saveLink(out.linked); L(`완료: 담음 (푸드가이드 ${out.need} 배송분, 수량 ${out.qty})`); return { status: "added", note: "", direct: true }; }
+  if (out.exists) { await saveLink(out.linked); await saveImg(); L(`푸드가이드 주문내역에 이미 있음 (수량 ${out.qty})`); return { status: "skipped", note: "푸드가이드 주문내역에 이미 있음(수량 " + out.qty + ")", direct: true }; }
+  if (out.added) { await saveLink(out.linked); await saveImg(); L(`완료: 담음 (푸드가이드 ${out.need} 배송분, 수량 ${out.qty})`); return { status: "added", note: "", direct: true }; }
   return fail("알 수 없는 응답");
 }
 
