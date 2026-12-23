@@ -218,7 +218,7 @@ async function fgPage(a) {
     let mem = null; try { mem = JSON.parse(sessionStorage.getItem("memberList") || "null"); } catch (e) {}
     if (!mem || !mem.G_UPJANG) return { loggedOut: true, err: "푸드가이드 로그인 정보를 읽지 못함" };
     const up = String(mem.G_UPJANG), emp = String(mem.G_EMPNO || "");
-    const store = { up, nm: String(mem.G_UPJANGNM || "").slice(0, 30) };
+    const store = { up, nm: String(mem.G_UPJANGNM || "").slice(0, 30), uid: String(mem.USER_ID || "").slice(0, 20) };
     if (a.probe) return { store };   // 사업장 확인용: 아무것도 보내지 않음
     // 1) 전체 상품 목록(한 번만 받아 15분간 보관, 약 6.6MB)
     let L = window.__fgL && window.__fgL.up === up && Date.now() - window.__fgL.t < 15 * 60000 ? window.__fgL.L : null;
@@ -352,6 +352,9 @@ async function fgDirect(j, L) {
     for (let i = 0; i < 4; i++) { try { pr = await fgRun(tabId, { probe: true }); } catch (e) { pr = null; } if (pr && pr.store) break; await sleep(1500); }
     if (!pr || !pr.store) { const why = pr && pr.loggedOut ? "이 크롬의 푸드가이드에 로그인이 안 돼 있어요 (hffg.dwhf.co.kr 로그인 후 다시)" : "푸드가이드 화면을 읽지 못함" + (pr && pr.err ? ": " + pr.err : ""); acctDone["hffg.dwhf.co.kr"] = why; return fail(why); }
     const uid = await myUid(), store = (await chrome.storage.local.get("accts")).accts || {}, mine = store[uid] || {};
+    const last4 = (x) => "…" + String(x || "").slice(-4);
+    if (mine.fgUser && pr.store.uid && mine.fgUser !== pr.store.uid) { const e = new Error("ACCT_MISMATCH_FG"); e.expected = "아이디 " + last4(mine.fgUser); e.actual = "아이디 " + last4(pr.store.uid); acctDone["hffg.dwhf.co.kr"] = "푸드가이드 아이디가 달라요 (이 매장 " + e.expected + " / 지금 크롬 " + e.actual + ") — 이 매장 크롬 프로필에서 로그인해 주세요"; throw e; }
+    if (!mine.fgUser && pr.store.uid) { store[uid] = Object.assign(mine, { fgUser: pr.store.uid }); await chrome.storage.local.set({ accts: store }); }
     if (!mine.fg) { store[uid] = Object.assign(mine, { fg: pr.store.up, fgName: pr.store.nm }); await chrome.storage.local.set({ accts: store }); L("푸드가이드 사업장을 이 매장 계정으로 등록: " + pr.store.nm); await notifyApp({ type: "acct", kind: "registered", vendor: "푸드가이드", name: pr.store.nm }); }
     else if (mine.fg !== pr.store.up) { const e = new Error("ACCT_MISMATCH_FG"); e.expected = mine.fgName || mine.fg; e.actual = pr.store.nm || pr.store.up; acctDone["hffg.dwhf.co.kr"] = "푸드가이드 사업장이 달라요 (이 매장 " + e.expected + " / 지금 크롬 " + e.actual + ")"; throw e; }
     else L("푸드가이드 사업장 확인 OK: " + pr.store.nm);

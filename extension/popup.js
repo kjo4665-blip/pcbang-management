@@ -32,7 +32,7 @@ function paintAcct() {
 paintAcct();
 document.getElementById("acdel").onclick = () => chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
   const uid = sess ? uidOf(sess) : ""; if (!uid || !accts || !accts[uid]) return;
-  delete accts[uid].coupang; delete accts[uid].fg; delete accts[uid].fgName; chrome.storage.local.set({ accts }, paintAcct);
+  delete accts[uid].coupang; delete accts[uid].fg; delete accts[uid].fgName; delete accts[uid].fgUser; chrome.storage.local.set({ accts }, paintAcct);
 });
 
 // ---- 푸드가이드 사진 채우기 ----
@@ -40,3 +40,19 @@ const fgphs = document.getElementById("fgphs");
 document.getElementById("fgph").onclick = () => { chrome.storage.local.set({ fgPhoto: "시작…" }); chrome.runtime.sendMessage({ type: "fg-photos" }); };
 const paintFgPhoto = () => chrome.storage.local.get("fgPhoto", ({ fgPhoto }) => { if (fgPhoto) fgphs.textContent = fgPhoto; });
 paintFgPhoto(); setInterval(paintFgPhoto, 1000);
+
+// ---- 푸드가이드 아이디 (이 매장, 이 크롬에만 저장) ----
+const fgus = document.getElementById("fgusers");
+const paintFgUser = () => chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
+  const uid = sess ? uidOf(sess) : "", m = (accts && accts[uid]) || {};
+  fgus.textContent = !uid ? "앱을 한 번 열면 매장이 표시돼요" : m.fgUser ? "등록됨 ✅ (…" + String(m.fgUser).slice(-4) + ")" : "아직 등록 안 됨 (처음 담을 때 자동 등록돼요)";
+});
+paintFgUser();
+document.getElementById("fguserSave").onclick = () => chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
+  const uid = sess ? uidOf(sess) : "", v = document.getElementById("fguser").value.trim();
+  if (!uid) { fgus.textContent = "앱을 한 번 열어 매장을 확인해 주세요"; return; }
+  if (v && !/^\d{4,20}$/.test(v)) { fgus.textContent = "숫자만 넣어 주세요"; return; }
+  accts = accts || {}; accts[uid] = accts[uid] || {};
+  if (v) accts[uid].fgUser = v; else delete accts[uid].fgUser;
+  chrome.storage.local.set({ accts }, () => { document.getElementById("fguser").value = ""; paintFgUser(); });
+});
