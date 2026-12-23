@@ -12,11 +12,11 @@
   const sub = () => (window.StockData && window.StockData.sub && window.StockData.sub()) || "";
   const vname = (p, o) => (p && p.vendor) || o.supplier || "미지정";
 
-  // 지금 화면의 주문 중 아직 하나도 안 들어온 것
+  // 아직 하나도 안 들어온 주문 (결제 전·결제 완료 모두 — 「상품 입고」 한 화면에 같이 보이므로)
   function candidates() {
     const d = SD(); if (!d || !d.ordersLoaded) return [];
-    const paid = sub() === "paid"; const pm = new Map(d.cache.map((p) => [p.id, p]));
-    return d.orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0) && !!o.paid === paid && !Number(o.received_qty || 0))
+    const pm = new Map(d.cache.map((p) => [p.id, p]));
+    return d.orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0) && !Number(o.received_qty || 0))
       .map((o) => ({ o, p: pm.get(o.product_id), age: ageOf(o) })).sort((a, b) => b.age - a.age);
   }
   function lastBatch() { try { const b = JSON.parse(localStorage.getItem(KEY) || "null"); return b && b.ids && b.ids.length && Date.now() - b.at < 14 * 86400000 ? b : null; } catch (e) { return null; } }
@@ -79,7 +79,7 @@
         <span class="ob-sp"></span>
         ${old.length ? `<button type="button" class="btn" data-otoggle>${open ? "목록 접기 ▲" : "목록 보기·제외 ▼"}</button>` : ""}
         <button type="button" class="btn primary" data-ogo ${sel.length && !busy ? "" : "disabled"}>${sel.length}건 정리하기</button></div>
-      ${open && old.length ? `<ul class="ob-list">${old.map((r) => `<li><label><input type="checkbox" data-oskip="${esc(r.o.id)}" ${skip.has(r.o.id) ? "" : "checked"}> <b>${esc(r.p ? r.p.name : "(삭제된 상품)")}</b> <span class="muted">${esc(vname(r.p, r.o))} · ${r.o.amount}${esc(r.o.unit || "")}</span></label><span class="ob-age">${r.age}일 지남</span></li>`).join("")}</ul>` : ""}
+      ${open && old.length ? `<ul class="ob-list">${old.map((r) => `<li><label><input type="checkbox" data-oskip="${esc(r.o.id)}" ${skip.has(r.o.id) ? "" : "checked"}> <b>${esc(r.p ? r.p.name : "(삭제된 상품)")}</b> <span class="muted">${esc(vname(r.p, r.o))} · ${r.o.amount}${esc(r.o.unit || "")} · ${r.o.paid ? "결제 완료" : "결제 전"}</span></label><span class="ob-age">${r.age}일 지남</span></li>`).join("")}</ul>` : ""}
       <div class="ob-note muted">삭제가 아니라 취소 처리예요. 체크를 풀면 그 주문은 남기고, 입고가 일부라도 된 주문은 정리하지 않아요.</div>
       ${msg || lb ? `<div class="ob-msg">${esc(msg)}${lb ? ` <button type="button" class="btn small" data-oundo>↩ 최근 정리 되돌리기 (${lb.ids.length}건)</button>` : ""}</div>` : ""}`;
     decorate();
