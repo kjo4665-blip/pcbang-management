@@ -17,7 +17,7 @@
     cache = all.filter((p) => !p.hidden); hiddenList = all.filter((p) => p.hidden);
     await loadCj();
     if (window.VendorUse) await window.VendorUse.load(true).catch(() => {});
-    if (ordersLoaded) orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });   // 이미 불러온 뒤에는 최신으로 유지
+    if (ordersLoaded) orders = await listOrders();   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
   }
   // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
@@ -110,8 +110,16 @@
   });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
   window.addEventListener("pcb-cart-change", async () => { await loadCj(); if (typeof render === "function") render(); });
+  async function listOrders() {   // 최근 500건 + 아직 안 끝난 주문 전부 (오래된 미입고 주문이 목록에서 빠지지 않게)
+    const a = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });
+    try {
+      const { data } = await Store.client().from("orders").select("*").eq("cancelled", false).eq("received", false).order("created_at", { ascending: false }).limit(1000);
+      const have = new Set(a.map((o) => o.id)); (data || []).forEach((o) => { if (!have.has(o.id)) a.push(o); });
+    } catch (e) {}
+    return a;
+  }
   async function loadOrders() {
-    orders = await Store.list("orders", { order: "created_at", ascending: false, limit: 500 });
+    orders = await listOrders();
     ordersLoaded = true;
     const b = $("#btn-orders-load"); if (b) b.hidden = true;
   }
@@ -657,7 +665,7 @@
     // 구매처별 묶음 (부족 재고와 같은 모양: 1 쿠팡 / 2 네이버 / 3 빅푸드 …)
     const vo = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
     const order = vendorList(); const seen = new Set(rows.map(vo));
-    const names = [...order.filter((v) => seen.has(v)), ...[...seen].filter((v) => !order.includes(v))];
+    const names = [...vKeys().filter((v) => !vOff(v)), ...[...seen].filter((v) => !vKeys().includes(v))];
     $$("#pend-seg [data-pview]").forEach((b) => b.classList.toggle("on", b.dataset.pview === pendView));
     $("#pend-cols").hidden = pendView === "list";
     const rowOf = (o) => {
@@ -667,8 +675,9 @@
       const ph = /^https?:\/\//i.test(p.link || "") ? `<a class="ph-go" href="${esc(p.link)}" target="_blank" rel="noopener" title="제품 페이지로 이동">${ph0}</a>` : ph0;
       return `<div class="plr${fxCls(o)}">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><span class="acts">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${o.paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
     };
-    $("#pend-list").innerHTML = rows.length ? names.map((v, i) => {
+    $("#pend-list").innerHTML = names.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
+      if (!its.length) return `<section class="vgroup vg-empty" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-cnt">0건</span><span class="muted" style="margin-left:8px;font-size:12px">입고 기다리는 주문 없음</span></header></section>`;
       if (pendView === "list") return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header><div class="plist"${collapsed.has(key) ? " hidden" : ""}>${its.map(rowOf).join("")}</div></section>`;
       return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header>
       <ul class="pgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(key) ? " hidden" : ""}>${its.map(cardOf).join("")}</ul></section>`;
