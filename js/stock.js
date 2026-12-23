@@ -47,10 +47,45 @@
       cj = m;
     } catch (e) { cj = {}; }
   }
-  const cjHide = (p) => !!cj[p.id] && !cjShow.has(p.id);
+  // 🛒 담기 1: 카드에서 한 개씩 직접 담은 품목은 부족 목록에 남겨 둡니다 (이 기기에서 24시간)
+  let one = {};   // one[id] = {n: 담은 횟수, t: 시각}
+  const oneRun = {};   // oneRun[id] = 지금 담는 중이거나 마지막 결과
+  try { one = JSON.parse(localStorage.getItem("pcb_one") || "{}") || {}; } catch (e) {}
+  const oneOf = (id) => (one[id] && Date.now() - one[id].t < 24 * 3600 * 1000 ? one[id] : null);
+  const oneSave = () => { try { localStorage.setItem("pcb_one", JSON.stringify(Object.fromEntries(Object.entries(one).filter(([k]) => oneOf(k))))); } catch (e) {} };
+  const cjHide = (p) => !!cj[p.id] && !cjShow.has(p.id) && !oneOf(p.id);
+  function oneHtml(p) {
+    // 새로고침해서 방금 결과가 없으면 서버 기록(cj)을 보고 표시합니다
+    const j = cj[p.id], r = oneRun[p.id] || (j ? { st: j.status, label: CJ_L[j.status], note: ["added", "ordered"].includes(j.status) ? "" : String(j.note || "").slice(0, 60) } : {});
+    const n = (oneOf(p.id) || {}).n || 0, noLink = !p.link && p.vendor !== "동원홈푸드";
+    const bad = !r.busy && ["failed", "soldout", "review", "skipped"].includes(r.st);
+    const text = noLink ? "링크 없음" : r.busy ? r.label || "⏳ 보내는 중" : bad ? `${r.label} · 다시` : n ? `✅ ${n}개 담음 · 1개 더` : ["added", "ordered"].includes(r.st) ? "✅ 담음 · 1개 더" : "🛒 담기 1";
+    return `<div class="sc-one" data-onebox="${p.id}"><button type="button" class="sc-ed sc-onebtn${bad ? " bad" : !r.busy && (n || ["added", "ordered"].includes(r.st)) ? " ok" : ""}" data-one="${p.id}"${noLink || r.busy ? " disabled" : ""}>${esc(text)}</button>${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`;
+  }
+  const oneDraw = (p) => $$(`[data-onebox="${p.id}"]`).forEach((el) => (el.outerHTML = oneHtml(p)));
+  async function addOne(id) {
+    const p = cache.find((x) => String(x.id) === id); if (!p || !window.CartOne || (oneRun[p.id] || {}).busy) return;
+    const done = (oneOf(p.id) || {}).n || (cj[p.id] && ["added", "ordered"].includes(cj[p.id].status));
+    if (done && !confirm(`'${p.name}'\n\n이미 담았거나 주문한 상품이에요. 1개 더 담을까요?`)) return;
+    const prev = oneRun[p.id];
+    oneRun[p.id] = { busy: true }; oneDraw(p);
+    // 아직 담는 중인 작업이 있으면(새로고침·다른 기기) 한 번 더 물어봅니다
+    try {
+      const w = await Store.client().from("cart_jobs").select("id").eq("product_id", p.id).in("status", ["pending", "running"]).gte("created_at", new Date(Date.now() - 30 * 60000).toISOString()).limit(1);
+      if (w.data && w.data.length && !confirm(`'${p.name}'\n\n아직 담는 중인 작업이 있어요. 그래도 1개 더 담을까요?`)) { oneRun[p.id] = prev; oneDraw(p); return; }
+    } catch (e) {}
+    one[p.id] = { n: (oneOf(p.id) || {}).n || 0, t: Date.now() }; oneSave();
+    window.CartOne(p, (st, label, note) => {
+      const busy = st === "pending" || st === "running";
+      if (st === "added") { one[p.id] = { n: ((one[p.id] || {}).n || 0) + 1, t: Date.now() }; oneSave(); }
+      oneRun[p.id] = { busy, st, label, note: st === "added" ? "" : String(note || "").slice(0, 60) };
+      oneDraw(p);
+    });
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-one]"); if (b) addOne(b.dataset.one); });
   function renderCj() {
     const box = $("#cj-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status !== "ordered" && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status !== "ordered" && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
     box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b class="cj-n">${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span> <button type="button" class="btn small danger hide-adm cj-clr" data-cjclear="1">🗑 처리된 품목 전체 지우기</button></summary>
@@ -95,7 +130,7 @@
         const r3 = await sb.from("orders").select("id").in("product_id", part).eq("cancelled", false).eq("received", false).eq("paid", true); if (!r3.error) paid += (r3.data || []).length;
       }
     } catch (err) { return setMsg("지우기 실패: " + (err.message || err)); }
-    ids.forEach((id) => cjShow.delete(id));
+    ids.forEach((id) => { cjShow.delete(id); one[id] = null; oneRun[id] = null; }); oneSave();
     await new Promise((r) => setTimeout(r, 1600));
     try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (x) {}
     setMsg(`${ids.length}품목을 목록에서 지웠어요` + (paid ? ` · 결제한 주문 ${paid}건은 입고 확인하면 사라져요` : ""));
@@ -104,7 +139,7 @@
     const d = e.target.closest("[data-cjdel]"); if (d) { const p = cache.find((x) => x.id === d.dataset.cjdel); clearCj([d.dataset.cjdel], `'${p ? p.name : "이 품목"}'을(를) 자동 담기 처리 목록에서 지울까요?`); return; }
     const a = e.target.closest("[data-cjclear]"); if (a) {
       e.preventDefault();
-      const list = cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV));
+      const list = cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV));
       clearCj(list.map((p) => p.id), `자동 담기 처리된 ${list.length}품목을 모두 지울까요?`);
     }
   });
@@ -173,6 +208,7 @@
       <div class="sc-top"><div class="sc-name"><b>${esc(p.name)}</b><div class="muted">${window.UI.icon(p.cat)} ${esc(p.cat || "분류 없음")}</div></div>${photo}</div>
       <div class="sc-mid">${qtyCell}${auditMode ? `<span class="sc-step"><button class="btn small" data-adec="${p.id}">−</button><button class="btn small" data-ainc="${p.id}">+</button></span>` : ro ? "" : `<span class="sc-step"><button class="btn small" data-dec="${p.id}">−</button><button class="btn small" data-inc="${p.id}">+</button></span>`}</div>
       <div class="sc-tags"><span class="badge ${low ? "low" : "ok"}">${low ? "보충 필요" : "확인 완료"}</span><span class="sc-mm">${mm}</span>${ro ? `<button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️ 수정</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button>` : ""}</div>
+      ${ro && !auditMode ? oneHtml(p) : ""}
       ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
@@ -775,7 +811,7 @@
     p.qty = newQty; if (audit) { p.audited_at = patch.audited_at; p.audited_by = actor; }
     return delta;
   }
-  window.StockChange = { handled: (p) => cjHide(p), changeQty, products: () => cache, reload: () => render() };
+  window.StockChange = { handled: (p) => !!cj[p.id] && !cjShow.has(p.id) && (!oneOf(p.id) || ["added", "ordered"].includes(cj[p.id].status)), changeQty, products: () => cache, reload: () => render() };
 
   function ordPanel(p) {
     const mine = orders.filter((o) => o.product_id === p.id && !o.cancelled).slice(0, 20);

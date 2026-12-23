@@ -2931,3 +2931,11 @@ dialog.np-dlg::backdrop { background: rgba(0,0,0,.45); }
 .np-row { display: flex; gap: 6px; } .np-row input { flex: 1; min-width: 0; } .np-row select { width: 80px; flex: none; }
 .np-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
 .np-act { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* 부족재고 카드의 🛒 담기 1 */
+.scard .sc-one { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.scard .sc-one small { font-size: 12px; color: #8a6d3b; text-align: right; }
+.scard .sc-onebtn { background: #e8741f; border-color: #e8741f; color: #fff; font-weight: 700; font-size: 14px; padding: 6px 14px; }
+.scard .sc-onebtn.ok { background: #2e9e5b; border-color: #2e9e5b; }
+.scard .sc-onebtn.bad { background: #c0392b; border-color: #c0392b; }
+.scard .sc-onebtn:disabled { opacity: .6; cursor: default; }
