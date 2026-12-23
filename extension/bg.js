@@ -228,6 +228,19 @@ async function fgPage(a) {
       L = r.j.ItemSearchList; window.__fgL = { up, t: Date.now(), L };
     }
     if (!L.length) return { err: "상품 목록이 비어 있음", store };
+    if (a.photos) {   // 사진만 가져오기(장바구니는 건드리지 않음): [{id, code}] → { imgs: { id: 그림데이터 } }
+      const imgs = {}, miss = [];
+      for (const t of a.photos) {
+        const it = L.find((x) => String(x.B) === String(t.code));
+        if (!it || !it.M) { miss.push(t.id); continue; }
+        try {
+          const r = await fetch("/websquare/imageViewController.do?savePath=ItemImageRegist&&saveFileNm=" + it.M, { credentials: "include" });
+          const b = r.ok ? await r.blob() : null; if (!b || !b.size || b.size > 80000) { miss.push(t.id); continue; }
+          imgs[t.id] = await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+        } catch (e) { miss.push(t.id); }
+      }
+      return { imgs, miss, store };
+    }
     // 2) 상품 정하기: 코드가 있으면 그것, 없으면 이름으로 찾기 (우리 상품 이름은 짧은 별명이라 가운데 글자 포함 여부로 봄)
     const strip = (s) => String(s || "").replace(/\([^)]*\)/g, "").replace(/\[[^\]]*\]/g, "");
     const nz = (s) => String(s || "").toLowerCase().replace(/[\s()[\]{}.,*\/\-_·~:;'"]/g, "");
@@ -303,6 +316,28 @@ async function fgPage(a) {
 
 async function fgRun(tabId, a) {
   return (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: fgPage, args: [a] }))[0].result;
+}
+// 🖼 푸드가이드 사진 채우기: 코드가 저장된 동원홈푸드 상품 중 사진이 빈 것만, 푸드가이드 사진을 받아 사진 칸에 저장 (장바구니·주문은 건드리지 않음)
+async function fgPhotos() {
+  const say = (t) => chrome.storage.local.set({ fgPhoto: t });
+  try {
+    await say("상품 확인 중…");
+    const rows = await api("/rest/v1/products?vendor=eq.동원홈푸드&or=(photo_url.is.null,photo_url.eq.)&select=id,name,link&limit=500");
+    const targets = (rows || []).map((r) => ({ id: r.id, name: r.name, code: fgCodeOf(r.link || "") })).filter((t) => t.code);
+    if (!targets.length) return say("채울 상품이 없어요 (사진이 비어 있고 푸드가이드 코드가 저장된 상품 없음)");
+    await say(`${targets.length}개 사진 받는 중… (푸드가이드 탭을 사용해요)`);
+    const tabId = await getTab(FG_HOME, () => {});
+    let out = null;
+    for (let i = 0; i < 4; i++) { try { out = await fgRun(tabId, { photos: targets.map((t) => ({ id: t.id, code: t.code })) }); } catch (e) { out = null; } if (out && (out.imgs || out.err || out.loggedOut)) break; await sleep(1500); }
+    if (!out || out.err || out.loggedOut) return say("실패: " + ((out && out.err) || "푸드가이드 화면을 읽지 못함 (로그인 확인)"));
+    let ok = 0; const bad = [];
+    for (const t of targets) {
+      const d = out.imgs[t.id];
+      if (!d || !/^data:image\/jpeg;base64,/.test(d)) { bad.push(t.name); continue; }
+      try { await api(`/rest/v1/products?id=eq.${t.id}&or=(photo_url.is.null,photo_url.eq.)`, { method: "PATCH", body: JSON.stringify({ photo_url: d }) }); ok++; } catch (e) { bad.push(t.name); }
+    }
+    return say(`완료: ${ok}개 저장` + (bad.length ? ` · 못 받음 ${bad.length}개 (${bad.slice(0, 4).join(", ")})` : "") + " — 앱을 새로고침하면 보여요");
+  } catch (e) { return say("실패: " + String((e && e.message) || e).slice(0, 80)); }
 }
 async function fgDirect(j, L) {
   const fail = (why, extra) => { L("실패: " + why); return Object.assign({ status: "failed", note: why, direct: true }, extra || {}); };
@@ -1421,6 +1456,7 @@ chrome.runtime.onMessage.addListener((m, sender) => {
   if (m.type === "cph-stop" && (!cphTab || (sender && sender.tab && sender.tab.id === cphTab))) cphStop = true;
   if (m.type === "price-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "session") setS({ access: m.access, refresh: m.refresh, exp: m.exp || 0 }).then(() => paintBadge());
+  if (m.type === "fg-photos") fgPhotos();
   if (m.type === "cart-start") pollAndRun();
   if (m.type === "cart-stop") chrome.storage.local.set({ stop: true });
   if (m.type === "reload-ext") setTimeout(() => chrome.runtime.reload(), 300); // 앱이 새 버전을 감지하면 확장 프로그램을 스스로 다시 불러옵니다

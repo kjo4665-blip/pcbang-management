@@ -34,3 +34,9 @@ document.getElementById("acdel").onclick = () => chrome.storage.local.get(["acct
   const uid = sess ? uidOf(sess) : ""; if (!uid || !accts || !accts[uid]) return;
   delete accts[uid].coupang; delete accts[uid].fg; delete accts[uid].fgName; chrome.storage.local.set({ accts }, paintAcct);
 });
+
+// ---- 푸드가이드 사진 채우기 ----
+const fgphs = document.getElementById("fgphs");
+document.getElementById("fgph").onclick = () => { chrome.storage.local.set({ fgPhoto: "시작…" }); chrome.runtime.sendMessage({ type: "fg-photos" }); };
+const paintFgPhoto = () => chrome.storage.local.get("fgPhoto", ({ fgPhoto }) => { if (fgPhoto) fgphs.textContent = fgPhoto; });
+paintFgPhoto(); setInterval(paintFgPhoto, 1000);
