@@ -379,6 +379,7 @@ async function fgDirect(j, L) {
 }
 
 async function doJob(j, L) {
+  if (j.link && !/^[a-z][a-z0-9+.-]*:\/\//i.test(j.link)) j.link = "https://" + (/^coupang\.com\//i.test(j.link) ? "www." : "") + j.link.replace(/^\/+/, "");   // 주소 앞의 https:// 가 빠진 링크도 처리
   if (isFG(j)) return fgDirect(j, L);
   if (/(^|\.)coupang\.com$/.test((() => { try { return new URL(j.link).hostname; } catch (e) { return ""; } })()) && !String(j.note || "").startsWith(OLD_TAG)) {
     if (directBatch !== j.batch_id) { directBatch = j.batch_id; directFails = 0; }   // 묶음(배치)마다 따로 셉니다
