@@ -1058,6 +1058,30 @@ async function imgFetch(m, sender) {
 // 상품 번호(it_id)는 링크 주소에 들어 있습니다. 담기는 상품 페이지의 「장바구니 담기」 버튼이 보내는 요청(/mall/proc_query_cart)을 로그인된 탭 안에서 그대로 한 번 보냅니다.
 // 장바구니 담기만 하고 「박스구매」·주문·결제는 하지 않습니다. 이 요청은 '더하기'라서(이미 1개 있으면 2개가 됨) 같은 상품을 두 번 보내지 않도록 앱의 24시간 중복 확인을 그대로 씁니다.
 const sammaIdOf = (link) => { try { const u = new URL(link); return /(^|\.)sammamall\.com$/.test(u.hostname) ? (u.searchParams.get("it_id") || "") : ""; } catch (e) { return ""; } };
+// 삼마몰 자동 로그인: 아이디·비밀번호는 이 PC 크롬(chrome.storage.local)에만 저장되고 서버·깃허브로 보내지 않습니다. 삼마몰 로그인 화면이 하는 요청(POST /login)을 그대로 한 번 보냅니다.
+async function sammaLogin(tabId, L) {
+  const { smCred, smLoginAt } = await chrome.storage.local.get(["smCred", "smLoginAt"]);
+  if (!smCred || !smCred.id || !smCred.pw) { L("삼마몰 자동 로그인 정보가 없음 (확장 프로그램 아이콘에서 저장)"); return false; }
+  if (smLoginAt && Date.now() - smLoginAt < 3 * 60000) { L("방금 자동 로그인을 시도했음 — 3분 뒤 다시"); return false; }
+  await chrome.storage.local.set({ smLoginAt: Date.now() });
+  L("삼마몰 로그인이 풀려 있어 자동으로 다시 로그인합니다…");
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", args: [smCred.id, smCred.pw], func: async (id, pw) => {
+      try {
+        if (location.hostname !== "www.sammamall.com") return false;
+        const h = await fetch("/login", { credentials: "include" }).then((x) => x.text());
+        const tok = (h.match(/name=["']_token["'][^>]*value=["']([^"']+)["']/i) || h.match(/value=["']([^"']+)["'][^>]*name=["']_token["']/i) || [])[1];
+        if (!tok) return false;
+        const body = new URLSearchParams({ _token: tok, mb_id: id, mb_password: pw, remember_me: "Y" });
+        await fetch("/login", { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, redirect: "follow" });
+        const c = await fetch("/mypage/cart", { credentials: "include", redirect: "follow" });
+        return !/\/login/.test(c.url);
+      } catch (e) { return false; }
+    } });
+    if (r && r.result) { L("삼마몰 자동 로그인 성공"); await sleep(800); return true; }
+  } catch (e) { L("삼마몰 자동 로그인 실패: " + String(e.message || e).slice(0, 60)); return false; }
+  L("삼마몰 자동 로그인 실패 — 아이디·비밀번호를 확인해 주세요"); return false;
+}
 async function sammaDirect(j, L) {
   const fail = (why) => { L("삼마몰 실패: " + why); return { status: "failed", note: "삼마몰: " + why, direct: true }; };
   const id = sammaIdOf(j.link);
@@ -1065,8 +1089,8 @@ async function sammaDirect(j, L) {
   const tabId = await getTab("https://www.sammamall.com/", L);
   const qty = Math.max(1, Number(j.qty) || 1);
   let out;
-  try {
-    out = (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: async (id, qty) => {
+  const attempt = async () => {
+    return (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: async (id, qty) => {
       try {
         if (location.hostname !== "www.sammamall.com") return { err: "삼마몰 탭이 아님" };
         if (/^\/(login|join)/.test(location.pathname)) return { login: true };
@@ -1090,9 +1114,14 @@ async function sammaDirect(j, L) {
         return { status: res.status, d: res.d ? { status: res.d.status, message: res.d.message } : null, head: res.head, item: item ? { qty: Number(item.ct_qty) || 0 } : null };
       } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
     }, args: [id, qty] }))[0].result;
-  } catch (e) { return fail("삼마몰 탭에서 실행하지 못함"); }
+  };
+  try { out = await attempt(); } catch (e) { return fail("삼마몰 탭에서 실행하지 못함"); }
+  // 매장에서 다른 곳으로 로그인하면 풀리므로, 풀려 있으면 확장 설정에 저장된 아이디·비밀번호로 한 번 다시 로그인한 뒤 같은 요청을 다시 보냅니다
+  if (out && (out.login || (!out.err && !out.d && out.status !== 403 && out.status !== 429))) {
+    if (await sammaLogin(tabId, L)) { try { out = await attempt(); } catch (e) { return fail("삼마몰 탭에서 실행하지 못함"); } }
+  }
   if (!out || out.err) return fail(out ? out.err : "응답 없음");
-  if (out.login) return fail("로그인 필요 (삼마몰에 로그인해 주세요)");
+  if (out.login) return fail("로그인 필요: 자동 로그인 실패 — 확장 프로그램 아이콘에서 삼마몰 아이디·비밀번호를 확인해 주세요");
   if (out.status === 403 || out.status === 429) { const e = new Error("BLOCKED"); throw e; }
   if (!out.d) return fail("로그인이 풀렸거나 사이트가 요청을 받지 않음 (HTTP " + out.status + ")");
   if (out.d.status === "success") {

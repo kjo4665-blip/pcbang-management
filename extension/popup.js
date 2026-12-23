@@ -14,6 +14,15 @@ document.getElementById("bfsave").onclick = () => {
 };
 document.getElementById("bfdel").onclick = () => chrome.storage.local.remove("bfCred", () => { document.getElementById("bfid").value = ""; bfs.textContent = "지웠어요"; });
 
+const sms = document.getElementById("sms");
+chrome.storage.local.get("smCred", ({ smCred }) => { if (smCred && smCred.id) { document.getElementById("smid").value = smCred.id; sms.textContent = "저장됨 ✅ (" + smCred.id + ")"; } });
+document.getElementById("smsave").onclick = () => {
+  const id = document.getElementById("smid").value.trim(), pw = document.getElementById("smpw").value;
+  if (!id || !pw) { sms.textContent = "아이디와 비밀번호를 모두 넣어 주세요"; return; }
+  chrome.storage.local.set({ smCred: { id, pw }, smLoginAt: 0 }, () => { document.getElementById("smpw").value = ""; sms.textContent = "저장됨 ✅ (" + id + ")"; });
+};
+document.getElementById("smdel").onclick = () => chrome.storage.local.remove("smCred", () => { document.getElementById("smid").value = ""; sms.textContent = "지웠어요"; });
+
 // ---- 프로필 이름 ----
 const pfs = document.getElementById("pfs");
 chrome.storage.local.get("profileName", ({ profileName }) => { if (profileName) { document.getElementById("pfn").value = profileName; pfs.textContent = "저장됨 ✅ (" + profileName + ")"; } });
