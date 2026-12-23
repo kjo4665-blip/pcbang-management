@@ -50,11 +50,11 @@
   const cjHide = (p) => !!cj[p.id] && !cjShow.has(p.id);
   function renderCj() {
     const box = $("#cj-box"); if (!box) return;
-    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status !== "ordered" && !cjShow.has(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
     box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b class="cj-n">${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span> <button type="button" class="btn small danger hide-adm cj-clr" data-cjclear="1">🗑 처리된 품목 전체 지우기</button></summary>
-      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc((cj[p.id].note || "").slice(0, 40))}</small><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button><button type="button" class="btn small danger hide-adm" data-cjdel="${p.id}">🗑 목록에서 지우기</button></span></div>`).join("")}</div></details>`;
+      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc(/^FGPICK:/.test(cj[p.id].note || "") ? "푸드가이드 후보가 여러 개예요 — 「목록에 다시 올리기」 후 자동 담기를 다시 눌러 고르세요" : (cj[p.id].note || "").slice(0, 40))}</small><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button><button type="button" class="btn small danger hide-adm" data-cjdel="${p.id}">🗑 목록에서 지우기</button></span></div>`).join("")}</div></details>`;
   }
   // 🙈 숨기기 / 꺼내기 — 이 매장에서 안 쓰는 상품. 숨기면 재고 체크·부족 알림·발주·재고조사에서 빠지고, 수량은 그대로 둡니다.
   const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
