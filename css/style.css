@@ -2922,3 +2922,12 @@ html.chatwin #ext-hb { display: none; }
 .ic-lock.need > div { color: #b45f06; margin-bottom: 4px; }
 .ic-ok { width: 100%; cursor: pointer; font-weight: 800; font-size: 13px; padding: 8px; border-radius: 10px; border: 2px solid #2e9e5b; background: transparent; color: #2e9e5b; white-space: nowrap; }
 .ic-row label select.ic-bu { width: 74px; flex: none; }
+/* 새 상품으로 등록 */
+dialog.np-dlg { border: 2px solid #f5a600; border-radius: 16px; padding: 16px; width: min(440px, 94vw); max-height: 90vh; overflow: auto; background: var(--card); color: var(--text); }
+dialog.np-dlg::backdrop { background: rgba(0,0,0,.45); }
+.np-dlg label { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 13px; font-weight: 700; }
+.np-dlg label.np-chk { flex-direction: row; align-items: center; }
+.np-dlg label.np-chk input { width: 18px; height: 18px; flex: none; margin: 0; }
+.np-row { display: flex; gap: 6px; } .np-row input { flex: 1; min-width: 0; } .np-row select { width: 80px; flex: none; }
+.np-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
+.np-act { display: flex; justify-content: flex-end; gap: 8px; }

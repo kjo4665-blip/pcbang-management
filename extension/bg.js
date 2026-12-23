@@ -724,7 +724,34 @@ async function bigfoodLogin(tabId, L) {
   if (LOGIN_RE.test(u)) { L("자동 로그인 후에도 로그인 화면 — 아이디·비밀번호를 확인해 주세요"); return false; }
   L("빅푸드 자동 로그인 성공"); return true;
 }
-async function scanPage(url, func, args, L, tries) {
+// 쿠팡 주문 데이터에서 상품 번호를 읽어 주문내역 화면의 상품 줄에 링크를 붙입니다 (읽기만, 최대 3쪽)
+async function pgCpLinks() {
+  const out = [];
+  try {
+    const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch("/ssr/api/myorders/model/page?requestYear=" + new Date().getFullYear() + "&pageIndex=" + i + "&size=5", { credentials: "include", headers: h });
+      if (!res.ok) break;
+      const j = JSON.parse((await res.text()).replace(/([:\[,]\s*)(-?[0-9]{16,})(?=\s*[,\]}])/g, '$1"$2"'));
+      const list = j.orderList || []; if (!list.length) break;
+      for (const o of list) for (const g of o.deliveryGroupList || []) for (const p of g.productList || []) out.push({ names: [p.vendorItemName, p.productName].filter(Boolean).map(String), pid: String(p.productId || ""), vid: String(p.vendorItemId || "") });
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  } catch (e) {}
+  return out;
+}
+function addCpLinks(items, rows) {
+  for (const it of items) {
+    const a = normN(it.name); if (!a) continue;
+    const same = (n) => { const b = normN(n); return !!b && (a === b || (Math.min(a.length, b.length) >= 10 && (a.startsWith(b) || b.startsWith(a)))); };
+    let hit = rows.filter((r) => /^\d+$/.test(r.pid) && r.names.some((n) => normN(n) === a));
+    if (!hit.length) hit = rows.filter((r) => /^\d+$/.test(r.pid) && r.names.some(same));
+    // 서로 다른 상품이 함께 걸리면 링크를 붙이지 않음 (잘못 연결 방지)
+    if (!hit.length || new Set(hit.map((r) => r.pid + "/" + r.vid)).size !== 1) continue;
+    it.link = "https://www.coupang.com/vp/products/" + hit[0].pid + (/^\d+$/.test(hit[0].vid) ? "?vendorItemId=" + hit[0].vid : "");
+  }
+}
+async function scanPage(url, func, args, L, tries, after) {
   const tab = await chrome.tabs.create({ url, active: false });
   try {
     await waitComplete(tab.id, 30000); await sleep(600);
@@ -743,6 +770,9 @@ async function scanPage(url, func, args, L, tries) {
       data = r && r.result;
       if (data && ((data.items && data.items.length) || (data.orders && data.orders.length))) break;
       L("내용 기다리는 중… " + (i + 1)); await sleep(1200);
+    }
+    if (after && data && data.items && data.items.length) {
+      try { const [r2] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: after }); data.extra = (r2 && r2.result) || []; } catch (e) {}
     }
     return data || {};
   } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
@@ -856,7 +886,7 @@ async function pollOrders() {
             L(`${o.id.slice(-8)} ${o.status} · 품목 ${(d.items || []).length}개`);
           }
         } else {
-          const r = await scanPage(ORDER_URL[j.vendor], j.vendor === "naver" ? pgNaver : pgGeneric, j.vendor === "naver" ? [] : [j.vendor], L, 5);
+          const r = await scanPage(ORDER_URL[j.vendor], j.vendor === "naver" ? pgNaver : pgGeneric, j.vendor === "naver" ? [] : [j.vendor], L, 5, j.vendor === "coupang" ? pgCpLinks : null);
           // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
           const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
           items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
@@ -864,6 +894,7 @@ async function pollOrders() {
             const g2 = (await chrome.storage.local.get("ordGuard")).ordGuard || {}; g2[j.vendor] = Object.assign({}, g2[j.vendor], { blockedUntil: Date.now() + 60 * 60000 }); await chrome.storage.local.set({ ordGuard: g2 });
             throw new Error("접속이 잠시 차단됨(Access Denied) — 1시간 쉽니다");
           }
+          if (j.vendor === "coupang") { addCpLinks(items, r.extra || []); L(`상품 링크 ${items.filter((x) => x.link).length}개 찾음`); }
           L(`최근 ${days}일 상품 ${items.length}개 읽음`);
           if (!items.length) L("읽은 내용 일부: " + sample.replace(/\s+/g, " ").slice(0, 300));
         }
