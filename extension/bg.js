@@ -381,6 +381,7 @@ async function fgDirect(j, L) {
 async function doJob(j, L) {
   if (j.link && !/^[a-z][a-z0-9+.-]*:\/\//i.test(j.link)) j.link = "https://" + (/^coupang\.com\//i.test(j.link) ? "www." : "") + j.link.replace(/^\/+/, "");   // 주소 앞의 https:// 가 빠진 링크도 처리
   if (isFG(j)) return fgDirect(j, L);
+  if (sammaIdOf(j.link)) return sammaDirect(j, L);
   if (/(^|\.)coupang\.com$/.test((() => { try { return new URL(j.link).hostname; } catch (e) { return ""; } })()) && !String(j.note || "").startsWith(OLD_TAG)) {
     if (directBatch !== j.batch_id) { directBatch = j.batch_id; directFails = 0; }   // 묶음(배치)마다 따로 셉니다
     if (directFails >= DIRECT_FAIL_STOP) { L("새 방식이 연속 실패해 멈춤"); return { status: "failed", note: "새 방식 실패: 앞선 " + directFails + "건이 연속 실패해 멈춤", direct: true }; }
@@ -1053,11 +1054,77 @@ async function imgFetch(m, sender) {
     return reply({ error: "대표 이미지를 찾지 못했습니다 (" + why + ")" });
   } catch (e) { if (tabId) { try { await chrome.tabs.remove(tabId); } catch (x) {} } return reply({ error: String(e && e.message || e) + (why ? " / " + why : "") }); }
 }
+// ---- 삼마몰(sammamall.com, 삼마유통) ----
+// 상품 번호(it_id)는 링크 주소에 들어 있습니다. 담기는 상품 페이지의 「장바구니 담기」 버튼이 보내는 요청(/mall/proc_query_cart)을 로그인된 탭 안에서 그대로 한 번 보냅니다.
+// 장바구니 담기만 하고 「박스구매」·주문·결제는 하지 않습니다. 이 요청은 '더하기'라서(이미 1개 있으면 2개가 됨) 같은 상품을 두 번 보내지 않도록 앱의 24시간 중복 확인을 그대로 씁니다.
+const sammaIdOf = (link) => { try { const u = new URL(link); return /(^|\.)sammamall\.com$/.test(u.hostname) ? (u.searchParams.get("it_id") || "") : ""; } catch (e) { return ""; } };
+async function sammaDirect(j, L) {
+  const fail = (why) => { L("삼마몰 실패: " + why); return { status: "failed", note: "삼마몰: " + why, direct: true }; };
+  const id = sammaIdOf(j.link);
+  if (!/^[A-Za-z0-9_-]{3,24}$/.test(id)) return fail("상품 링크에 상품 번호(it_id)가 없음");
+  const tabId = await getTab("https://www.sammamall.com/", L);
+  const qty = Math.max(1, Number(j.qty) || 1);
+  let out;
+  try {
+    out = (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: async (id, qty) => {
+      try {
+        if (location.hostname !== "www.sammamall.com") return { err: "삼마몰 탭이 아님" };
+        if (/^\/(login|join)/.test(location.pathname)) return { login: true };
+        const tokOf = (h) => { const m = String(h).match(/<meta[^>]+name=["']csrf-token["'][^>]+content=["']([^"']+)["']/i); return m ? m[1] : ""; };
+        const send = async (tok) => {
+          const r = await fetch("/mall/proc_query_cart", { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", "X-CSRF-TOKEN": tok, Accept: "application/json" }, body: new URLSearchParams({ mode: "cart_insert", it_id: id, ct_qty: String(qty) }) });
+          const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch (e) {}
+          return { status: r.status, d, head: t.slice(0, 80) };
+        };
+        const m0 = document.querySelector('meta[name="csrf-token"]');
+        let res = await send(m0 ? m0.content : "");
+        if (!res.d) {   // 열어 둔 탭의 토큰이 오래됐을 수 있어 새 토큰으로 한 번만 다시
+          const h = await fetch("/", { credentials: "include" }).then((r) => r.text());
+          const tok = tokOf(h); if (tok) res = await send(tok);
+        }
+        let item = null;
+        if (res.d && res.d.status === "success") {
+          const groups = (res.d.data && res.d.data.cart_items) || {};
+          for (const k of Object.keys(groups)) for (const x of (groups[k] || [])) if (String(x.it_id) === id) item = x;
+        }
+        return { status: res.status, d: res.d ? { status: res.d.status, message: res.d.message } : null, head: res.head, item: item ? { qty: Number(item.ct_qty) || 0 } : null };
+      } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
+    }, args: [id, qty] }))[0].result;
+  } catch (e) { return fail("삼마몰 탭에서 실행하지 못함"); }
+  if (!out || out.err) return fail(out ? out.err : "응답 없음");
+  if (out.login) return fail("로그인 필요 (삼마몰에 로그인해 주세요)");
+  if (out.status === 403 || out.status === 429) { const e = new Error("BLOCKED"); throw e; }
+  if (!out.d) return fail("로그인이 풀렸거나 사이트가 요청을 받지 않음 (HTTP " + out.status + ")");
+  if (out.d.status === "success") {
+    if (out.item) { L(`완료: 담음 (직접 요청, 장바구니 안 수량 ${out.item.qty})`); await sleep(1500 + Math.random() * 1500); return { status: "added", note: "", direct: true }; }
+    return fail("요청은 접수됐지만 장바구니 목록에서 이 상품을 찾지 못함 (이미 담겼을 수 있음)");
+  }
+  const msg = String(out.d.message || "").slice(0, 60);
+  if (/품절|재고/.test(msg)) { L("품절 표시 (삼마몰)"); return { status: "soldout", note: "품절", direct: true }; }
+  if (/로그인/.test(msg)) return fail("로그인 필요 (삼마몰에 로그인해 주세요)");
+  return fail(msg || "담기 실패(사유 없음)");
+}
+// 삼마몰 상품 페이지에서 이름·규격·사진을 읽기 (페이지에 그대로 들어 있어 한 번 받아 읽기만 함)
+async function sammaInfo(url, reply) {
+  try {
+    const r = await fetch(url, { credentials: "include", redirect: "follow" });
+    if (!r.ok) return reply({ error: "사이트 응답 " + r.status });
+    const h = await r.text();
+    const dec = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+    const t = (h.match(/id=["']sit_title["'][^>]*>([^<]+)</i) || [])[1], d = (h.match(/id=["']sit_desc["'][^>]*>([^<]*)</i) || [])[1];
+    let img = (h.match(/class=["']pv-img[^"']*["'][^>]*>\s*<img[^>]+src=["']([^"']+)["']/i) || [])[1] || "";
+    if (img.startsWith("//")) img = "https:" + img; else if (img.startsWith("/")) img = new URL(img, url).href;
+    const title = dec(t) ? dec(t) + (dec(d) ? " " + dec(d) : "") : "";
+    if (!title) return reply({ error: "삼마몰 상품 페이지에서 이름을 찾지 못함 (없는 상품 번호이거나 사이트가 바뀜)" });
+    reply({ title, image: img });
+  } catch (e) { reply({ error: String(e && e.message || e).slice(0, 80) }); }
+}
 // 🔗 링크로 상품 추가: 상품 링크에서 이름·대표 사진을 읽어 앱에 돌려줍니다 (읽기만 함). 먼저 페이지를 받아 보고, 안 되면 보이지 않는 탭에서 열어 읽습니다.
 async function linkInfo(m, sender) {
   const reply = (o) => { try { chrome.tabs.sendMessage(sender.tab.id, { pcb: Object.assign({ type: "link-result", id: m.id }, o) }); } catch (e) {} };
   const url = String(m.url || "");
-  if (!/^https:\/\/([^/]*\.)?(coupang\.com|naver\.com|100woon\.com|foodspring\.co\.kr)\//.test(url)) return reply({ error: "이 사이트는 확장 프로그램이 읽지 않습니다" });
+  if (!/^https:\/\/([^/]*\.)?(coupang\.com|naver\.com|100woon\.com|foodspring\.co\.kr|sammamall\.com)\//.test(url)) return reply({ error: "이 사이트는 확장 프로그램이 읽지 않습니다" });
+  if (/^https:\/\/([^/]*\.)?sammamall\.com\//.test(url)) return sammaInfo(url, reply);
   const fix = (u) => { u = String(u || "").replace(/&amp;/g, "&"); if (u.startsWith("//")) u = "https:" + u; else if (u.startsWith("/")) u = new URL(u, url).href; return u; };
   const dec = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
   const badImg = (u) => !u || /logo_img|\/logo/i.test(u);

@@ -198,7 +198,7 @@
     cache.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
     el.innerHTML = ["전체", ...vKeys()].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
   }
-  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
+  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["삼마유통", "https://www.sammamall.com/mypage/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
   function openManual(k) {
     const its = cache.filter((p) => isLow(p) && lowKey(p) === k).sort((a, b) => a.name.localeCompare(b.name, "ko"));
@@ -248,7 +248,7 @@
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종` + (window.VendorUse ? window.VendorUse.off().map((v) => { const n = offLows.filter((p) => vOf(p) === v).length; return ` · ${v} 꺼짐${n ? ` (${n}종 숨김)` : ""}`; }).join("") : "");
     { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
-    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
+    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 삼마유통: ["sm", "🧊", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
     el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
     el.dataset.n = String(el.children.length - 1); el.classList.toggle("many", el.children.length > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
@@ -355,7 +355,7 @@
   // 🔗 링크로 상품 추가: 링크만 붙여 넣으면 상품명·사진·구매처를 채워 줍니다 (분류는 팝업에서 선택)
   let addPhoto = "";
   function setAddPhoto(u) { addPhoto = u || ""; const b = $("#pl-photo"); b.hidden = !addPhoto; b.innerHTML = addPhoto ? `<img src="${esc(addPhoto)}" alt="" referrerpolicy="no-referrer" />` : ""; }
-  const VENDOR_BY_HOST = [[/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/foodspring/i, "식봄"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
+  const VENDOR_BY_HOST = [[/sammamall\.com/i, "삼마유통"], [/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/foodspring/i, "식봄"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
   const vendorOf = (u) => { try { const h = new URL(u).hostname; const f = VENDOR_BY_HOST.find((x) => x[0].test(h)); return f ? f[1] : ""; } catch (e) { return ""; } };
   const cleanTitle = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s*[|:\-–]\s*(쿠팡!?|네이버.*|.*스마트스토어.*|G?마켓.*|지마켓.*)$/i, "").trim();
   function setPlMode(m) {
@@ -367,7 +367,7 @@
   // ---- 링크 → 상품 정보 읽기 (이 PC 크롬의 확장 프로그램이 상품 페이지를 직접 읽음 → 안 되면 서버 방식) ----
   const normUrl = (t) => { t = String(t || "").trim().replace(/^[<(\["']+|[>)\]"',]+$/g, ""); if (!t) return ""; if (/^https?:\/\//i.test(t)) return t; if (/^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(t)) return "https://" + t; return ""; };
   const parseUrls = (s) => [...new Set(String(s || "").split(/\s+/).map(normUrl).filter(Boolean))].slice(0, 30);
-  const keyOf = (u) => { const m = String(u).match(/coupang\.com\/vp\/products\/(\d+)/) || String(u).match(/foodspring\.co\.kr\/goods\/detail\/(\d+)/); return m ? m[0] : String(u).split(/[?#]/)[0]; };
+  const keyOf = (u) => { const m = String(u).match(/coupang\.com\/vp\/products\/(\d+)/) || String(u).match(/sammamall\.com\/.*[?&]it_id=([\w-]+)/) || String(u).match(/foodspring\.co\.kr\/goods\/detail\/(\d+)/); return m ? m[0] : String(u).split(/[?#]/)[0]; };
   const dupOf = (u) => { const k = keyOf(u); return cache.find((p) => p.link && keyOf(p.link) === k); };
   function extLink(url) {
     return new Promise((resolve) => {

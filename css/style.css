@@ -504,6 +504,7 @@ details > *:not(summary) { margin-top: 10px; }
 .cbtn.nv { background: linear-gradient(135deg, #2fcf6b, #0a9a49); }
 .cbtn.fs { background: linear-gradient(135deg, #ff6b86, #d6455d); }
 .cbtn.bf { background: linear-gradient(135deg, #8b6cf0, #5a3cc4); }
+.cbtn.sm { background: linear-gradient(135deg, #3cc7b4, #1b8a7a); }
 .cbtn.dw { background: linear-gradient(135deg, #3a8fd8, #1c5fa8); }
 .cbtn:hover { filter: brightness(.97); }
 .cart label { display: flex; gap: 8px; align-items: center; }
