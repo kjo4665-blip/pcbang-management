@@ -6,7 +6,7 @@
   let rows = [], prods = [], filter = "all", vtab = "", timers = {};
   let sumAll = localStorage.getItem("pcb_ic_sumall") === "1"; const sumV = new Set(JSON.parse(localStorage.getItem("pcb_ic_sumv") || "[]")); // 요약 보기(그림·이름·가격만)
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
-  const ORDER = ["쿠팡", "네이버", "식봄", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
+  const ORDER = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
   const FACT = { kg: [1000, "g"], L: [1000, "ml"] };
   const won = (n) => (Math.round(n * 100) / 100).toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + "원";
   const num = (n) => (Math.round(n * 100) / 100).toLocaleString("ko-KR", { maximumFractionDigits: 2 });

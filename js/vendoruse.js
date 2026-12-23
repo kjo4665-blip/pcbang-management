@@ -1,7 +1,7 @@
 // 🛒 이 매장에서 쓰는 구매처: 부족재고/발주 맨 위 체크칸에서 고르고 store_settings.opts_json.vendorsOff 에 저장 (매장마다 따로).
 // 꺼 둔 구매처는 부족재고/발주·입고대기/결제 완료·상품 입고·주문 확인·로그인 경고에서 빠집니다. 기본은 모두 켜짐.
 (function () {
-  let ALL = ["쿠팡", "네이버", "식봄", "빅푸드"];   // 화면에 보이는 구매처 전부 (품목에 있는 구매처로 늘어남)
+  let ALL = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드"];   // 화면에 보이는 구매처 전부 (품목에 있는 구매처로 늘어남)
   const KEY = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드", sikbom: "식봄" };
   const sb = () => window.Store.client();
   let off = [], loaded = false, loading = null;
@@ -31,7 +31,7 @@
   function boxHtml() {
     return `<div class="vu-row hide-adm"><span class="vu-t">이 매장에서 쓰는 구매처</span>${ALL.map((n) => `<label class="vu-c${isOff(n) ? "" : " on"}"><input type="checkbox" data-vu="${n}"${isOff(n) ? "" : " checked"}> ${n}</label>`).join("")}<span class="vu-m muted"></span></div>`;
   }
-  function setList(names) { const base = ["쿠팡", "네이버", "식봄", "빅푸드"]; ALL = [...base, ...(names || []).filter((n) => n && !base.includes(n))]; }
+  function setList(names) { const base = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드"]; ALL = [...base, ...(names || []).filter((n) => n && !base.includes(n))]; }
   document.addEventListener("change", async (e) => {
     const c = e.target.closest && e.target.closest("[data-vu]"); if (!c) return;
     const row = c.closest(".vu-row") || document, boxes = [...row.querySelectorAll("[data-vu]")], next = boxes.filter((b) => !b.checked).map((b) => b.dataset.vu);

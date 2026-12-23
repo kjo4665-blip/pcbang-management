@@ -132,7 +132,7 @@
   let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
   try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
-  const MAIN3 = ["쿠팡", "네이버", "식봄", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
+  const MAIN3 = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 삼마유통: "#3f6fb5", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
   const vKeys = () => [...MAIN3, ...vendorList().filter((v) => !MAIN3.includes(v))];   // 화면에 보일 구매처 전부
   const vColor = (k) => LOWCOL[k] || VCOL[Math.max(0, vKeys().indexOf(k)) % VCOL.length];
@@ -730,7 +730,7 @@
   });
 
   // 구매처·분류·단위: 이미 있는 값을 목록에서 고르고, 없으면 "새로 입력"
-  const DEFAULT_VENDORS = ["쿠팡", "네이버", "식봄", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
+  const DEFAULT_VENDORS = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
   const COMBO_IDS = ["pe-vendor", "pe-cat", "pe-unit", "prod-vendor", "prod-cat"];
   function comboValues(id) {
     const field = id.endsWith("vendor") ? "vendor" : id.endsWith("cat") ? "cat" : "unit";
