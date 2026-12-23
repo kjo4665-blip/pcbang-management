@@ -83,6 +83,7 @@ async function getTab(url, L) {
 function closeTabs() {
   for (const h of Object.keys(wtabs)) {
     const w = wtabs[h]; if (!w || !w.id) continue;
+    if (h === "hffg.dwhf.co.kr") { delete wtabs[h]; continue; }   // 푸드가이드 탭은 끝나도 닫거나 되돌리지 않고 그대로 둡니다
     if (w.created) chrome.tabs.remove(w.id).catch(() => {});
     else if (w.orig) chrome.tabs.update(w.id, { url: w.orig }).catch(() => {});
     delete wtabs[h];
