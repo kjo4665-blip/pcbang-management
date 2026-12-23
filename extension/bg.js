@@ -235,8 +235,10 @@ async function fgPage(a) {
         if (!it || !it.M) { miss.push(t.id); continue; }
         try {
           const r = await fetch("/websquare/imageViewController.do?savePath=ItemImageRegist&&saveFileNm=" + it.M, { credentials: "include" });
-          const b = r.ok ? await r.blob() : null; if (!b || !b.size || b.size > 80000) { miss.push(t.id); continue; }
-          imgs[t.id] = await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+          const b = r.ok ? await r.blob() : null; if (!b || !b.size || b.size > 80000) { miss.push(t.id); continue; }   // (사진이 없는 상품은 푸드가이드가 같은 기본 그림을 줘서 아래에서 걸러냄)
+          const du = await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+          if (du.length === 9171) { miss.push(t.id); continue; }   // 푸드가이드 기본 그림(사진 없음)
+          imgs[t.id] = du;
         } catch (e) { miss.push(t.id); }
       }
       return { imgs, miss, store };
@@ -275,7 +277,8 @@ async function fgPage(a) {
       try {
         const r = await fetch("/websquare/imageViewController.do?savePath=ItemImageRegist&&saveFileNm=" + item.M, { credentials: "include" });
         if (!r.ok) return ""; const b = await r.blob(); if (!b.size || b.size > 80000) return "";
-        return await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+        const du = await new Promise((res) => { const f = new FileReader(); f.onload = () => res(String(f.result).replace(/^data:[^;]*;/, "data:image/jpeg;")); f.onerror = () => res(""); f.readAsDataURL(b); });
+        return du.length === 9171 ? "" : du;   // 푸드가이드 기본 그림(사진 없음)은 저장 안 함
       } catch (e) { return ""; }
     };
     const qty = Math.max(1, Number(a.qty) || 1);
