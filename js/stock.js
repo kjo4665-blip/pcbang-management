@@ -124,7 +124,7 @@
   let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
   try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
-  const MAIN3 = ["쿠팡", "네이버", "식봄", "빅푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
+  const MAIN3 = ["쿠팡", "네이버", "식봄", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
   const vKeys = () => [...MAIN3, ...vendorList().filter((v) => !MAIN3.includes(v))];   // 화면에 보일 구매처 전부
   const vColor = (k) => LOWCOL[k] || VCOL[Math.max(0, vKeys().indexOf(k)) % VCOL.length];
@@ -240,7 +240,7 @@
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종` + (window.VendorUse ? window.VendorUse.off().map((v) => { const n = offLows.filter((p) => vOf(p) === v).length; return ` · ${v} 꺼짐${n ? ` (${n}종 숨김)` : ""}`; }).join("") : "");
     { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
-    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
+    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
     el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
     el.dataset.n = String(el.children.length - 1); el.classList.toggle("many", el.children.length > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
     const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
