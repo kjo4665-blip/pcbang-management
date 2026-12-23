@@ -89,6 +89,13 @@
 
   function ph(r) { const p = prods.find((x) => x.id === r.product_id); return p && p.photo_url ? `<img class="ic-photo" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : window.UI.icon(r.category); }
 
+  // 수량 확인: 사람이 확인(또는 직접 수정)한 수량은 잠가서 자동 갱신이 가격만 바꿉니다 (DB 트리거)
+  const needCheck = (r) => !r.qty_locked && /추정|직접 입력/.test(r.auto_note || "");
+  const passFilter = (r) => filter === "all" || (filter === "check" ? needCheck(r) : (filter === "done") === !!calc(r));
+  const lockHtml = (r) => r.qty_locked
+    ? `<div class="ic-lock on">🔒 수량 확인됨 <button type="button" class="ic-btn" data-act="unlock">해제</button></div>`
+    : `<div class="ic-lock${needCheck(r) ? " need" : ""}">${needCheck(r) ? `<div>⚠️ ${esc(r.auto_note)}</div>` : ""}<button type="button" class="ic-ok" data-act="lock">✔ 수량 맞아요</button></div>`;
+
   // 요약 카드: 그림 + 이름 + 단위당 원가만
   function sumCard(r) {
     const c = calc(r);
@@ -106,7 +113,7 @@
       <div class="ic-out" data-label="총 구매량">${c ? `<b>${num(c.totalShown)}</b> ${esc(c.unitShown)}` : "—"}</div>
       <div class="ic-out" data-label="구매 1개당 원가 (박스·봉지)">${c ? `<b>${won(c.perBuy)}</b>` : "—"}</div>
       <div class="ic-out main" data-label="개당 원가">${c ? `<b>${won(c.perUnit)}</b><small>/ ${esc(c.unit)}</small>` : '<span class="muted">가격을 입력하세요</span>'}</div>
-      <div class="ic-auto" data-label="자동 계산"><button class="btn small" data-act="auto"${r.link ? "" : " disabled title='링크를 먼저 등록하세요'"}>${Number(r.price) > 0 ? "🔄 갱신" : "🔍 자동 계산"}</button>${r.auto_at ? `<div class="muted ic-at">${esc(new Date(r.auto_at).toLocaleDateString("ko-KR"))} 갱신${r.auto_note ? "<br>" + esc(r.auto_note) : ""}</div>` : ""}${histHtml(r)}</div>
+      <div class="ic-auto" data-label="자동 계산"><button class="btn small" data-act="auto"${r.link ? "" : " disabled title='링크를 먼저 등록하세요'"}>${Number(r.price) > 0 ? "🔄 갱신" : "🔍 자동 계산"}</button>${r.auto_at ? `<div class="muted ic-at">${esc(new Date(r.auto_at).toLocaleDateString("ko-KR"))} 갱신</div>` : ""}${lockHtml(r)}${histHtml(r)}</div>
     </div>`;
   }
 
@@ -119,12 +126,13 @@
     const q = $("#ic-search").value.trim().toLowerCase();
     const vl = vendors();
     if (vtab && !vl.includes(vtab)) vtab = "";
-    const base = rows.filter((r) => (!q || (r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase().includes(q)) && (filter === "all" || (filter === "done") === !!calc(r)));
+    const base = rows.filter((r) => (!q || (r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase().includes(q)) && passFilter(r));
     const list = base.filter((r) => !vtab || (r.vendor || "미지정") === vtab);
     const done = rows.filter(calc).length;
     $("#ic-stats").innerHTML = `<div class="sstat a"><div class="t">등록한 재료</div><div class="v">${rows.length}<small>종</small></div><div class="d">원가 계산기에 있는 상품</div></div>
       <div class="sstat b"><div class="t">계산 완료</div><div class="v">${done}<small>종</small></div><div class="d">구매가·개수·내용량이 모두 입력됨</div></div>
       <div class="sstat c"><div class="t">가격 미입력</div><div class="v">${rows.length - done}<small>종</small></div><div class="d">구매가를 입력해 주세요</div></div>`;
+    const ck = $('#ic-filter [data-f="check"]'); if (ck) ck.textContent = `⚠️ 확인 필요 ${rows.filter(needCheck).length}`;
     const have = new Set(rows.map((r) => r.product_id).filter(Boolean));
     $("#ic-pick").innerHTML = '<option value="">재고 품목에서 선택…</option>' + prods.filter((p) => !have.has(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)}${p.vendor ? " (" + esc(p.vendor) + ")" : ""}</option>`).join("");
     // 업체 책갈피 (쿠팡 / 네이버 / 빅푸드 …)
@@ -152,7 +160,11 @@
     const n = tmp.firstElementChild;
     rowEl.querySelectorAll(".ic-out").forEach((o, i) => (o.innerHTML = n.querySelectorAll(".ic-out")[i].innerHTML));
     rowEl.classList.toggle("todo", !calc(r));
-    clearTimeout(timers[r.id]); timers[r.id] = setTimeout(() => save(r.id, { price: r.price || 0, buy_count: r.buy_count ?? 1, per_qty: r.per_qty ?? 1, unit: r.unit || "개" }), 600);
+    if (f !== "price") { // 수량을 직접 고쳤으면 확인한 것으로 보고 잠급니다
+      r.qty_locked = true; r.auto_note = "확인함";
+      const lk = rowEl.querySelector(".ic-lock"); if (lk) lk.outerHTML = lockHtml(r);
+    }
+    clearTimeout(timers[r.id]); timers[r.id] = setTimeout(() => save(r.id, Object.assign({ price: r.price || 0, buy_count: r.buy_count ?? 1, per_qty: r.per_qty ?? 1, unit: r.unit || "개" }, r.qty_locked ? { qty_locked: true, auto_note: "확인함" } : {})), 600);
     if (f === "unit") { clearTimeout(timers["rd" + r.id]); timers["rd" + r.id] = setTimeout(render, 700); }
   });
   $("#ic-list").addEventListener("click", async (e) => {
@@ -165,6 +177,13 @@
       render();
     }
     if (act === "auto") { return startPrice([r]); }
+    if (act === "lock" || act === "unlock") {
+      const on = act === "lock";
+      clearTimeout(timers[r.id]);
+      r.qty_locked = on; r.auto_note = on ? "확인함" : "추정(확인 해제) — 확인하세요";
+      await save(r.id, { qty_locked: on, auto_note: r.auto_note, price: r.price || 0, buy_count: r.buy_count ?? 1, per_qty: r.per_qty ?? 1, unit: r.unit || "개" });
+      render(); return;
+    }
     if (act === "applyhist") { const h = hist.get(r.product_id); if (!h) return; r.price = Number(h.price); await save(r.id, { price: r.price }); say("실제 결제 금액으로 바꿨습니다. (구매 1개당 금액이 맞는지 확인하세요)"); render(); return; }
     if (act === "del") { if (!confirm(`'${r.name}'을(를) 원가 계산기에서 뺄까요? (재고 품목은 그대로 둡니다)`)) return; await Store.remove(T, r.id); rows = rows.filter((x) => x.id !== r.id); render(); }
   });

@@ -2916,3 +2916,8 @@ body[data-theme="b"] .pcs-act .btn.dim { background: #2d2720; color: #8f8576; bo
 html.chatwin #ext-hb { display: none; }
 #pend-cart { display: grid; grid-template-columns: 1fr; margin: 8px 0; }
 #pend-cart .cbtn { flex-direction: row; justify-content: center; padding: 12px 10px; }
+/* 재료 원가: 수량 확인·잠금 */
+.ic-lock { font-size: 11px; line-height: 1.35; margin-top: 6px; }
+.ic-lock.on { font-weight: 700; color: #2e9e5b; }
+.ic-lock.need > div { color: #b45f06; margin-bottom: 4px; }
+.ic-ok { width: 100%; cursor: pointer; font-weight: 800; font-size: 13px; padding: 8px; border-radius: 10px; border: 2px solid #2e9e5b; background: transparent; color: #2e9e5b; white-space: nowrap; }

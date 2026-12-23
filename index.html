@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=321" />
+  <link rel="stylesheet" href="css/style.css?v=322" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -833,7 +833,7 @@
           <div class="row"><input id="ic-search" placeholder="🔍 상품명 검색" /></div>
           <div class="vtabs" id="ic-vendors"></div>
           <div class="chips" id="ic-filter">
-            <button class="chip is-active" data-f="all">📋 전체</button><button class="chip" data-f="todo">✏️ 가격 미입력</button><button class="chip" data-f="done">✅ 계산 완료</button>
+            <button class="chip is-active" data-f="all">📋 전체</button><button class="chip" data-f="todo">✏️ 가격 미입력</button><button class="chip" data-f="done">✅ 계산 완료</button><button class="chip" data-f="check">⚠️ 확인 필요</button>
           </div>
           <p id="ic-msg" class="muted"></p>
           <div class="ic-prog" id="ic-prog" hidden><div class="ic-ph"><b id="ic-ptext"></b><button class="btn small" id="ic-pstop">⏹ 중지</button><button class="btn small" id="ic-pclose">닫기</button></div><div class="ic-pbar"><i></i></div><pre id="ic-plive" class="ic-plive"></pre><ul id="ic-plist" class="ic-plist"></ul></div>
@@ -907,7 +907,7 @@
   <script defer src="js/checklist_data.js?v=63"></script>
   <script defer src="js/checklist.js?v=67"></script>
   <script defer src="js/cost.js?v=65"></script>
-  <script defer src="js/ingcost.js?v=95"></script>
+  <script defer src="js/ingcost.js?v=96"></script>
   <script defer src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span class="chat-fab-t">관리자채팅하기</span><span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small chat-arch-btn" data-chat-archive>📜 기록</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
