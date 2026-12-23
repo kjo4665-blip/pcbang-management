@@ -1474,4 +1474,12 @@ chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); chrome.
 chrome.runtime.onStartup.addListener(() => { setAlarm(); paintBadge(); });
 chrome.storage.onChanged.addListener((c) => { if (c.profileName) paintBadge(); });
 paintBadge();
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).then(() => coupangAutoSync()).catch(() => {}); });
+// 💓 "나 살아 있어요": 30초마다 이 매장 DB에 마지막 응답 시각을 남김 → 앱이 맥미니 크롬이 멈췄는지 알려 줌
+async function beat() {
+  try {
+    const uid = await myUid(); if (!uid) return;
+    const prof = String((await chrome.storage.local.get("profileName")).profileName || "").slice(0, 12);
+    await api("/rest/v1/ext_heartbeat?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: uid, seen_at: new Date().toISOString(), ver: chrome.runtime.getManifest().version, profile: prof }) });
+  } catch (e) {}
+}
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") beat(); if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).then(() => coupangAutoSync()).catch(() => {}); });
