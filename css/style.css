@@ -2921,3 +2921,4 @@ html.chatwin #ext-hb { display: none; }
 .ic-lock.on { font-weight: 700; color: #2e9e5b; }
 .ic-lock.need > div { color: #b45f06; margin-bottom: 4px; }
 .ic-ok { width: 100%; cursor: pointer; font-weight: 800; font-size: 13px; padding: 8px; border-radius: 10px; border: 2px solid #2e9e5b; background: transparent; color: #2e9e5b; white-space: nowrap; }
+.ic-row label select.ic-bu { width: 74px; flex: none; }

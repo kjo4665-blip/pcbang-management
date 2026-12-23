@@ -2,7 +2,8 @@
 (function () {
   const { $, $$, esc } = window.UI;
   const T = "ingredient_costs";
-  const UNITS = ["개", "g", "kg", "ml", "L", "봉", "팩", "통", "알", "장"];
+  const UNITS = ["개", "g", "kg", "ml", "L", "봉", "봉지", "팩", "박스", "통", "병", "알", "장"];
+  const BUY_UNITS = ["묶음", "박스", "봉", "봉지", "통", "팩", "병", "개"]; // 구매 개수 옆 이름표 (계산에는 영향 없음)
   let rows = [], prods = [], filter = "all", vtab = "", timers = {};
   let sumAll = localStorage.getItem("pcb_ic_sumall") === "1"; const sumV = new Set(JSON.parse(localStorage.getItem("pcb_ic_sumv") || "[]")); // 요약 보기(그림·이름·가격만)
   const VCOL = ["#d9822b", "#2e9e5b", "#7b4fb3", "#3f6fb5", "#c4465f", "#b59a1f", "#4a8c8c", "#777"];
@@ -96,6 +97,8 @@
     ? `<div class="ic-lock on">🔒 수량 확인됨 <button type="button" class="ic-btn" data-act="unlock">해제</button></div>`
     : `<div class="ic-lock${needCheck(r) ? " need" : ""}">${needCheck(r) ? `<div>⚠️ ${esc(r.auto_note)}</div>` : ""}<button type="button" class="ic-ok" data-act="lock">✔ 수량 맞아요</button></div>`;
 
+  const buyUnit = (r) => r.buy_unit || (["g", "kg", "ml", "L"].includes(r.unit) ? "봉" : "묶음");
+
   // 요약 카드: 그림 + 이름 + 단위당 원가만
   function sumCard(r) {
     const c = calc(r);
@@ -108,7 +111,7 @@
       <div class="ic-prod" data-label="상품"><span class="ic-ico">${ph(r)}</span><div><b>${esc(r.name)}</b><div class="muted">${esc(r.category || "")}${r.vendor ? " · " + esc(r.vendor) : ""}</div>
         <div class="ic-links">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">🔗 상품 보기</a>` : ""}<button class="ic-btn" data-act="link">${r.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button><button class="ic-btn" data-act="del">🗑️</button></div></div></div>
       <label data-label="구매가 (총 결제금액)"><input type="number" min="0" step="any" data-f="price" value="${r.price || ""}" placeholder="0" /><em>원</em></label>
-      <label data-label="구매 개수"><input type="number" min="0" step="any" data-f="buy_count" value="${r.buy_count ?? 1}" /><em>${r.unit === "g" || r.unit === "kg" || r.unit === "ml" || r.unit === "L" ? "봉·통" : "묶음"}</em></label>
+      <label data-label="구매 개수"><input type="number" min="0" step="any" data-f="buy_count" value="${r.buy_count ?? 1}" /><select data-f="buy_unit" class="ic-bu" aria-label="구매 단위">${BUY_UNITS.map((u) => `<option${u === buyUnit(r) ? " selected" : ""}>${u}</option>`).join("")}</select></label>
       <label data-label="구매 1개당 내용량"><input type="number" min="0" step="any" data-f="per_qty" value="${r.per_qty ?? 1}" /><select data-f="unit">${UNITS.map((u) => `<option${u === (r.unit || "개") ? " selected" : ""}>${u}</option>`).join("")}</select></label>
       <div class="ic-out" data-label="총 구매량">${c ? `<b>${num(c.totalShown)}</b> ${esc(c.unitShown)}` : "—"}</div>
       <div class="ic-out" data-label="구매 1개당 원가 (박스·봉지)">${c ? `<b>${won(c.perBuy)}</b>` : "—"}</div>
@@ -155,6 +158,7 @@
   $("#ic-list").addEventListener("input", (e) => {
     const f = e.target.dataset.f, rowEl = e.target.closest(".ic-row"); if (!f || !rowEl) return;
     const r = rows.find((x) => x.id === rowEl.dataset.id);
+    if (f === "buy_unit") { r.buy_unit = e.target.value; save(r.id, { buy_unit: r.buy_unit }); return; } // 이름표만 바꿈: 수량 잠금과 무관
     r[f] = f === "unit" ? e.target.value : e.target.value === "" ? null : Number(e.target.value);
     const tmp = document.createElement("div"); tmp.innerHTML = rowHtml(r);
     const n = tmp.firstElementChild;
