@@ -32,5 +32,5 @@ function paintAcct() {
 paintAcct();
 document.getElementById("acdel").onclick = () => chrome.storage.local.get(["accts", "sess"], ({ accts, sess }) => {
   const uid = sess ? uidOf(sess) : ""; if (!uid || !accts || !accts[uid]) return;
-  delete accts[uid].coupang; chrome.storage.local.set({ accts }, paintAcct);
+  delete accts[uid].coupang; delete accts[uid].fg; delete accts[uid].fgName; chrome.storage.local.set({ accts }, paintAcct);
 });

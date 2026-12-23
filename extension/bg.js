@@ -186,7 +186,147 @@ async function coupangDirect(j, L) {
   return fail(`HTTP ${out.status} ${msg}`);
 }
 
+
+// ---- 푸드가이드(동원홈푸드 hffg.dwhf.co.kr) 직접 담기 ----
+// 푸드가이드 화면의 「담기」 버튼이 보내는 요청(save)을 로그인된 탭 안에서 그대로 보냅니다. 주문 확정·결제는 하지 않습니다(확정은 사람이 직접).
+// 상품은 링크의 itemCode로 찾고, 없으면 상품 이름으로 찾습니다. 이름으로 딱 하나만 맞으면(괄호 설명이 없는 이름일 때) 코드를 링크 칸에 저장하고,
+// 여러 개면 「확인 필요」(후보 목록)로 돌려 앱에서 한 번 고르게 합니다. 이 확장은 푸드가이드 주문내역을 지우는 요청은 절대 보내지 않습니다.
+const FG_HOME = "https://hffg.dwhf.co.kr/";
+const FG_LINK = (code) => FG_HOME + "?menuCd=36&itemCode=" + code;
+const hostOf = (link) => { try { return new URL(link).hostname; } catch (e) { return ""; } };
+const isFG = (j) => j.vendor === "동원홈푸드" && (!j.link || /(^|\.)dwhf\.co\.kr$/.test(hostOf(j.link)));
+const fgCodeOf = (link) => { try { const u = new URL(link); return /(^|\.)hffg\.dwhf\.co\.kr$/.test(u.hostname) && /^\d{3,10}$/.test(u.searchParams.get("itemCode") || "") ? u.searchParams.get("itemCode") : ""; } catch (e) { return ""; } };
+async function fgPage(a) {
+  // a: { code: "상품코드"|"", name: "우리 상품 이름", qty: 1, probe: 사업장만 확인, dry: 담기 직전까지만 }
+  const U = "/websquare/serviceController.do";
+  const H = { "Content-Type": "application/json;charset=UTF-8", Accept: "application/json", submissionid: "mf_tac_layout_contents_36_body_sbm_ItemOrderService" };
+  const KEYS = ["COMMON_REQUEST_MENU_CODE", "COMMON_SERVICE_NAME", "COMMON_METHOD_NAME", "COMMON_START", "COMMON_ROWS_PER_PAGE", "COMMON_QUERY_ID", "UPJANG", "NEED_DATE", "EMP_NO", "I_KUNNR", "I_KKBER", "G_UPJANG", "G_EMPNO", "DOC_SRC", "DOC_SRC1", "DOC_SRC2", "QTY_CONTROL_YN", "ADDTIME", "AP_UNITPRICE_UPJANG", "OTCUST_PRICE_UPJANG", "CONSUM_YN", "CENTER_CODE", "SEQ", "FIRSTSEARCH", "UJ_BATCH_CD", "DAE", "JUNG", "SO", "TAB_INDEX", "ONLY_YN", "ITEM_NAME", "SEARCH_FLAG", "ITEM_CODE", "EDU_ORDER_TYPE", "STR_INDEX", "ZB_CD", "ITEM_NAME_ARR1", "ITEM_NAME_ARR2", "ORDER_COPY", "FIX_YN", "O_LIMIT_DELTA", "ATTR01", "G_PORTAL", "PR_ID", "AI_CHK"];
+  const mk = (method, o, extra) => {
+    const pv = {}; KEYS.forEach((k) => (pv[k] = ""));
+    Object.assign(pv, { COMMON_REQUEST_MENU_CODE: "36", COMMON_SERVICE_NAME: "ItemOrderService", COMMON_METHOD_NAME: method }, o || {});
+    return Object.assign({ ItemOrderListTemp: [], ItemOrderList_save: [], ItemPin: { UPJANG: "", ITEM_CODE: "", ATTR01: "", ATTR02: "", ATTR03: "", ATTR04: "" }, ParamVO: pv, ItemSearchList_save: [], messageCHList_save: [] }, extra || {});
+  };
+  const post = async (b) => {
+    const r = await fetch(U, { method: "POST", credentials: "include", headers: H, body: JSON.stringify(b) });
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+    return { ok: r.ok, s: r.status, j, t };
+  };
+  const emsg = (r) => (r.j && r.j.message ? String(r.j.message).replace(/\s+/g, " ").slice(0, 120) : "HTTP " + r.s + " " + String(r.t || "").slice(0, 60).replace(/\s+/g, " "));
+  try {
+    if (!/hffg\.dwhf\.co\.kr$/.test(location.hostname)) return { err: "푸드가이드 탭이 아님" };
+    let mem = null; try { mem = JSON.parse(sessionStorage.getItem("memberList") || "null"); } catch (e) {}
+    if (!mem || !mem.G_UPJANG) return { loggedOut: true, err: "푸드가이드 로그인 정보를 읽지 못함" };
+    const up = String(mem.G_UPJANG), emp = String(mem.G_EMPNO || "");
+    const store = { up, nm: String(mem.G_UPJANGNM || "").slice(0, 30) };
+    if (a.probe) return { store };   // 사업장 확인용: 아무것도 보내지 않음
+    // 1) 전체 상품 목록(한 번만 받아 15분간 보관, 약 6.6MB)
+    let L = window.__fgL && window.__fgL.up === up && Date.now() - window.__fgL.t < 15 * 60000 ? window.__fgL.L : null;
+    if (!L) {
+      const r = await post(mk("selectItemSearch", { UPJANG: up, NEED_DATE: "", ONLY_YN: "true", ORDER_COPY: "false", FIX_YN: "N", G_PORTAL: "20", AI_CHK: "N" }));
+      if (!r.ok || !r.j || !Array.isArray(r.j.ItemSearchList)) return { err: "상품 목록을 못 받음: " + emsg(r), store };
+      L = r.j.ItemSearchList; window.__fgL = { up, t: Date.now(), L };
+    }
+    if (!L.length) return { err: "상품 목록이 비어 있음", store };
+    // 2) 상품 정하기: 코드가 있으면 그것, 없으면 이름으로 찾기 (우리 상품 이름은 짧은 별명이라 가운데 글자 포함 여부로 봄)
+    const strip = (s) => String(s || "").replace(/\([^)]*\)/g, "").replace(/\[[^\]]*\]/g, "");
+    const nz = (s) => String(s || "").toLowerCase().replace(/[\s()[\]{}.,*\/\-_·~:;'"]/g, "");
+    const fav = (x) => !!x.H;   // 이 사업장이 평소 주문하는 상품(내 상품)
+    const brief = (x) => ({ code: String(x.B), name: String(x.C || "").trim().slice(0, 50), size: String(x.D || "").slice(0, 16), price: Number(x.A1) || 0, fav: fav(x) });
+    let item = null, linked = "";
+    if (a.code) {
+      item = L.find((x) => String(x.B) === String(a.code));
+      if (!item) return { err: "푸드가이드에 이 상품 코드가 없음(단종·변경됐을 수 있어요)", store, gone: true };
+    } else {
+      const raw = String(a.name || ""), core = nz(strip(raw)) || nz(raw);
+      if (core.length < 2) return { err: "상품 이름이 너무 짧아 찾을 수 없음", store };
+      const hasHint = /\([^)]*\)/.test(raw);
+      const inc = (arr) => arr.filter((x) => nz(strip(x.C)).includes(core));
+      const pool = L.filter(fav);
+      const h1 = inc(pool);
+      if (h1.length === 1 && !hasHint && inc(L).length === 1) { item = h1[0]; linked = String(item.B); }   // 전체에서도 하나뿐일 때만 자동
+      else {
+        let c = h1.concat(inc(L).filter((x) => !fav(x)));
+        if (!c.length) {   // 포함되는 게 없으면 두 글자씩 겹치는 정도로 비슷한 것
+          const bg = (s) => { const r = new Set(); for (let i = 0; i < s.length - 1; i++) r.add(s.slice(i, i + 2)); return r; };
+          const mb = bg(core);
+          c = L.map((x) => { const fb = bg(nz(strip(x.C))); let n = 0; mb.forEach((g) => { if (fb.has(g)) n++; }); return { x, s: (mb.size ? n / mb.size : 0) + (fav(x) ? 0.2 : 0) }; }).filter((o) => o.s >= 0.5).sort((p, q) => q.s - p.s).map((o) => o.x);
+        }
+        if (!c.length) return { err: "푸드가이드에서 비슷한 상품을 못 찾음", store, nomatch: true };
+        return { pick: c.slice(0, 6).map(brief), more: Math.max(0, c.length - 6), store };
+      }
+    }
+    // 3) 배송 날짜 (서버 시각 기준: 마감 전이면 내일, 마감 후면 모레)
+    const qty = Math.max(1, Number(a.qty) || 1);
+    const cur = await post(mk("selectCurrDate", { UPJANG: up, NEED_DATE: "" }));
+    const c0 = cur.j && cur.j.currDateList && cur.j.currDateList[0];
+    if (!c0 || !/^\d{14}$/.test(c0.YMD_TM || "")) return { err: "서버 시각을 못 읽음: " + emsg(cur), store };
+    const hhmm = Number(c0.YMD_TM.slice(8, 12)), cutoff = Number(item.J) || 1700;
+    const d = new Date(Date.UTC(+c0.YMD.slice(0, 4), +c0.YMD.slice(4, 6) - 1, +c0.YMD.slice(6, 8)));
+    d.setUTCDate(d.getUTCDate() + (hhmm >= cutoff ? 2 : 1) + 0);
+    const need = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0");
+    const center = Number(item.B1) || 0;
+    const readList = async () => {
+      const r = await post(mk("select", { UPJANG: up, NEED_DATE: need, G_UPJANG: Number(up), G_EMPNO: emp, DOC_SRC: "07 FM(상품)", DOC_SRC1: "07 FM", DOC_SRC2: "01 BO", QTY_CONTROL_YN: "1", ADDTIME: "0", CENTER_CODE: center }));
+      if (!r.ok || !r.j || !Array.isArray(r.j.ItemOrderList)) throw new Error("주문내역을 못 읽음: " + emsg(r));
+      return r.j.ItemOrderList;
+    };
+    const before = await readList();
+    const had = before.find((x) => String(x.ITEM_CODE) === String(item.B));
+    if (had) return { exists: true, qty: Number(had.PR_QTY) || 0, linked, store, need };
+    if (a.dry) return { dry: true, item: brief(item), linked, store, need };   // 시험용: 담기 직전에 멈춤(읽기만 함)
+    // 4) 담기 (푸드가이드 화면의 「담기」 버튼과 같은 요청)
+    const row = {
+      BEST_NO: "", CEIL_VAL: "", CENTER_CODE: center, CENTER_FLAG: "", CHECK: "1", CLS_STATUS: "", CONSUM_YN: "", CONVERT_QTY: "", CUSTCD: "", DOC_SRC: "07 FM(상품)", D_DAYS: item.I, D_DAY_DISP: "", D_TIMES: item.J, D_TIMES_DISP: "",
+      EDU_ORDER_TYPE: "", FEATURE_NAME: "", G_EMPNO: "", G_PRICE: item.W, G_UPJANG: "", IMAGE_LINK: "/websquare/imageViewController.do?savePath=ItemImageRegist&&saveFileNm=" + (item.L || ""), IMAGE_PATH: "", INVAT_FLAG: "", ITEM_CHARACTER: "AI추천_미적용",
+      ITEM_CODE: item.B, ITEM_NAME: item.C, ITEM_SIZE: item.D, KG_CONVERT_RATE: "", LINE_STATUS: "", MAIN_FILE_NM: "", MARGIN_PRICE: item.A1, MAX_ORD_QTY: "", MIN_ORD_QTY: "", MULTIPLIER_QTY: "", NEED_DATE: need,
+      OP_AMOUNT: "", OP_PRICE: item.A1, OP_PRICE_SAP: "", OP_RATE_SAP: "", OTCUSTCD: "", OTCUSTNM: "", OUTVAT_FLAG: "", PDAY_SIGN: "", POINT_FLAG: "N", PO_UOM: item.F, PR_DATE: "", PR_ID: "", PR_QTY: qty, PR_REMARK: "", PR_UPJANG: "",
+      RC_UPJANG: up, SALE_AMOUNT: "", SALE_PRICE: item.A1, SAVE_PATH: "", SUBINV_CODE: up, TAX_CODE: item.G, UNIT_PRICE: item.A1, WEEK_ITEM_CODE: "", WONBON_FILE_NM: "", WEEK_ITEM_CODE_: undefined, rowStatus: "U",
+    };
+    delete row.WEEK_ITEM_CODE_;
+    const sv = await post(mk("save", { NEED_DATE: need, ITEM_CODE: String(item.B) }, { ItemSearchList_save: [row] }));
+    if (!sv.ok) return { err: "담기 거절: " + emsg(sv), store, linked, need };
+    const after = await readList();
+    const now = after.find((x) => String(x.ITEM_CODE) === String(item.B));
+    if (!now) return { err: "담기 요청은 받았지만 주문내역에 안 보임", store, linked, need };
+    return { added: true, qty: Number(now.PR_QTY) || 0, prId: now.PR_ID, linked, store, need, item: brief(item) };
+  } catch (e) { return { err: String((e && e.message) || e).slice(0, 120) }; }
+}
+
+async function fgRun(tabId, a) {
+  return (await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: fgPage, args: [a] }))[0].result;
+}
+async function fgDirect(j, L) {
+  const fail = (why, extra) => { L("실패: " + why); return Object.assign({ status: "failed", note: why, direct: true }, extra || {}); };
+  const tabId = await getTab(FG_HOME, L);
+  // 사업장 확인(처음 한 번): 이 크롬의 푸드가이드가 이 매장 계정인지. 처음 본 사업장은 이 매장 것으로 등록하고, 다르면 담지 않습니다.
+  if (typeof acctDone["hffg.dwhf.co.kr"] === "string") return fail(acctDone["hffg.dwhf.co.kr"]);   // 이번 작업에서 이미 막힌 이유(로그인 등)는 건마다 다시 시도하지 않습니다
+  if (!acctDone["hffg.dwhf.co.kr"]) {
+    let pr = null;
+    for (let i = 0; i < 4; i++) { try { pr = await fgRun(tabId, { probe: true }); } catch (e) { pr = null; } if (pr && pr.store) break; await sleep(1500); }
+    if (!pr || !pr.store) { const why = pr && pr.loggedOut ? "이 크롬의 푸드가이드에 로그인이 안 돼 있어요 (hffg.dwhf.co.kr 로그인 후 다시)" : "푸드가이드 화면을 읽지 못함" + (pr && pr.err ? ": " + pr.err : ""); acctDone["hffg.dwhf.co.kr"] = why; return fail(why); }
+    const uid = await myUid(), store = (await chrome.storage.local.get("accts")).accts || {}, mine = store[uid] || {};
+    if (!mine.fg) { store[uid] = Object.assign(mine, { fg: pr.store.up, fgName: pr.store.nm }); await chrome.storage.local.set({ accts: store }); L("푸드가이드 사업장을 이 매장 계정으로 등록: " + pr.store.nm); await notifyApp({ type: "acct", kind: "registered", vendor: "푸드가이드", name: pr.store.nm }); }
+    else if (mine.fg !== pr.store.up) { const e = new Error("ACCT_MISMATCH_FG"); e.expected = mine.fgName || mine.fg; e.actual = pr.store.nm || pr.store.up; acctDone["hffg.dwhf.co.kr"] = "푸드가이드 사업장이 달라요 (이 매장 " + e.expected + " / 지금 크롬 " + e.actual + ")"; throw e; }
+    else L("푸드가이드 사업장 확인 OK: " + pr.store.nm);
+    if (typeof acctDone["hffg.dwhf.co.kr"] !== "string") acctDone["hffg.dwhf.co.kr"] = true;
+  }
+  const code = fgCodeOf(j.link), qty = Math.max(1, Number(j.qty) || 1);
+  let out;
+  try { out = await fgRun(tabId, { code, name: j.product_name, qty }); } catch (e) { return fail("푸드가이드 탭에서 실행하지 못함"); }
+  if (!out) return fail("응답 없음");
+  const saveLink = async (c) => { if (!c || !j.product_id) return; try { await api(`/rest/v1/products?id=eq.${j.product_id}`, { method: "PATCH", body: JSON.stringify({ link: FG_LINK(c) }) }); L("푸드가이드 상품 코드 저장: " + c); } catch (e) { L("상품 코드를 링크 칸에 저장하지 못함"); } };
+  if (out.pick) {
+    L(`확인 필요: 후보 ${out.pick.length}${out.more ? "+" + out.more : ""}개 (앱에서 맞는 상품을 골라 주세요)`);
+    return { status: "review", note: "FGPICK:" + JSON.stringify({ c: out.pick.map((x) => [x.code, x.name, x.size, x.price, x.fav ? 1 : 0]), m: out.more || 0 }), direct: true };
+  }
+  if (out.err) return fail(out.err);
+  if (out.exists) { await saveLink(out.linked); L(`푸드가이드 주문내역에 이미 있음 (수량 ${out.qty})`); return { status: "skipped", note: "푸드가이드 주문내역에 이미 있음(수량 " + out.qty + ")", direct: true }; }
+  if (out.added) { await saveLink(out.linked); L(`완료: 담음 (푸드가이드 ${out.need} 배송분, 수량 ${out.qty})`); return { status: "added", note: "", direct: true }; }
+  return fail("알 수 없는 응답");
+}
+
 async function doJob(j, L) {
+  if (isFG(j)) return fgDirect(j, L);
   if (/(^|\.)coupang\.com$/.test((() => { try { return new URL(j.link).hostname; } catch (e) { return ""; } })()) && !String(j.note || "").startsWith(OLD_TAG)) {
     if (directBatch !== j.batch_id) { directBatch = j.batch_id; directFails = 0; }   // 묶음(배치)마다 따로 셉니다
     if (directFails >= DIRECT_FAIL_STOP) { L("새 방식이 연속 실패해 멈춤"); return { status: "failed", note: "새 방식 실패: 앞선 " + directFails + "건이 연속 실패해 멈춤", direct: true }; }
@@ -313,7 +453,12 @@ async function pollAndRun() {
           await notifyApp({ type: "error", note: "사이트가 접근을 막았습니다(로봇 확인 등). 담기를 중지했고 30분간 쉽니다. 크롬에서 사이트를 직접 열어 확인해 주세요." });
           break;
         }
-        if (String(e.message) === "ACCT_MISMATCH") {
+        if (String(e.message) === "ACCT_MISMATCH_FG") {
+          const note = `푸드가이드 사업장이 달라요 (이 매장 ${e.expected} / 지금 크롬 ${e.actual})`;
+          L("중단: " + note); r = { status: "failed", note };
+          await api(`/rest/v1/cart_jobs?status=eq.pending&vendor=eq.${encodeURIComponent("동원홈푸드")}&or=(link.like.*dwhf.co.kr*,link.eq.)`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "푸드가이드 사업장 확인 필요로 중지됨" }) }).catch(() => {});
+          await notifyApp({ type: "acct", kind: "mismatch", vendor: "푸드가이드", expected: e.expected, actual: e.actual });
+        } else if (String(e.message) === "ACCT_MISMATCH") {
           const note = `쿠팡 계정이 달라요 (이 매장 ${e.expected} / 지금 크롬 ${e.actual})`;
           L("중단: " + note); r = { status: "failed", note };
           await api(`/rest/v1/cart_jobs?status=eq.pending&link=like.*coupang.com*`, { method: "PATCH", body: JSON.stringify({ status: "skipped", note: "쿠팡 계정 확인 필요로 중지됨" }) }).catch(() => {});

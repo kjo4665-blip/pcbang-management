@@ -2902,3 +2902,7 @@ body[data-theme="b"] .pcs-act .btn.dim { background: #2d2720; color: #8f8576; bo
 .ph-link { display: contents; }
 .ph-link .sc-photo, .ph-link .lr-ph { cursor: pointer; transition: transform .12s, box-shadow .12s; }
 .ph-link:hover .sc-photo, .ph-link:hover .lr-ph { transform: scale(1.04); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+
+/* 푸드가이드 후보 고르기 */
+.fgpick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; width: 100%; }
+.fgpick .btn { text-align: left; white-space: normal; }

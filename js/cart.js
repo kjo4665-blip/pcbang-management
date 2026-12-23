@@ -52,6 +52,27 @@
 
   // 쿠팡 새 방식(직접 요청)이 실패한 건은 맨 끝에 한 번만 묻고, 확인하면 예전 방식(상품 페이지 열고 버튼 클릭)으로 다시 담습니다
   const NEWFAIL = /^새 방식 실패/, OLD_TAG = "⟦old⟧"; let askGen = 0;
+  // 푸드가이드(동원홈푸드): 링크가 없어도 이름으로 찾아 담습니다. 이름으로 하나로 정해지지 않으면 후보 목록(FGPICK)이 돌아옵니다.
+  const FGHOME = "https://hffg.dwhf.co.kr/", FGV = (p) => (p.vendor || "") === "동원홈푸드";
+  const fgPick = (r) => { if (r.status !== "review" || !/^FGPICK:/.test(r.note || "")) return null; try { return JSON.parse(r.note.slice(7)); } catch (e) { return null; } };
+  const won = (n) => Number(n || 0).toLocaleString("ko-KR") + "원";
+  async function choose(jobId, productId, code) {
+    const sb = Store.client();
+    if (!/^\d{3,10}$/.test(String(code))) return;
+    // 작업을 먼저 대기로 돌려(이미 다른 후보를 골랐다면 0건이라 멈춤) 두 번 눌러도 상품 링크가 엇갈리지 않게 합니다
+    const b = await sb.from("cart_jobs").update({ status: "pending", note: "", force: true, link: FGHOME + "?menuCd=36&itemCode=" + code, updated_at: new Date().toISOString() }).eq("id", jobId).eq("status", "review").select("id");
+    if (b.error) { $("#cart-text").textContent = "담기 작업을 다시 만들지 못했습니다: " + b.error.message; return; }
+    if (!b.data || !b.data.length) return;
+    const a = await sb.from("products").update({ link: FGHOME + "?menuCd=36&itemCode=" + code }).eq("id", productId);
+    if (a.error) { $("#cart-text").textContent = "상품 코드를 링크 칸에 저장하지 못했습니다(이번 담기는 진행됩니다): " + a.error.message; }
+    try { if (window.StockChange) await window.StockChange.reload(); } catch (e) {}
+    finished = false; startedAt = Date.now(); $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
+    await refresh();
+    clearInterval(timer); timer = setInterval(() => { if (Date.now() - startedAt > 90 * 60000) return clearInterval(timer); refresh(); }, 3000);
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
+    if (extReady) { await sendSession(); post({ type: "cart-start" }); }
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-fgpick]"); if (b) choose(b.dataset.job, b.dataset.pid, b.dataset.fgpick); });
   async function requeueOld(ids) {
     const { error } = await Store.client().from("cart_jobs").update({ status: "pending", note: OLD_TAG, updated_at: new Date().toISOString() }).in("id", ids).eq("status", "failed");
     if (error) { $("#cart-text").textContent = "다시 담기 작업을 만들지 못했습니다: " + error.message; return false; }
@@ -91,7 +112,9 @@
     $("#cart-text").textContent = head;
     $("#cart-list").innerHTML = rows.map((r) => {
       const prob = ["failed", "soldout", "review"].includes(r.status) || /지연|초과|재시도/.test(r.log || "");
-      return `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note ? " · " + esc(r.note) : ""}</span>${prob && r.log ? `<details open><summary class="muted">기록</summary><pre class="cart-log">${esc(r.log)}</pre></details>` : ""}</span><span class="badge ${r.status === "added" ? "ok" : ["pending", "running"].includes(r.status) ? "" : "low"}">${r.status === "skipped" && /24시간/.test(r.note || "") ? "⏭️ 중복확인" : ST[r.status] || r.status}</span></li>`;
+      const pk = fgPick(r);
+      const pickHtml = pk ? `<div class="fgpick"><div class="muted">푸드가이드에서 후보를 찾았어요. 맞는 상품을 한 번만 눌러 주세요 (고른 상품은 저장돼서 다음부터 자동으로 담겨요)</div>${(pk.c || []).map((x) => `<button type="button" class="btn small" data-fgpick="${esc(x[0])}" data-job="${esc(r.id)}" data-pid="${esc(r.product_id)}">${x[4] ? "★ " : ""}${esc(x[1])}${x[2] ? " · " + esc(x[2]) : ""} · ${won(x[3])}</button>`).join("")}${Number(pk.m) ? `<div class="muted">… 외 ${Number(pk.m)}개 (이름을 더 구체적으로 바꾸면 줄어요)</div>` : ""}</div>` : "";
+      return `<li class="prod"><span><b>${esc(r.product_name)}</b> <span class="muted">× ${r.qty}${r.note && !pk ? " · " + esc(r.note) : ""}</span>${pickHtml}${prob && r.log && !pk ? `<details open><summary class="muted">기록</summary><pre class="cart-log">${esc(r.log)}</pre></details>` : ""}</span><span class="badge ${r.status === "added" ? "ok" : ["pending", "running"].includes(r.status) ? "" : "low"}">${r.status === "skipped" && /24시간/.test(r.note || "") ? "⏭️ 중복확인" : ST[r.status] || r.status}</span></li>`;
     }).join("");
     $("#cart-stop").hidden = allDone;
     if (allDone && !finished) {
@@ -132,11 +155,11 @@
     if (ex.data && ex.data.length) batch = ex.data[0].batch_id;
     else {
       const c = (opt.onlyIds ? (window.StockChange ? window.StockChange.products() : []).filter((p) => opt.onlyIds.includes(p.id)) : lowItems()).filter((p) => (p.vendor || "") === vendor);
-      noLink = c.filter((p) => !p.link).map((p) => p.name);
-      const ok = c.filter((p) => p.link);
+      noLink = c.filter((p) => !p.link && !FGV(p)).map((p) => p.name);
+      const ok = c.filter((p) => p.link || FGV(p));
       if (!ok.length) { $("#cart-text").textContent = `${vendor}에서 링크가 등록된 부족 상품이 없습니다.` + (noLink.length ? `\n링크가 없어 제외: ${noLink.join(", ")}` : ""); $("#cart-stop").hidden = true; return; }
       batch = crypto.randomUUID();
-      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", force: !!(opt.force || (document.getElementById("cart-force") || {}).checked), option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
+      const { error } = await sb.from("cart_jobs").insert(ok.map((p) => ({ batch_id: batch, vendor, product_id: p.id, product_name: p.name, link: p.link || FGHOME, qty: 1, status: "pending", force: !!(opt.force || (document.getElementById("cart-force") || {}).checked), option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
       if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
     }
     await refresh();
@@ -151,9 +174,9 @@
   const ONE_LABEL = { pending: "⏳ 대기 중", running: "🔄 담는 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", review: "🔍 확인 필요", skipped: "⏭️ 건너뜀" };
   window.CartOne = async function (p, onStatus) {
     const say = (st, note) => { try { onStatus && onStatus(st, ONE_LABEL[st] || st, note || ""); } catch (_) {} };
-    if (!p || !p.link) return say("failed", "링크 없음");
+    if (!p || (!p.link && !FGV(p))) return say("failed", "링크 없음");
     const sb = Store.client(), id = crypto.randomUUID();
-    const { data, error } = await sb.from("cart_jobs").insert({ batch_id: id, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link, qty: 1, status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") }).select("id").single();
+    const { data, error } = await sb.from("cart_jobs").insert({ batch_id: id, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link || FGHOME, qty: 1, status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") }).select("id").single();
     if (error) return say("failed", error.message);
     say("pending", extReady ? "" : "PC 크롬이 이어받습니다 (최대 30초)");
     post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
@@ -163,7 +186,7 @@
       const r = await sb.from("cart_jobs").select("status,note").eq("id", data.id).maybeSingle();
       const st = (r.data && r.data.status) || "pending";
       if (DONE.includes(st)) {
-        say(st, r.data.note); try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {}
+        say(st, /^FGPICK:/.test(r.data.note || "") ? "푸드가이드 후보가 여러 개예요. 부족재고/발주의 「자동 담기」에서 맞는 상품을 골라 주세요" : r.data.note); try { window.dispatchEvent(new Event("pcb-cart-change")); } catch (_) {}
         if (st === "failed" && NEWFAIL.test(r.data.note || "") && confirm(`새 방식(바로 담기)으로 담지 못했어요.\n(${r.data.note})\n\n예전 방식(상품 페이지를 열고 버튼을 누르는 방식)으로 다시 담아 볼까요?`)) {
           if (await requeueOld([data.id])) { say("pending", "예전 방식으로 다시 담는 중"); post({ type: "ping" }); await new Promise((x) => setTimeout(x, 600)); if (extReady) { await sendSession(); post({ type: "cart-start" }); } setTimeout(tick, 3000); }
         }
