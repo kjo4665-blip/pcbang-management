@@ -1049,5 +1049,11 @@
     if (!quiet) say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
     return k;
   }
+  // 상품 수정 창의 최소·목표 수량 − / +
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pestep]"); if (!b) return;
+    const inp = $("#" + b.dataset.pestep); inp.value = Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.d));
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   window.StockData = { qMatch, linkInfo: (u) => readInfo(u), receive: receiveOrder, say, get: () => ({ cache, orders, ordersLoaded }), ensureOrders: async () => { if (!ordersLoaded) await loadOrders(); }, reload: async () => { await load(); render(); }, sub: () => sub };
 })();

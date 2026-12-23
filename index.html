@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=326" />
+  <link rel="stylesheet" href="css/style.css?v=327" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -58,8 +58,8 @@
       <label class="fld"><span>분류</span><input id="pe-cat" /></label>
       <label class="fld"><span>구매처</span><input id="pe-vendor" placeholder="쿠팡 / 네이버 / 식봄 / 빅푸드 ..." /></label>
       <label class="fld"><span>단위</span><input id="pe-unit" placeholder="개, 박스..." /></label>
-      <label class="fld"><span>최소 수량</span><input id="pe-min" type="number" min="0" /></label>
-      <label class="fld"><span>목표 수량</span><input id="pe-target" type="number" min="0" /></label>
+      <div class="fld"><span>최소 수량</span><span class="pe-step"><button type="button" data-pestep="pe-min" data-d="-1" aria-label="최소 수량 하나 줄이기">−</button><input id="pe-min" type="number" min="0" inputmode="numeric" aria-label="최소 수량" /><button type="button" data-pestep="pe-min" data-d="1" aria-label="최소 수량 하나 늘리기">+</button></span></div>
+      <div class="fld"><span>목표 수량</span><span class="pe-step"><button type="button" data-pestep="pe-target" data-d="-1" aria-label="목표 수량 하나 줄이기">−</button><input id="pe-target" type="number" min="0" inputmode="numeric" aria-label="목표 수량" /><button type="button" data-pestep="pe-target" data-d="1" aria-label="목표 수량 하나 늘리기">+</button></span></div>
     </div>
     <label class="fld"><span>상품 링크 (상품을 바꿀 때 여기만 바꾸세요)</span><input id="pe-link" placeholder="https://..." /></label>
     <label class="fld"><span>네이버 옵션 선택 (옵션이 필수인 상품만)</span><input id="pe-option" placeholder="예: 62호  /  단계가 2개면 62호 / 백색  (몬스터 음료는 비워도 자동으로 단품)" /></label>
@@ -882,7 +882,7 @@
   <script defer src="js/catalog.js?v=63"></script>
   <script defer src="js/vendoruse.js?v=3"></script>
   <script defer src="js/qtystep.js?v=1"></script>
-  <script defer src="js/stock.js?v=161"></script>
+  <script defer src="js/stock.js?v=162"></script>
   <script defer src="js/numsel.js?v=1"></script>
   <script defer src="js/mcount.js?v=15"></script>
   <script defer src="js/auditlog.js?v=2"></script>
