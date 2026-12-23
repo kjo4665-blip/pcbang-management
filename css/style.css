@@ -2842,6 +2842,7 @@ body:not(.role-owner):not(.role-master) .hide-adm { display: none !important; }
 .oc-box .prod.xr .prod-actions { width: 100%; flex-wrap: nowrap; justify-content: stretch; gap: 8px; }
 .oc-box .prod.xr select { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .oc-box .prod.xr .btn { flex: 0 0 auto; white-space: nowrap; }
+.oc-box .prod.xr .oc-xq { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 12px; border: 1px solid var(--line, #e3d6c4); border-radius: 10px; background: #fff; }
 
 /* 상품 입고 카드: 작은 사진 + 단계선(결제완료→상품준비중→배송중→배송완료) + 수량 −/+ */
 .pcard.pcs { gap: 10px; padding: 14px; }

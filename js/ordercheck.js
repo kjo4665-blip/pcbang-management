@@ -210,6 +210,17 @@
   // 쿠팡에서 들어올 낱개 수 = 제목 속 묶음 개수 (사이트 구매 수량이 2 이상이면 그만큼 곱함). 앱에 저장된 주문 수량은 쓰지 않음
   const arriveQty = (it) => (Number(it.qty) || 1) * packOf(it.name);
   const packNote = (it) => { const k = packOf(it.name), q = Number(it.qty) || 1; return `제목 기준 ${k}개${q > 1 ? ` × ${q}` : ""} = ${k * q}`; };
+  // 🔍 「상품 고르기」 검색: 띄어쓰기·대소문자 무시, 초성 가능. 화면이 다시 그려져도 검색어·선택은 그대로 둡니다.
+  const xqKeep = new Map(), xpKeep = new Map();
+  const xqNorm = (t) => String(t || "").toLowerCase().replace(/\s+/g, "");
+  function xqFilter(sel, all, q) {
+    const k = xqNorm(q), hit = k ? all.filter((o) => window.StockData.qMatch(xqNorm(o.name), k)) : all;
+    const keep = hit.some((o) => o.id === sel.value) ? sel.value : hit.length === 1 && k ? hit[0].id : "";
+    const head = !k ? "상품 고르기…" : hit.length ? `검색 결과 ${hit.length}개 — 골라 주세요` : "검색 결과 없음";
+    sel.innerHTML = "";
+    [{ id: "", name: head }, ...hit].forEach((o) => { const el = sel.ownerDocument.createElement("option"); el.value = o.id; el.textContent = o.name; sel.appendChild(el); });
+    sel.value = keep;
+  }
   const rqKeep = new Map();   // 입고 수량 칸: 사용자가 −/+ 또는 직접 입력으로 맞춘 값을 기억 (화면이 다시 그려져도 원래 값으로 돌아가지 않게)
   const nmKey = (it) => (it.vendor || "") + "|" + norm(coreOf(it.name));
   const nmKeyOld = (it) => (it.vendor || "") + "|" + norm(it.name);
@@ -249,7 +260,7 @@
   }
   const iKey = (it) => ["site", it.vendor, it.date || "", String(it.name || "").replace(/\s+/g, "").slice(0, 40), it.price || ""].join("|");
   const DAY = 86400000;
-  let extraMap = new Map(), imported = 0, impBusy = new Set();
+  let extraMap = new Map(), extraOpts = new Map(), imported = 0, impBusy = new Set();
   function findExtras(items, used) {
     const { cache, orders } = window.StockData.get();
     const today = Date.now(), res = [];
@@ -334,8 +345,8 @@
     if (mode === "paid" && missUnpaid.length) html += `<details><summary class="muted">배송 상태를 못 찾은 주문 ${missUnpaid.length}건 (이름·기간이 다르거나 아직 주문내역에 없을 수 있음)</summary><ul class="list">${missUnpaid.map((m) => `<li class="muted">${esc(m.p.name)} · 주문 ${m.o.amount}${esc(m.o.unit || "")} · ${esc(m.p.vendor || "")}</li>`).join("")}</ul></details>`;
     { const used = new Set(rows.map((r) => r.it.uid)); const ex = findExtras(items, used).filter((x) => show({ it: x.it })); extraMap = new Map(ex.map((x) => [x.it.uid, x]));
       if (imported) html += `<p class="oc-sub">📥 사이트 주문 <b>${imported}건</b>을 앱에 새로 등록했어요. (결제 완료된 건은 「상품 입고」에서 볼 수 있어요)</p>`;
-      if (ex.length) { const { cache } = window.StockData.get(); const opts = (x) => { const first = x.cands.length ? x.cands : cache.filter((p) => !vkey(p.vendor) || vkey(p.vendor) === x.it.vendor); const rest = cache.filter((p) => !first.includes(p)); return `<option value="">상품 고르기…</option>` + first.concat(rest).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join(""); };
-        html += `<h3>🧾 사이트엔 있는데 앱에 없는 주문 (${ex.length}건)</h3><p class="muted oc-sub">이름이 달라서 자동으로 못 맞춘 품목이에요. 상품을 고르고 「주문으로 등록」을 누르면 상품 입고로 넘어가요. 앱에 아예 없는 상품이면 「새 상품으로 등록」을 누르세요.</p><ul class="list">${ex.map((x) => `<li class="prod xr"><span><b>${esc(x.it.name)}</b> <span class="muted">${VN[x.it.vendor]} · ${x.it.qty}개 · ${Number(x.it.price || 0).toLocaleString()}원 · ${esc(x.it.date || "")} · ${esc(x.it.status || "")}</span></span><span class="prod-actions"><select data-xp="${x.it.uid}">${opts(x)}</select><button type="button" class="btn small primary" data-xreg="${x.it.uid}">주문으로 등록</button>${x.it.vendor === "coupang" ? `<button type="button" class="btn small" data-xnew="${x.it.uid}">➕ 새 상품으로 등록</button>` : ""}</span></li>`).join("")}</ul>`; } }
+      if (ex.length) { const { cache } = window.StockData.get(); const opts = (x) => { const first = x.cands.length ? x.cands : cache.filter((p) => !vkey(p.vendor) || vkey(p.vendor) === x.it.vendor); const rest = cache.filter((p) => !first.includes(p)); const list = first.concat(rest); extraOpts.set(x.it.uid, list.map((p) => ({ id: String(p.id), name: p.name }))); return `<option value="">상품 고르기…</option>` + list.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join(""); };
+        html += `<h3>🧾 사이트엔 있는데 앱에 없는 주문 (${ex.length}건)</h3><p class="muted oc-sub">이름이 달라서 자동으로 못 맞춘 품목이에요. 상품을 고르고 「주문으로 등록」을 누르면 상품 입고로 넘어가요. 앱에 아예 없는 상품이면 「새 상품으로 등록」을 누르세요.</p><ul class="list">${ex.map((x) => `<li class="prod xr"><span><b>${esc(x.it.name)}</b> <span class="muted">${VN[x.it.vendor]} · ${x.it.qty}개 · ${Number(x.it.price || 0).toLocaleString()}원 · ${esc(x.it.date || "")} · ${esc(x.it.status || "")}</span></span><input type="search" class="oc-xq" data-xq="${x.it.uid}" placeholder="🔍 상품 이름 검색 (초성 가능)" autocomplete="off" /><span class="prod-actions"><select data-xp="${x.it.uid}">${opts(x)}</select><button type="button" class="btn small primary" data-xreg="${x.it.uid}">주문으로 등록</button>${x.it.vendor === "coupang" ? `<button type="button" class="btn small" data-xnew="${x.it.uid}">➕ 새 상품으로 등록</button>` : ""}</span></li>`).join("")}</ul>`; } }
     const deliv = rows.filter((r) => show(r) && r.it.paid !== false && /배송완료/.test(r.it.status || ""));
     if (deliv.length) html += `<h3>📥 배송 도착 → 바로 입고 (${deliv.length}건)</h3><ul class="list">${deliv.map((r) => { const pk = packOf(r.it.name), left = pk > 1 ? Math.max(1, arriveQty(r.it) - Number(r.o.received_qty || 0)) : Number(r.o.amount) - Number(r.o.received_qty || 0); return `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${pk > 1 ? `${packNote(r.it)}${esc(r.o.unit || "개")} · 남은 ${left}` : `주문 ${r.o.amount}${esc(r.o.unit || "")} · 남은 ${left}`}</span></span><span class="prod-actions"><span class="rq-step"><button type="button" class="btn small" data-rqm="${r.o.id}" aria-label="수량 줄이기">−</button><input type="number" min="1" max="${pk > 1 ? 9999 : left}" value="${left}" data-rq="${r.o.id}"${pk > 1 ? ' data-over="1"' : ""} /><button type="button" class="btn small" data-rqp="${r.o.id}" aria-label="수량 늘리기">+</button></span><button class="btn small primary" data-recv="${r.o.id}">📥 입고</button></span></li>`; }).join("")}</ul><button id="oc-recv-all" class="btn">📥 위 ${deliv.length}건 모두 주문 수량대로 입고</button>`;
     if (paid.length) html += `<h3>📬 결제 완료 주문의 배송 상태 (${paid.length}건)</h3><ul class="list">${paid.map((r) => `<li class="prod"><span><b>${esc(r.p.name)}</b> <span class="muted">${VN[r.it.vendor]} · ${esc(r.it.date || "")}</span></span><span class="oc-st ${/배송완료/.test(r.it.status) ? "done" : ""}">${esc(r.it.status || "")}</span>${stepOf(r.it.status)}</li>`).join("")}</ul>`;
@@ -351,6 +362,13 @@
     $("#oc-body").querySelectorAll("[data-rq]").forEach((i) => {
       const kv = rqKeep.get(i.dataset.rq); if (kv != null) i.value = String(Math.min(Number(i.max) || Infinity, Math.max(1, kv)));
       i.addEventListener("input", () => rqKeep.set(i.dataset.rq, Number(i.value) || 1));
+    });
+    $("#oc-body").querySelectorAll("[data-xq]").forEach((i) => {
+      const uid = i.dataset.xq, sel = $(`[data-xp="${uid}"]`), all = extraOpts.get(uid); if (!sel || !all) return;
+      i.value = xqKeep.get(uid) || ""; if (i.value) xqFilter(sel, all, i.value);
+      if (xpKeep.has(uid) && [...sel.options].some((o) => o.value === xpKeep.get(uid))) sel.value = xpKeep.get(uid);
+      i.addEventListener("input", () => { xqKeep.set(uid, i.value); xqFilter(sel, all, i.value); xpKeep.set(uid, sel.value); });
+      sel.addEventListener("change", () => xpKeep.set(uid, sel.value));
     });
     $("#oc-body").querySelectorAll("[data-xnew]").forEach((b) => b.addEventListener("click", async () => {
       const x = extraMap.get(b.dataset.xnew); if (!x) return;

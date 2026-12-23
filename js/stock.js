@@ -1049,5 +1049,5 @@
     if (!quiet) say(`${p ? p.name : "상품"} 입고 완료하였습니다`);
     return k;
   }
-  window.StockData = { linkInfo: (u) => readInfo(u), receive: receiveOrder, say, get: () => ({ cache, orders, ordersLoaded }), ensureOrders: async () => { if (!ordersLoaded) await loadOrders(); }, reload: async () => { await load(); render(); }, sub: () => sub };
+  window.StockData = { qMatch, linkInfo: (u) => readInfo(u), receive: receiveOrder, say, get: () => ({ cache, orders, ordersLoaded }), ensureOrders: async () => { if (!ordersLoaded) await loadOrders(); }, reload: async () => { await load(); render(); }, sub: () => sub };
 })();
