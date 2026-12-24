@@ -165,7 +165,7 @@
 
   let vendorTab = "";
   let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
-  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = localStorage.getItem("pcb_pendview") === "list" ? "list" : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
+  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = ["list", "text"].includes(localStorage.getItem("pcb_pendview")) ? localStorage.getItem("pcb_pendview") : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
   const MAIN3 = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 삼마유통: "#3f6fb5", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
@@ -703,7 +703,7 @@
     const order = vendorList(); const seen = new Set(rows.map(vo));
     const names = [...vKeys().filter((v) => !vOff(v)), ...[...seen].filter((v) => !vKeys().includes(v))];
     $$("#pend-seg [data-pview]").forEach((b) => b.classList.toggle("on", b.dataset.pview === pendView));
-    $("#pend-cols").hidden = pendView === "list";
+    $("#pend-cols").hidden = pendView !== "frame";
     const rowOf = (o) => {
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
@@ -711,10 +711,16 @@
       const ph = /^https?:\/\//i.test(p.link || "") ? `<a class="ph-go" href="${esc(p.link)}" target="_blank" rel="noopener" title="제품 페이지로 이동">${ph0}</a>` : ph0;
       return `<div class="plr${fxCls(o)}">${ph}<span class="ln"><b>${esc(p.name)}</b><small>${new Date(o.created_at).toLocaleDateString("ko-KR")}${o.note ? " · " + esc(o.note) : ""}</small></span><span class="lq">${o.amount}${esc(unit)}</span><span class="lm">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><span class="acts">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}<button class="btn small${o.paid ? " primary" : ""}" data-pd-recv="${o.id}">📥 입고</button><button class="btn small" data-pd-cancel="${o.id}">🚫 취소</button>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</span></div>`;
     };
+    // 목록형: 사진·버튼 없이 상품명 · 상태 · 개수만 한 줄씩
+    const textOf = (o) => {
+      const p = findP(o.product_id) || { name: "(삭제된 상품)" };
+      const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
+      return `<div class="ptx"><span class="tn">${esc(p.name)}</span><span class="ts">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><b class="tq">${o.amount}${esc(unit)}</b></div>`;
+    };
     $("#pend-list").innerHTML = names.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
       if (!its.length) return `<section class="vgroup vg-empty" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-cnt">0건</span><span class="muted" style="margin-left:8px;font-size:12px">입고 기다리는 주문 없음</span></header></section>`;
-      if (pendView === "list") return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header><div class="plist"${collapsed.has(key) ? " hidden" : ""}>${its.map(rowOf).join("")}</div></section>`;
+      if (pendView !== "frame") return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header><div class="plist${pendView === "text" ? " ptxt" : ""}"${collapsed.has(key) ? " hidden" : ""}>${its.map(pendView === "text" ? textOf : rowOf).join("")}</div></section>`;
       return `<section class="vgroup" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head" data-pvg="${esc(key)}"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-tg">${collapsed.has(key) ? "▶" : "▼"}</span><span class="vg-cnt">${its.length}건</span></header>
       <ul class="pgrid${cols !== "auto" ? " fixed" : ""}"${cols !== "auto" ? ` style="--cols:${cols}"` : ""}${collapsed.has(key) ? " hidden" : ""}>${its.map(cardOf).join("")}</ul></section>`;
     }).join("") : `<p class="muted">${paid ? "상품 입고 주문이 없습니다." : "입고대기/결제 완료 주문이 없습니다."}</p>`;
