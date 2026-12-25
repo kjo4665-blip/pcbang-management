@@ -691,3 +691,7 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar { margin: 0 0 16px !importan
 @media (max-width: 700px) {
   body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar .brand-name { font-size: 17px !important; max-width: none !important; margin-right: 8px !important; }
 }
+
+/* 재고: 하위 메뉴와 겹치는 흰 카드 안 제목(재고현황·재고조사) 숨김 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock #sv-title { display: none; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .card-head:has(> #sv-title) { justify-content: flex-end; }
