@@ -268,7 +268,7 @@
       ${p.audited_at ? `<div class="sc-aud">마지막 조사 ${p.audited_by ? esc(p.audited_by) + " · " : ""}${(() => { const d = new Date(p.audited_at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })()}</div>` : ""}
       ${need ? `<div class="sc-need">목표까지 ${need}${esc(unit)} 필요</div>` : ""}
       ${pend ? `<div class="sc-pend">📦 입고 대기 ${pend}${esc(unit)}</div>` : ""}
-      ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 링크 수정" : "➕ 링크 등록"}</button><button type="button" class="sc-lnk sc-hide" data-hide="${p.id}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>
+      ${ro ? "" : `      <div class="sc-foot">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(p.vendor || "상품")}에서 보기</a>` : `<span class="muted">링크 없음</span>`}<button class="sc-lnk" data-edit="${p.id}">${p.link ? "✏️ 수정" : "➕ 링크 등록"}</button><button type="button" class="sc-lnk sc-hide" data-hide="${p.id}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>
       <div class="sc-act">${auditMode ? `<button class="btn small primary" data-asave="${p.id}">저장</button>` : `<button class="btn small primary" data-qset="${p.id}">수량 입력</button>`}<button class="btn small" data-mmset="${p.id}">최소·목표</button><button class="btn small" data-ord="${p.id}" title="입고">📥</button><button class="btn small" data-del="${p.id}" title="삭제">🗑️</button></div>`}
       ${openOrd === p.id && !ro ? ordPanel(p) : ""}
     </div>`;
