@@ -638,3 +638,17 @@ body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tile:not([data-key="att"]) .h
 }
 /* 홈 카드 고르는 창이 떠 있는 동안에는 채팅 버튼에 가리지 않게 숨김 */
 body[data-skin="d"]:not(#x):not(#y):has(#view-home.is-active .hm-menu) #chat-fab { visibility: hidden; }
+
+/* 재고 카드: 품목명은 사진 위에 가로로, 사진 칸은 낮게 (옆 카드끼리 수량 줄이 맞게) */
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 8px !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top .sc-name { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px; width: 100% !important; height: 58px; min-width: 0; overflow: hidden; text-align: center; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top .sc-name b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; font-size: clamp(14px, 7cqw, 19px) !important; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top .sc-name .muted { max-width: 100%; margin: 0; font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top .ph-link { display: block !important; width: 100%; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-top .sc-photo { width: 100% !important; height: auto !important; max-height: 220px; aspect-ratio: 3 / 2 !important; object-fit: contain !important; margin: 0 !important; box-sizing: border-box; background-color: #fff; display: flex; align-items: center; justify-content: center; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act { display: flex !important; flex-wrap: nowrap !important; justify-content: space-between !important; gap: 2px !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act .btn { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 7px 8px !important; font-size: 12px !important; white-space: nowrap; }
+@container (max-width: 240px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act .btn { padding: 6px 5px !important; font-size: 11px !important; letter-spacing: -.3px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act { gap: 0 !important; }
+}
