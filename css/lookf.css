@@ -210,6 +210,11 @@ body[data-look="f"] .chat-panel-top { background: var(--card); color: var(--text
 /* 홈 부족 재고: 0개면 "발주 필요"를 쓰지 않음 */
 body[data-look="f"] .hm-tile[data-key="low"]:not(.warn, .bad) .hm-tb::after { content: "부족 없음"; }
 
+/* 남아 있던 주황색 (직원·일정 색은 구분용이라 그대로) */
+body[data-look="f"] :is(.view button.on, .view .pill.sel, .view label.vu-c.on, #btn-mcount, .cph-mall.on, .cph-chip.on, .cph-go, #view-ingcost .vtab.is-active, #view-ingcost .vtab.on) { background: #271e19 !important; border-color: #271e19 !important; color: #fcf5ee !important; }
+body[data-look="f"] :is(.view button.on, .view .pill.sel, .view label.vu-c.on, #btn-mcount, .cph-mall.on, .cph-chip.on, .cph-go) * { color: #fcf5ee !important; }
+body[data-look="f"] :is(.mch-low, #view-ingcost .vtab:not(.on, .is-active), #view-ingcost div.t) { background: var(--f-in) !important; border-color: var(--line) !important; color: var(--text) !important; }
+
 /* 실제 화면 확인 후 손질 */
 body[data-look="f"] #view-settle .st2-step .stp { display: flex; align-items: center; justify-content: center; position: static; width: 44px; height: 44px; margin: 0; padding: 0; line-height: 1; }
 body[data-look="f"] .cs-punch.in { background: #271e19 !important; border: 2px solid #271e19 !important; color: #fcf5ee !important; }
