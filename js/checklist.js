@@ -30,12 +30,12 @@
   const fmt = (t) => esc(t || "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n").map((l) => (/^\s*[-•]\s+/.test(l) ? "• " + l.replace(/^\s*[-•]\s+/, "") : l)).join("<br />");
 
   async function loadTasks() {
-    let { data, error } = await sb().from("checklist_tasks").select("*").order("sort", { ascending: true });
+    let { data, error } = await sb().from("checklist_tasks").select("*").neq("shift", "must").order("sort", { ascending: true });
     if (error) { T = fallback(); editable = false; return; }
     if (!data.length) {
       const uid = await Store.uid();
       await sb().from("checklist_tasks").upsert(fallback().map((r) => ({ ...r, user_id: uid })), { onConflict: "user_id,id", ignoreDuplicates: true });
-      ({ data } = await sb().from("checklist_tasks").select("*").order("sort", { ascending: true }));
+      ({ data } = await sb().from("checklist_tasks").select("*").neq("shift", "must").order("sort", { ascending: true }));
     }
     T = data || []; editable = true;
     const paths = [...new Set(T.flatMap((t) => (Array.isArray(t.photos) ? t.photos : [])))]; urls = {};

@@ -298,3 +298,9 @@ body[data-look="f"] .ck-item label { gap: 14px; }
 body[data-look="f"] .ck-item input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: 0 0 30px; width: 30px; height: 30px; margin: 0; padding: 0; border: 2px solid #8f8069; border-radius: 9px; background: #fbf6ee; }
 body[data-look="f"] .ck-item input[type=checkbox]:checked { background: #271e19 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fcf5ee' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 22px no-repeat; border-color: #271e19; }
 body[data-look="f"] .ck-item.is-done label span, body[data-look="f"] .ck-item.is-done label span * { text-decoration: line-through; color: #9a8c7a !important; opacity: 1; }
+
+/* ---- ★ 오늘 꼭 할 것: 빨간 테두리·글씨 ---- */
+body[data-look="f"] .must-box { border: 2px solid #c0392b !important; background: #fdf0ec !important; }
+body[data-look="f"] .must-box h3, body[data-look="f"] .must-box h3 em { color: #c0392b !important; }
+body[data-look="f"] .must-open { border: 2px solid #c0392b !important; color: #c0392b !important; background: #fdf0ec !important; }
+body[data-look="f"] .must-box .must-item.is-done b { color: #9a8c7a !important; }

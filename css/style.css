@@ -3233,3 +3233,18 @@ body[data-skin]:not(#x) :is(.gd-toc > a, .gd-box, .gd-shot, .btn.rp-add, #rep-cn
 body[data-skin]:not(#x) :is(.cph-mall, .vtab) { border-color: var(--line) !important; }
 body[data-skin]:not(#x) :is(.cph-mall.on, .vtab.is-active, .vtab.on) { border-color: var(--brand) !important; }
 body[data-skin]:not(#x) :is(.hm-todo-item.warn, .st2-ec.e4) { border-color: var(--brand) !important; }
+
+/* ★ 오늘 꼭 할 것 (js/musttodo.js) */
+.must-open { border: 2px solid #c0392b; color: #c0392b; margin: 4px 0 8px; }
+body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
+.must-box { border: 2px solid #c0392b !important; border-radius: 16px; padding: 14px; margin: 8px 0 12px; }
+.must-box[hidden] { display: none; }
+.must-box h3 { margin: 0 0 6px; color: #c0392b; } .must-box h3 em { float: right; font-style: normal; font-size: 14px; }
+.must-box p { margin: 8px 0; } .must-box p b, .must-box .must-item b { color: #c0392b; }
+.must-box .list { margin: 0; }
+.must-l { display: block; margin: 10px 0 4px; font-weight: 700; font-size: 13px; }
+#must-title, #must-date { display: block; width: 100%; box-sizing: border-box; }
+#must-who small { font-size: 11px; opacity: .75; }
+.must-add { width: 100%; margin-top: 12px; }
+.must-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.must-late { color: #c0392b; font-weight: 700; }
