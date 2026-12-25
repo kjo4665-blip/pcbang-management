@@ -141,6 +141,12 @@
     const img = p.photo_url ? `<img class="mc-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="mc-ph none">${esc(window.UI.icon(p.cat))}</div>`;
     return `<div class="mc-row mc-prow" data-id="${p.id}">${img}<div class="mc-pr">${info}<div class="mc-pl">${ctl}${sv}</div></div></div>`;
   }
+  document.addEventListener("keydown", (e) => {   // 숫자 칸에서 엔터 = 그 줄의 「저장」
+    if (e.key !== "Enter" || e.isComposing) return;
+    const i = e.target; if (!i.matches || !i.matches("#mc-ov .mc-q input")) return;
+    const b = i.closest(".mc-row") && i.closest(".mc-row").querySelector("[data-save]"); if (!b || b.disabled) return;
+    e.preventDefault(); b.click();
+  });
   function paintList() {
     const rows = shown();
     ov.querySelector("#mc-list").innerHTML = rows.length ? rows.map(row).join("") : `<div class="mc-empty">해당하는 품목이 없어요.</div>`;

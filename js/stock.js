@@ -1145,6 +1145,13 @@
     } catch (err) { b.textContent = "저장"; setMsg("저장 실패: " + err.message); }
     b.disabled = false;
   });
+  // 재고조사 숫자 칸에서 엔터 = 그 카드의 「저장」 버튼을 누른 것과 같게
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    const i = e.target; if (!i.matches || !i.matches("input[data-count]")) return;
+    const b = document.querySelector(`[data-asave="${i.dataset.count}"]`); if (!b || b.disabled) return;
+    e.preventDefault(); b.click();
+  });
   // 재고조사 숫자 칸: 누르면 기존 숫자가 선택돼서 바로 덮어쓸 수 있게
   document.addEventListener("focusin", (e) => {
     const i = e.target; if (i.matches && i.matches(".sc-input, #mc-ov .mc-q input")) setTimeout(() => { try { i.select(); } catch (x) {} }, 0);
