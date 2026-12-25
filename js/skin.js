@@ -13,7 +13,10 @@
     const on = !!document.body.dataset.skin && wide.matches && !document.body.classList.contains("pc-normal") && !nav.classList.contains("ml-on");
     const grps = [...nav.querySelectorAll(".tab-grp")];
     const tabs = [...nav.querySelectorAll(".tab")];
-    const groupOf = (t) => { const o = order(t); return o < 10 || o >= 70 ? null : grps.find((g) => o >= order(g) && o < order(g) + 10) || null; };
+    // 메뉴 순서는 사용자가 바꿔 저장할 수 있어서, 번호 범위가 아니라 "바로 앞의 묶음 제목"으로 묶음을 정합니다
+    const member = new Map(); let head = null;
+    [...grps, ...tabs].sort((a, b) => order(a) - order(b)).forEach((e) => { if (e.classList.contains("tab-grp")) head = e; else member.set(e, order(e) >= 500 ? null : head); });
+    const groupOf = (t) => member.get(t) || null;
     const active = tabs.find((t) => t.classList.contains("is-active"));
     const key = active ? active.dataset.tab || active.dataset.copy || "" : "";
     if (key !== lastTab) { lastTab = key; open = active ? groupOf(active) : null; }   // 다른 화면으로 가면 그 묶음을 펼침
@@ -33,7 +36,7 @@
   // 보이기 검사를 하면서 클래스를 잠깐 바꾸므로, 그동안은 감시를 끊습니다.
   const mo = new MutationObserver(() => run());
   const watch = () => {
-    mo.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden"] });
+    mo.observe(nav, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
     mo.observe(document.body, { attributes: true, attributeFilter: ["class", "data-skin"] });
   };
   function run() { mo.disconnect(); paint(); watch(); }
