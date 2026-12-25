@@ -530,6 +530,7 @@
     const r = await extLink(url);
     if (r && (r.title || r.image)) return r;
     let why = (r && r.error) || "";
+    if (/coupang\.com/i.test(url)) return { error: (why ? why + " — " : "") + "쿠팡은 서버로 읽을 수 없어요(차단). 확장 프로그램이 설치된 크롬에서 해 주세요" };   // 쿠팡은 서버 접속을 막으므로 서버 예비 경로를 쓰지 않음
     try {
       const { data, error } = await Store.client().functions.invoke("og-image", { body: { url } });
       if (error) throw error; if (data && data.error) throw new Error(data.error);
