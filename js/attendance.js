@@ -164,7 +164,7 @@
         if (!ss.length) return `<td>${v ? hmText(v) : "-"}</td>`;
         const raw = Math.round(ss.reduce((a, x) => a + (new Date(x.outAt) - new Date(x.inAt)) / 60000, 0));
         const times = ss.map((x) => `${hm(x.inAt)}~${hm(x.outAt)}`).join("<br>");
-        return `<td class="seg"><small>${times}</small><br><b>${v ? hmText(v) : raw + "분"}</b></td>`;
+        return `<td class="wk-seg"><small>${times}</small><br><b>${v ? hmText(v) : raw + "분"}</b></td>`;
       }).join("");
       grand += rowSum;
       return `<tr><th class="lbl"><span class="emp-chip" style="--c:${colorOf(n)}">${esc(n)}</span></th>${cells}<td><b>${rowSum ? hmText(rowSum) : "-"}</b></td></tr>`;
