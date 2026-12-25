@@ -976,6 +976,22 @@
     render();
   });
 
+  // 최소·목표 수량 입력창: 화면 가운데에 뜨는 팝업 (엔터 = 저장, ESC·취소 = 닫기)
+  function mmDialog(p) {
+    return new Promise((res) => {
+      const d = document.createElement("dialog"); d.className = "rep-dlg";
+      d.innerHTML = `<form method="dialog"><h3>최소·목표 수량</h3><p class="muted"><b>${esc(p.name)}</b></p>
+        <label>최소 수량 <span class="muted">(이하이면 부족)</span><input type="number" min="0" step="any" id="mm-min" value="${Number(p.min_qty) || 0}" /></label>
+        <label>목표 수량 <span class="muted">(채울 양)</span><input type="number" min="0" step="any" id="mm-tg" value="${Number(p.target_qty) || 0}" /></label>
+        <div class="row"><button type="button" class="btn" id="mm-c">취소</button><button type="submit" class="btn primary" id="mm-ok">저장</button></div></form>`;
+      document.body.appendChild(d);
+      const end = (v) => { try { d.close(); } catch (x) {} d.remove(); res(v); };
+      d.addEventListener("cancel", () => end(null));
+      d.querySelector("#mm-c").onclick = () => end(null);
+      d.querySelector("form").addEventListener("submit", (ev) => { ev.preventDefault(); end({ min: d.querySelector("#mm-min").value, target: d.querySelector("#mm-tg").value }); });
+      d.showModal(); const m = d.querySelector("#mm-min"); m.focus(); m.select();
+    });
+  }
   $("#stock-list").addEventListener("click", async (e) => {
     const cb = e.target.closest("[data-cols]");
     if (cb) { e.stopPropagation(); cols = cb.dataset.cols; try { localStorage.setItem("pcb_cols", cols); } catch (x) {} return render(); }
@@ -989,8 +1005,8 @@
       return render();
     }
     if (t.dataset.mmset) {
-      const p = findP(t.dataset.mmset), mn = prompt(`'${p.name}' 최소 수량 (이하이면 부족)`, p.min_qty || 0); if (mn === null) return;
-      const tg = prompt(`'${p.name}' 목표 수량 (채울 양)`, p.target_qty || 0); if (tg === null) return;
+      const p = findP(t.dataset.mmset), got = await mmDialog(p); if (!got) return;
+      const mn = got.min, tg = got.target;
       try { await Store.update(T, p.id, { min_qty: Number(mn) || 0, target_qty: Number(tg) || 0 }); } catch (err) { setMsg("저장 실패: " + err.message); }
       return render();
     }
