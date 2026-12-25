@@ -1150,15 +1150,39 @@
     i.dispatchEvent(new Event("input", { bubbles: true }));
   });
   // 재고조사 카드의 '저장': 입력 칸에 있는 수량을 바로 재고에 반영 (다른 카드에 입력 중인 값은 그대로 둡니다)
+  // 재고조사 카드 안내: 저장 전(노란 점) → 저장 중 → ✓ 저장되었습니다(초록) / 실패(빨강)
+  function auditFlash(card, kind, text, ms) {
+    if (!card) return;
+    let f = card.querySelector(":scope > .sc-flash");
+    if (!f) { f = document.createElement("div"); f.className = "sc-flash"; f.setAttribute("role", "status"); card.prepend(f); }
+    clearTimeout(f._t); f.className = "sc-flash " + kind; f.textContent = text;
+    if (ms) f._t = setTimeout(() => f.remove(), ms);
+  }
+  document.addEventListener("input", (e) => {   // 숫자를 바꾸거나 + − 를 누르면 「저장 전」 표시
+    const i = e.target; if (!i.matches || !i.matches("input[data-count]")) return;
+    const card = i.closest(".scard"), p = findP(i.dataset.count); if (!card || !p) return;
+    const dirty = i.value !== "" && Number(i.value) !== Number(p.qty);
+    card.classList.toggle("sc-dirty", dirty);
+    if (dirty) auditFlash(card, "dirty", "● 저장 전 — 저장을 누르거나 엔터");
+    else { const f = card.querySelector(":scope > .sc-flash.dirty"); if (f) f.remove(); }
+  });
+  // 재고조사 카드의 '저장': 입력 칸에 있는 수량을 바로 재고에 반영 (다른 카드에 입력 중인 값은 그대로 둡니다)
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-asave]"); if (!b) return;
     const p = findP(b.dataset.asave), i = document.querySelector(`[data-count="${b.dataset.asave}"]`); if (!p || !i) return;
-    b.disabled = true; b.textContent = "저장 중…";
+    const card = b.closest(".scard");
+    b.disabled = true; b.textContent = "저장 중…"; auditFlash(card, "busy", "저장 중…");
     try {
       await changeQty(p, Math.max(0, Number(i.value) || 0), "재고조사");
       await Store.update(T, p.id, { audited_at: new Date().toISOString() });
       i.value = p.qty; b.textContent = "저장됨 ✓"; setTimeout(() => { b.textContent = "저장"; }, 1500);
-    } catch (err) { b.textContent = "저장"; setMsg("저장 실패: " + err.message); }
+      if (card) {
+        card.classList.remove("sc-dirty");
+        const bd = card.querySelector(".badge"); if (bd) { const lo = isLow(p); bd.className = "badge " + (lo ? "low" : "ok"); bd.textContent = lo ? "보충 필요" : "확인 완료"; }
+        i.classList.add("sc-saved"); setTimeout(() => i.classList.remove("sc-saved"), 1800);
+      }
+      auditFlash(card, "ok", "✓ 저장되었습니다", 2200);
+    } catch (err) { b.textContent = "저장"; auditFlash(card, "bad", "저장 실패: " + (err.message || err)); setMsg("저장 실패: " + err.message); }
     b.disabled = false;
   });
   // 재고조사 숫자 칸에서 엔터 = 그 카드의 「저장」 버튼을 누른 것과 같게

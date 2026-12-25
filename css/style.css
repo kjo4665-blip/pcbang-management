@@ -3245,3 +3245,11 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
 
 /* ＋ 분류 추가 버튼: 재고현황·부족재고에서만 */
 #sv-list.is-low #cat-add.low-only, #sv-list.is-all #cat-add.low-only { display: inline-flex; align-items: center; flex: none; white-space: nowrap; }
+
+/* 재고조사 카드 저장 안내 */
+.scard > .sc-flash { grid-column: 1 / -1; font-size: 13px; font-weight: 700; border-radius: 10px; padding: 6px 10px; margin: 0 0 6px; }
+.sc-flash.dirty { background: #FFF3C4; color: #7A5A00; }
+.sc-flash.busy { background: #EEF1F6; color: #4A5568; }
+.sc-flash.ok { background: #DDF5E4; color: #167A3A; }
+.sc-flash.bad { background: #FDE2E2; color: #B42318; }
+.sc-input.sc-saved { outline: 3px solid #2FB863; outline-offset: -1px; transition: outline-color .3s; }
