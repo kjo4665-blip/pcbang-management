@@ -665,3 +665,10 @@ body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic { width: 100%; height:
 body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic img { object-fit: contain; }
 body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic.on { background: #3A3A3A; }
 body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-sub { position: absolute; top: 10px; right: 10px; }
+
+/* 폰: 재고 화면이 오른쪽으로 잘리지 않게, 액자형 사진 바탕은 흰색 */
+@media (max-width: 700px) {
+  body[data-skin="d"]:not(#x):not(#y) #view-stock .stock-wrap { grid-template-columns: minmax(0, 1fr) !important; }
+  body[data-skin="d"]:not(#x):not(#y) #view-stock .stock-main { min-width: 0; }
+}
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic:not(.on) { background: #fff !important; }
