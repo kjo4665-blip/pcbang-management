@@ -50,7 +50,7 @@
         if (on) to = localStorage.getItem("pcbang.beforeF") || "a";
         else localStorage.setItem("pcbang.beforeF", localStorage.getItem("pcbang.theme") || "a");
       } catch (e) { if (on) to = "a"; }
-      try { on ? localStorage.setItem("pcbang.mobileF", "off") : localStorage.removeItem("pcbang.mobileF"); } catch (e) {}
+      try { localStorage.setItem("pcbang.mobileF", on ? "off" : "on"); } catch (e) {}
       close();
       const t = document.querySelector('.theme-btn[data-set-theme="' + to + '"]'); if (t) t.click();
       setTimeout(paint, 120);
@@ -64,7 +64,7 @@
     b.innerHTML = '<span class="mi">🎨</span><span class="ml"></span>';
     b.children[1].textContent = on ? "D 스타일 끄기" : "D 스타일 켜기";
     b.onclick = () => {
-      try { on ? localStorage.removeItem("pcbang.mobileF") : localStorage.setItem("pcbang.mobileF", "off"); } catch (e) {}
+      try { on ? localStorage.setItem("pcbang.mobileF", "on") : localStorage.removeItem("pcbang.mobileF"); } catch (e) {}
       close();
       const t = document.querySelector('.theme-btn[data-set-theme="' + (on ? "f" : "d") + '"]'); if (t) t.click();
       setTimeout(paint, 120);

@@ -40,10 +40,10 @@
   $$(".theme-btn").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.setTheme)));
   let savedTheme = null;
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
-  // 폰은 F 가 기본입니다. 더보기에서 "F 스타일 끄기"를 누른 폰만 저장해 둔 스타일을 씁니다 (PC는 저장해 둔 스타일 그대로)
-  let phoneF = false;
-  try { phoneF = !!window.IS_MOBILE && localStorage.getItem("pcbang.mobileF") !== "off"; } catch (e) {}
-  const wantTheme = phoneF ? "f" : savedTheme || cfg.defaultTheme || "a";
+  // 폰은 D 가 기본입니다. 더보기에서 F 를 켠 폰은 F("on"), D·F 를 끈 폰은 저장해 둔 스타일("off"). (PC는 저장해 둔 스타일 그대로)
+  let phone = "";
+  try { if (window.IS_MOBILE) { const m = localStorage.getItem("pcbang.mobileF"); phone = m === "on" ? "f" : m === "off" ? "" : "d"; } } catch (e) {}
+  const wantTheme = phone || savedTheme || cfg.defaultTheme || "a";
   setTheme(["b", "c", "d", "f"].includes(wantTheme) ? wantTheme : "a");
 
   // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
