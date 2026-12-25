@@ -532,3 +532,12 @@ body[data-skin="d"]:not(#x):not(#y) dialog.cl-dlg { border: 0; border-radius: 26
   body[data-skin="d"]:not(#x):not(#y) .ld-fab, body[data-skin="d"]:not(#x):not(#y).has-mnav #mnav, body[data-skin="d"]:not(#x):not(#y).has-mnav #mnav-sheet:not([hidden]) { left: 50% !important; right: auto !important; width: min(460px, calc(100% - 28px)); transform: translateX(-50%); box-sizing: border-box; }
 }
 body[data-skin="d"]:not(#x):not(#y) #view-checklist input[type="date"] { min-width: 172px; padding-left: 10px; padding-right: 8px; }
+
+/* 레시피 북의 청록·파란 버튼도 D 색으로 */
+body[data-skin="d"]:not(#x):not(#y) .view .rv-mic:not(.on), body[data-skin="d"]:not(#x):not(#y) .view .rv-read:not(.on), body[data-skin="d"]:not(#x):not(#y) .view .rv-ctl button { background: #3A3A3A; color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .rv-ctl button[data-ctl="again"] { background: #F4F5F7; color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-btns .btn.on, body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-tab.on, body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-gc.on, body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-pill em { background: #3A3A3A; color: #FCCE2B; border-color: #3A3A3A; }
+body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-pill { border-color: #3A3A3A; }
+body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-n, body[data-skin="d"]:not(#x):not(#y) dialog .rb-n { background: #FCCE2B; color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-tag:not(.new), body[data-skin="d"]:not(#x):not(#y) dialog .rb-tag:not(.new) { background: #FFF1B8; color: #5A4300; }
+body[data-skin="d"]:not(#x):not(#y) dialog .rb-close { background: #3A3A3A; color: #FCCE2B; }
