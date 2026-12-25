@@ -59,30 +59,78 @@
     const j = cj[p.id], r = oneRun[p.id] || (j ? { st: j.status, label: CJ_L[j.status], note: ["added", "ordered"].includes(j.status) ? "" : String(j.note || "").slice(0, 60) } : {});
     const n = (oneOf(p.id) || {}).n || 0, noLink = !p.link && p.vendor !== "동원홈푸드";
     const bad = !r.busy && ["failed", "soldout", "review", "skipped"].includes(r.st);
-    const text = noLink ? "링크 없음" : r.busy ? r.label || "⏳ 보내는 중" : bad ? `${r.label} · 다시` : n ? `✅ ${n}개 담음 · 1개 더` : ["added", "ordered"].includes(r.st) ? "✅ 담음 · 1개 더" : "🛒 담기 1";
+    const text = noLink ? "링크 없음" : r.busy ? r.label || "⏳ 보내는 중" : bad ? `${r.label} · 다시` : n ? `✅ ${n}개 담음 · ${isF() ? "더 담기" : "1개 더"}` : ["added", "ordered"].includes(r.st) ? `✅ 담음 · ${isF() ? "더 담기" : "1개 더"}` : isF() ? "🛒 담기" : "🛒 담기 1";
     return `<div class="sc-one" data-onebox="${p.id}"><button type="button" class="sc-ed sc-onebtn${bad ? " bad" : !r.busy && (n || ["added", "ordered"].includes(r.st)) ? " ok" : ""}" data-one="${p.id}"${noLink || r.busy ? " disabled" : ""}>${esc(text)}</button>${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`;
   }
   const oneDraw = (p) => $$(`[data-onebox="${p.id}"]`).forEach((el) => (el.outerHTML = oneHtml(p)));
   async function addOne(id) {
     const p = cache.find((x) => String(x.id) === id); if (!p || !window.CartOne || (oneRun[p.id] || {}).busy) return;
     const done = (oneOf(p.id) || {}).n || (cj[p.id] && ["added", "ordered"].includes(cj[p.id].status));
-    if (done && !confirm(`'${p.name}'\n\n이미 담았거나 주문한 상품이에요. 1개 더 담을까요?`)) return;
+    const qty = isF() ? lfQty.get(p.id) || 1 : 1;   // F 화면에서는 카드의 −/+ 로 고른 개수
+    if (done && !confirm(`'${p.name}'\n\n이미 담았거나 주문한 상품이에요. ${qty}개 더 담을까요?`)) return;
     const prev = oneRun[p.id];
     oneRun[p.id] = { busy: true }; oneDraw(p);
     // 아직 담는 중인 작업이 있으면(새로고침·다른 기기) 한 번 더 물어봅니다
     try {
       const w = await Store.client().from("cart_jobs").select("id").eq("product_id", p.id).in("status", ["pending", "running"]).gte("created_at", new Date(Date.now() - 30 * 60000).toISOString()).limit(1);
-      if (w.data && w.data.length && !confirm(`'${p.name}'\n\n아직 담는 중인 작업이 있어요. 그래도 1개 더 담을까요?`)) { oneRun[p.id] = prev; oneDraw(p); return; }
+      if (w.data && w.data.length && !confirm(`'${p.name}'\n\n아직 담는 중인 작업이 있어요. 그래도 ${qty}개 더 담을까요?`)) { oneRun[p.id] = prev; oneDraw(p); return; }
     } catch (e) {}
     one[p.id] = { n: (oneOf(p.id) || {}).n || 0, t: Date.now() }; oneSave();
-    window.CartOne(p, (st, label, note) => {
+    window.CartOne({ ...p, order_qty: qty }, (st, label, note) => {
       const busy = st === "pending" || st === "running";
-      if (st === "added") { one[p.id] = { n: ((one[p.id] || {}).n || 0) + 1, t: Date.now() }; oneSave(); }
+      if (st === "added") { one[p.id] = { n: ((one[p.id] || {}).n || 0) + qty, t: Date.now() }; oneSave(); }
       oneRun[p.id] = { busy, st, label, note: st === "added" ? "" : String(note || "").slice(0, 60) };
       oneDraw(p);
     });
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-one]"); if (b) addOne(b.dataset.one); });
+  // ── 스타일 F 전용 화면 (부족 재고 카드 · 입고 확인 업체 버튼). 다른 스타일은 그대로입니다 ──
+  const isF = () => document.body.dataset.look === "f";
+  const lfQty = new Map(), lfSel = new Set();   // 다시 그려도 고른 개수·선택이 유지됩니다
+  let lfPend = "전체", lfShown = [];
+  const lfChips = (attr, list, cur) => `<div class="lf-chips">${list.map(([k, label]) => `<button type="button" class="lf-chip${k === cur ? " on" : ""}" ${attr}="${esc(k)}">${esc(label)}</button>`).join("")}</div>`;
+  function lfLow(rows) {
+    const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p));
+    const vs = vKeys().filter((v) => !vOff(v) && (lows.some((p) => lowKey(p) === v) || v === lowV));
+    lfShown = rows.map((p) => p.id);
+    const chips = lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV);
+    if (!rows.length) return chips + `<p class="muted">보여줄 부족 품목이 없습니다. 아래 "먼저 확인"에 있는 품목은 세어 주면 여기에 나옵니다.</p>`;
+    return chips + `<ul class="lf-list">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
+      <div class="lf-top"><button type="button" class="lf-ic${lfSel.has(p.id) ? " on" : ""}" data-lfsel="${p.id}" aria-pressed="${lfSel.has(p.id)}" title="눌러서 선택">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="sc-photo none">📦</span>`}</button>
+        <div class="lf-nm"><b>${esc(p.name)}</b><small>${esc(p.cat || "분류 없음")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small></div>
+        <span class="lf-sub"><button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈</button></span></div>
+      <div class="lf-act"><span class="lf-q"><button type="button" data-lfq="-1" data-id="${p.id}" aria-label="줄이기">−</button><b>${lfQty.get(p.id) || 1}</b><button type="button" data-lfq="1" data-id="${p.id}" aria-label="늘리기">+</button></span>${oneHtml(p)}</div></li>`).join("")}</ul>
+      <button type="button" class="lf-bulk" data-lfbulk${lfCount() ? "" : " disabled"}>${lfBulkText()}</button>`;
+  }
+  const lfCount = () => lfShown.filter((id) => lfSel.has(id)).length;
+  const lfBulkText = () => (lfCount() ? `선택한 ${lfCount()}개 장바구니에 담기` : "아이콘을 눌러 담을 품목을 고르세요");
+  async function lfBulk() {
+    const picked = lfShown.filter((id) => lfSel.has(id)).map((id) => cache.find((p) => p.id === id)).filter(Boolean);
+    const skip = (p) => (!p.link && p.vendor !== "동원홈푸드") || (oneRun[p.id] || {}).busy || (oneOf(p.id) || {}).n || (cj[p.id] && ["added", "ordered"].includes(cj[p.id].status));
+    const go = picked.filter((p) => !skip(p));
+    if (!go.length) return alert("담을 수 있는 품목이 없어요. (링크가 없거나 이미 담은 품목)");
+    if (!confirm(`${go.length}개 품목을 장바구니에 담을까요?\n\n${go.map((p) => `· ${p.name} × ${lfQty.get(p.id) || 1}`).join("\n")}${go.length < picked.length ? `\n\n링크가 없거나 이미 담은 ${picked.length - go.length}개는 뺍니다.` : ""}`)) return;
+    for (const p of go) { await addOne(String(p.id)); lfSel.delete(p.id); }
+    render();
+  }
+  document.addEventListener("click", (e) => {
+    const q = e.target.closest("[data-lfq]");
+    if (q) { const p = cache.find((x) => String(x.id) === q.dataset.id); if (!p) return; const n = Math.max(1, (lfQty.get(p.id) || 1) + Number(q.dataset.lfq)); lfQty.set(p.id, n); q.parentNode.querySelector("b").textContent = n; return; }
+    const s = e.target.closest("[data-lfsel]");
+    if (s) {
+      const p = cache.find((x) => String(x.id) === s.dataset.lfsel); if (!p) return;
+      lfSel.has(p.id) ? lfSel.delete(p.id) : lfSel.add(p.id); s.classList.toggle("on", lfSel.has(p.id)); s.setAttribute("aria-pressed", lfSel.has(p.id));
+      const b = $("[data-lfbulk]"); if (b) { b.textContent = lfBulkText(); b.disabled = !lfCount(); } return;
+    }
+    if (e.target.closest("[data-lfbulk]")) return lfBulk();
+    const v = e.target.closest("[data-lfv]");
+    if (v) { lowV = v.dataset.lfv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {} return render(); }
+    const pv = e.target.closest("[data-lfpv]");
+    if (pv) { lfPend = pv.dataset.lfpv; render(); }
+  });
+  let lfWas = isF();
+  window.addEventListener("skinchange", () => { if (isF() !== lfWas) { lfWas = isF(); if (cache.length) render(); } });
+
   function renderCj() {
     const box = $("#cj-box"); if (!box) return;
     const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status !== "ordered" && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV)) : [];
@@ -374,6 +422,7 @@
     renderBadges(); renderPending(); renderMissing(); renderStats();
     $("#stock-count").innerHTML = `${rows.length}개 · 부족 ${cache.filter((p) => isLow(p) && !cjHide(p)).length}개` + (hiddenList.length ? ` · <button type="button" class="sc-hidden-open" id="btn-hidden-open">🙈 숨긴 상품 ${hiddenList.length}개</button>` : "");
     renderHidden();
+    if (isF() && sub === "low") { $("#stock-list").innerHTML = lfLow(rows); return; }
     if (!rows.length) { $("#stock-list").innerHTML = (sub === "low" && (($("#unaud-box") && !$("#unaud-box").hidden) || ($("#cj-box") && !$("#cj-box").hidden))) ? "" : '<p class="muted">해당하는 상품이 없습니다. "품목관리 → 상품 추가"에서 등록하세요.</p>'; return; }
     const groups = vl.map((v, i) => ({ v, i, items: rows.filter((p) => vOf(p) === v) })).filter((g) => g.items.length && (!vendorTab || g.v === vendorTab));
     if (newUI() && curView() === "list") {
@@ -694,9 +743,9 @@
       const arrived = !Number(o.received_qty) && o.ship_status === "배송완료", eta = !arrived && o.ship_status !== "배송완료" && o.ship_eta ? esc(o.ship_eta) : "";
       const nl = noteLine(o);
       return `<li class="pcard pcs${fxCls(o)}"><div class="pcs-top">${photoGo}<div class="pcs-main"><div class="pc-name"><span>${esc(p.name)}</span>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
-        <div class="pcs-meta">주문 ${o.amount}${esc(unit)}${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</div>${arrived ? `<span class="pcs-eta ok">입고 확인 대기</span>` : eta ? `<span class="pcs-eta">${eta}</span>` : ""}</div></div>
+        <div class="pcs-meta">${isF() ? esc(vo(o)) + " · " : ""}주문 ${o.amount}${esc(unit)}${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</div>${arrived ? `<span class="pcs-eta ok">입고 확인 대기</span>` : eta ? `<span class="pcs-eta">${eta}</span>` : ""}</div></div>
         ${nl ? `<div class="pcs-cp muted">${esc(nl)}</div>` : ""}${stepper(o)}
-        <div class="pcs-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}${o.paid ? `<button class="btn small${arrived || !o.ship_status ? " primary" : " dim"}" data-pd-recv="${o.id}">📥 입고</button>` : ""}<span class="pcs-q"><button type="button" class="qb" data-pd-q="-1" aria-label="줄이기">−</button><b data-pq="${left}">${pqKeep.has(o.id) ? Math.min(left, Math.max(1, pqKeep.get(o.id))) : left}</b><button type="button" class="qb" data-pd-q="1" aria-label="늘리기">+</button></span><button class="btn small pcs-x" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
+        <div class="pcs-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}${o.paid ? `<button class="btn small${arrived || !o.ship_status ? " primary" : " dim"}" data-pd-recv="${o.id}">${isF() ? "✅" : "📥"} 입고</button>` : ""}<span class="pcs-q"><button type="button" class="qb" data-pd-q="-1" aria-label="줄이기">−</button><b data-pq="${left}">${pqKeep.has(o.id) ? Math.min(left, Math.max(1, pqKeep.get(o.id))) : left}</b><button type="button" class="qb" data-pd-q="1" aria-label="늘리기">+</button></span><button class="btn small pcs-x" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     };
     // 구매처별 묶음 (부족 재고와 같은 모양: 1 쿠팡 / 2 네이버 / 3 빅푸드 …)
     const vo = (o) => { const p = findP(o.product_id); return (p && p.vendor) || o.supplier || "미지정"; };
@@ -717,6 +766,13 @@
       const left = Number(o.amount) - Number(o.received_qty || 0), unit = o.unit || p.unit || "개";
       return `<div class="ptx"><span class="tn">${esc(p.name)}</span><span class="ts">${Number(o.received_qty) ? `입고 ${o.received_qty} · 남은 ${left}` : shipTag(o)}</span><b class="tq">${o.amount}${esc(unit)}</b></div>`;
     };
+    if (isF()) {   // F: 업체 고르는 버튼 + 카드 한 줄 목록
+      const has = [...seen], cnt = (v) => rows.filter((o) => vo(o) === v).length;
+      if (lfPend !== "전체" && !has.includes(lfPend)) lfPend = "전체";
+      const list = rows.filter((o) => lfPend === "전체" || vo(o) === lfPend);
+      $("#pend-list").innerHTML = rows.length ? lfChips("data-lfpv", [["전체", `전체 ${rows.length}`], ...names.filter((v) => has.includes(v)).map((v) => [v, `${v} ${cnt(v)}`])], lfPend) + `<ul class="pgrid">${list.map(cardOf).join("")}</ul>` : `<p class="muted">${paid ? "상품 입고 주문이 없습니다." : "입고대기/결제 완료 주문이 없습니다."}</p>`;
+      return;
+    }
     $("#pend-list").innerHTML = names.length ? names.map((v, i) => {
       const its = rows.filter((o) => vo(o) === v), key = "p:" + paid + ":" + v;
       if (!its.length) return `<section class="vgroup vg-empty" style="--vc:${VCOL[i % VCOL.length]}"><header class="vg-head"><span class="vg-no">${i + 1}</span><h3>${esc(v)}</h3><span class="vg-cnt">0건</span><span class="muted" style="margin-left:8px;font-size:12px">입고 기다리는 주문 없음</span></header></section>`;

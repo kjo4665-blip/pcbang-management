@@ -176,7 +176,7 @@
     const say = (st, note) => { try { onStatus && onStatus(st, ONE_LABEL[st] || st, note || ""); } catch (_) {} };
     if (!p || (!p.link && !FGV(p))) return say("failed", "링크 없음");
     const sb = Store.client(), id = crypto.randomUUID();
-    const { data, error } = await sb.from("cart_jobs").insert({ batch_id: id, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link || FGHOME, qty: 1, status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") }).select("id").single();
+    const { data, error } = await sb.from("cart_jobs").insert({ batch_id: id, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link || FGHOME, qty: Math.max(1, Number(p.order_qty) || 1), status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") }).select("id").single();
     if (error) return say("failed", error.message);
     say("pending", extReady ? "" : "PC 크롬이 이어받습니다 (최대 30초)");
     post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));

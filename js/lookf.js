@@ -1,10 +1,10 @@
 // 스타일 F: 화면의 이모지를 시안의 선 아이콘으로 보이게 표시만 붙입니다. 글자(textContent)는 그대로라서 다른 스타일·메뉴 동작은 그대로입니다.
 (function () {
-  const MAP = {"🔴": "out", "📸": "camera", "📗": "save", "📄": "save", "📜": "list", "🏭": "store", "🌐": "store", "👤": "user", "🕒": "clock", "⬇": "inbox", "↗": "out", "✎": "edit", "✏": "edit", "🚫": "ban", "🔎": "search", "📃": "list", "🏠": "home", "🏪": "store", "📦": "box", "💬": "chat", "📅": "cal", "🗓": "cal", "☰": "more", "💰": "won", "📢": "bell", "🔔": "bell", "🟢": "clock", "⏱": "clock", "🕘": "clock", "🖥": "pc", "⚠": "alert", "📋": "list", "📝": "list", "🛒": "cart", "🛍": "cart", "🚚": "truck", "✅": "check", "👥": "user", "🛠": "tool", "🔑": "lock", "🔓": "lock", "🧾": "card", "💳": "card", "📖": "book", "🍳": "book", "🥣": "box", "🧮": "chart", "📊": "chart", "🖼": "image", "💡": "bulb", "📮": "mail", "❓": "alert", "🔄": "refresh", "💾": "save", "📥": "inbox", "📬": "mail", "🚪": "out", "⚙": "gear"};
+  const MAP = {"🙈": "ban", "🎨": "gear", "🔴": "out", "📸": "camera", "📗": "save", "📄": "save", "📜": "list", "🏭": "store", "🌐": "store", "👤": "user", "🕒": "clock", "⬇": "inbox", "↗": "out", "✎": "edit", "✏": "edit", "🚫": "ban", "🔎": "search", "📃": "list", "🏠": "home", "🏪": "store", "📦": "box", "💬": "chat", "📅": "cal", "🗓": "cal", "☰": "more", "💰": "won", "📢": "bell", "🔔": "bell", "🟢": "clock", "⏱": "clock", "🕘": "clock", "🖥": "pc", "⚠": "alert", "📋": "list", "📝": "list", "🛒": "cart", "🛍": "cart", "🚚": "truck", "✅": "check", "👥": "user", "🛠": "tool", "🔑": "lock", "🔓": "lock", "🧾": "card", "💳": "card", "📖": "book", "🍳": "book", "🥣": "box", "🧮": "chart", "📊": "chart", "🖼": "image", "💡": "bulb", "📮": "mail", "❓": "alert", "🔄": "refresh", "💾": "save", "📥": "inbox", "📬": "mail", "🚪": "out", "⚙": "gear"};
   const keys = Object.keys(MAP);
   const find = (t) => keys.find((k) => t.startsWith(k));
-  const ICON = ".hm-ico, #tabs .ti, #mnav .mi, #mnav-sheet .mi, .btn .ico, .lf-e, .pc-photo.none, .sc-photo.none, .lr-ph.none, .chat-in .chat-ic";
-  const LEAD = ".subnav-title, .view h2, .view h3, .oc-box h3, .oc-ttl, .view button, .oc-box button, .topbar button, .hm-todo h3, summary, .hero-chips .chip, .chat-head b, .st2-memo b, .pn-ip > b";
+  const ICON = ".hm-ico, #tabs .ti, #mnav .mi, #mnav-sheet .mi, .btn .ico, .lf-e, .pc-photo.none, .sc-photo.none, .lr-ph.none, .chat-in .chat-ic, .lf-card .sc-photo.none";
+  const LEAD = ".subnav-title, .view h2, .view h3, .oc-box h3, .oc-ttl, .view button, .oc-box button, .topbar button, .hm-todo h3, summary, .hero-chips .chip, .lf-sub button, .sc-onebtn, .chat-head b, .st2-memo b, .pn-ip > b";
   const PRE = /^\s*/;
 
   function lead(el) {   // 글자 맨 앞의 이모지를 따로 감쌉니다 ("📦 재고" → [📦 ]재고)
