@@ -23,15 +23,26 @@
     <label class="must-l">누가 할까요</label><div class="chips" id="must-who"></div>
     <button id="must-add" class="btn primary must-add" type="button">추가하기</button><p id="must-msg" class="muted"></p>
     <h3>등록된 것</h3><ul id="must-list" class="list"></ul></div>`);
-  home.insertAdjacentHTML("afterbegin", '<div id="must-home" class="card must-box" hidden></div>');
+  home.parentElement.insertAdjacentHTML("afterbegin", '<div id="must-home" class="card must-box" hidden></div>');   // 화면들 위에 둬서 로그인 뒤 첫 화면이 어디든 보이게
+  const isStaff = () => !!(window.Staff && window.Staff.id !== "admin");   // 폰에서 이름으로 로그인한 직원 (적기 버튼 없음)
+  let loadErr = "";
+  // 홈·재고(잠긴 폰의 첫 화면)·매장이 정한 첫 화면에서만 위에 보입니다. 업무리스트에는 체크 칸이 따로 있어요.
+  function placeHome() {
+    let start = "home"; try { start = localStorage.getItem("pcb_starttab") || "home"; } catch (e) {}
+    const cur = document.querySelector("main > .view.is-active"), tab = cur ? cur.id.replace("view-", "") : "home";
+    const h = $("#must-home");
+    h.hidden = !h.innerHTML || tab === "checklist" || !(tab === "home" || tab === "stock" || tab === start);
+    $("#must-open").hidden = isStaff();
+  }
+  const watch = new MutationObserver(placeHome);
+  home.parentElement.querySelectorAll(":scope > .view").forEach((v) => watch.observe(v, { attributes: true, attributeFilter: ["class"] }));
 
   async function load() {
     const ses = window.Store && (await window.Store.session()); if (!ses) { items = []; checks = {}; return; }
-    const from = new Date(); from.setDate(from.getDate() - 30);
     const { data, error } = await sb().from("checklist_tasks").select("id,title,due_date,assignees").eq("shift", "must").eq("active", true)
-      .gte("due_date", ymd(from)).order("due_date", { ascending: true }).order("sort", { ascending: true });
+      .order("due_date", { ascending: false }).limit(300);
     if (error) throw error;
-    items = data || []; checks = {};
+    items = (data || []).reverse(); checks = {};
     if (items.length) {
       const r = await sb().from("checklist_checks").select("task_id,done,actor,at").eq("shift", "must").in("task_id", items.map((t) => t.id));
       if (r.error) throw r.error;
@@ -59,14 +70,15 @@
       return `<li class="ck-item must-item${ok ? " is-done" : ""}"><label><input type="checkbox" data-must="${esc(t.id)}" ${ok ? "checked" : ""} /><span><b>★ ${esc(t.title)}</b><br /><span class="muted">${esc(sub(t))}</span></span></label></li>`;
     }).join("") + "</ul>" : "";
     const todo = list.filter((t) => !(checks[t.id] && checks[t.id].done)), h = $("#must-home");
-    h.hidden = !todo.length;
     h.innerHTML = todo.length ? `<h3>★ 오늘 꼭 할 것 <em>${todo.length}개</em></h3>` + todo.map((t) => `<p><b>★ ${esc(t.title)}</b> <span class="muted">${esc(sub(t))}</span></p>`).join("")
       + '<button type="button" class="btn primary" id="must-go">업무리스트에서 체크하기</button>' : "";
+    placeHome();
   }
   let seq = 0;
   async function refresh() {
     const n = ++seq;
-    try { await load(); } catch (e) { return; }
+    placeHome();
+    try { await load(); loadErr = ""; } catch (e) { loadErr = "불러오지 못했어요: " + (e.message || e); if (!$("#must-edit").hidden) $("#must-msg").textContent = loadErr; return; }
     if (n !== seq) return;
     paint(); if (!$("#must-edit").hidden) paintList();
   }
@@ -95,10 +107,11 @@
     $("#must-list").innerHTML = items.slice().reverse().map((t) => {
       const c = checks[t.id], st = c && c.done ? `✔ ${esc(c.actor || "")} ${hm(c.at)}` : t.due_date < t0 ? '<span class="must-late">아직 안 함</span>' : "";
       return `<li class="must-row"><span><b>${esc(t.title)}</b><br /><span class="muted">${md(t.due_date)} · ${esc(who(t))} ${st}</span></span><button type="button" class="btn small" data-mdel="${esc(t.id)}">삭제</button></li>`;
-    }).join("") || '<li class="muted">아직 적은 것이 없어요.</li>';
+    }).join("") || `<li class="muted">${esc(loadErr || "아직 적은 것이 없어요.")}</li>`;
   }
   const showEdit = (on) => { $("#must-edit").hidden = !on; main.hidden = on; };
   async function askAdmin() {
+    if (isStaff()) return false;
     if (window.IS_MOBILE && !document.body.classList.contains("ml-lock")) return true;
     return window.Common.askAdmin({ key: "checklist", text: "오늘 꼭 할 것을 적으려면 관리자 비밀번호가 필요해요." });
   }
@@ -159,6 +172,7 @@
   window.addEventListener("hashchange", () => { if (/^#?(home|checklist)?$/.test(location.hash)) refresh(); if (location.hash !== "#checklist") showEdit(false); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   (async function init() {
+    if (document.readyState !== "complete") await new Promise((r) => window.addEventListener("load", r, { once: true }));   // 직원 로그인 정보(staffpin.js)가 읽힌 뒤에
     for (let i = 0; i < 60; i++) { try { if (await window.Store.session()) break; } catch (e) {} await new Promise((r) => setTimeout(r, 500)); }
     refresh();
   })();
