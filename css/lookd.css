@@ -758,3 +758,7 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vman { padding: 0 18px;
   body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vgo { flex: 1 1 0; }
   body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vman { flex: 0 0 108px; padding: 0; }
 }
+
+/* 상품 입고: 주문 입고(확인) 줄을 메뉴 바로 아래, 카드 목록 위로 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-pend > .oc-bar { order: -2; background: #fff; border: 0; border-radius: 22px; box-shadow: 0 10px 24px rgba(120,80,0,.16); margin: 0 0 14px; padding: 16px 18px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-pend > #pend-cart { order: -1; margin-bottom: 14px; }
