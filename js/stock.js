@@ -99,11 +99,23 @@
     return `<div class="ld-chart"><div class="ld-lb"><span>거래처별 부족 품목</span><span>전체 ${cache.length}개</span></div><div class="ld-num">${lows.length}<s>개</s></div>
       <div class="ld-bars">${vs.map((v) => `<button type="button" data-lfv="${esc(v)}" class="${v === top ? "on" : ""}" title="${esc(v)} ${n(v)}개"><em>${n(v)}</em><i style="height:${Math.max(3, Math.round((n(v) / max) * 40))}px"></i><span>${esc(v)}</span></button>`).join("")}</div></div>`;
   }
+  // 🛒 선택한 구매처의 담기 버튼 줄 (D): 자동 담기가 되는 구매처는 「자동 담기」, 아니면 「링크 열기」. 실제 동작은 맨 아래 구매처 카드의 원래 버튼을 대신 눌러 줍니다.
+  function vendBar(lows) {
+    if (document.body.dataset.skin !== "d" || lowV === "전체") return "";
+    const auto = MAIN3.includes(lowV), n = lows.filter((p) => lowKey(p) === lowV).length;
+    return `<div class="ld-vbar"><div class="ld-vt"><b>${auto ? "📦" : "🔗"} ${esc(lowV)} · 부족 ${n}종</b><small>${auto ? "자동 담기가 연결된 구매처예요. 누르면 부족 품목이 장바구니에 담겨요" : "자동 담기가 없는 구매처예요. 링크로 열어서 담아 주세요"}</small></div>
+      <button type="button" class="ld-vgo" data-vproxy="main">${auto ? `🛒 ${esc(lowV)} 자동 담기` : "🔗 링크 열기"}</button><button type="button" class="ld-vman" data-vproxy="man">✋ 수동 담기</button></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vproxy]"); if (!b) return;
+    const card = [...document.querySelectorAll("#low-cards .vcard")].find((c) => c.dataset.lowv === lowV); if (!card) return;
+    const t = card.querySelector(b.dataset.vproxy === "man" ? ".cbtn.man" : ".cbtn:not(.man)"); if (t) t.click();
+  });
   function lfLow(rows) {
     const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p));
     const vs = vKeys().filter((v) => !vOff(v) && (lows.some((p) => lowKey(p) === v) || v === lowV));
     lfShown = rows.map((p) => p.id);
-    const chips = ldChart(lows, vs) + lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV);
+    const chips = ldChart(lows, vs) + lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV) + vendBar(lows);
     if (!rows.length) return chips + `<p class="muted">보여줄 부족 품목이 없습니다. 아래 "먼저 확인"에 있는 품목은 세어 주면 여기에 나옵니다.</p>`;
     return chips + `<ul class="lf-list${curView() === "frame" ? " frame" : ""}">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
       <div class="lf-top"><button type="button" class="lf-ic${lfSel.has(p.id) ? " on" : ""}" data-lfsel="${p.id}" aria-pressed="${lfSel.has(p.id)}" title="눌러서 선택">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="sc-photo none">📦</span>`}</button>

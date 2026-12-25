@@ -738,3 +738,23 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q .qb { width: 42px;
 body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list :is([data-pd-recv], [data-pd-pay]) { flex: 1 1 auto; min-width: max-content; min-height: 42px; padding: 0 14px !important; font-size: 14px !important; white-space: nowrap; }
 body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-x { font-size: 12px; white-space: nowrap; }
 body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q input, body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q b { font-size: 16px; }
+
+/* 부족재고: 선택한 구매처의 담기 버튼 줄 (PC 시안 A, 연한 크림색) + 폰 정돈 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar { display: flex; align-items: center; gap: 12px; background: #FFF3C9; border: 2px solid rgba(255,255,255,.65); border-radius: 18px; padding: 12px 18px; margin: 12px 0 4px; box-shadow: 0 8px 20px rgba(120,80,0,.16); }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vt { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vt b { display: block; font-size: 18px; color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vt small { display: block; font-size: 13px; color: #7A6A3A; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar button { flex: 0 0 auto; height: 46px; border: 0; border-radius: 14px; font-weight: 800; cursor: pointer; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vgo { padding: 0 22px; background: #333; color: #FCCE2B; font-size: 16px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vman { padding: 0 18px; background: #fff; color: #2B2B2B; font-size: 15px; font-weight: 700; }
+@media (hover: hover) { body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vgo:hover { background: #FCCE2B; color: #333; box-shadow: inset 0 0 0 2px #333; } body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vman:hover { background: #333; color: #FCCE2B; } }
+@media (max-width: 700px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock.view.is-active::before { display: none !important; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .ld-chart { display: none !important; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .stock-wrap { gap: 10px !important; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar { flex-wrap: wrap; padding: 12px 14px; margin: 8px 0 10px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vt { flex: 1 1 100%; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vt small { display: none; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vgo { flex: 1 1 0; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-vbar .ld-vman { flex: 0 0 108px; padding: 0; }
+}
