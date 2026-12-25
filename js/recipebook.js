@@ -69,7 +69,7 @@
   const countOf = (c, gs) => (c === "전체" ? gs.length : c === "신메뉴" ? gs.filter((g) => g.isNew).length : c === "소분표" || c === "사입표" ? extras.filter((e) => e.kind === "table" && e.cat === c).length : gs.filter((g) => g.cat === c).length);
   function visible(gs) {
     const s = q.trim().toLowerCase();
-    if (s) return gs.filter((g) => g.name.toLowerCase().includes(s) || g.items.some((r) => (r.steps || []).join(" ").toLowerCase().includes(s)));
+    if (s) return gs.filter((g) => window.StockData.qMatch(g.name.toLowerCase(), s) || g.items.some((r) => window.StockData.qMatch((r.steps || []).join(" ").toLowerCase(), s)));
     if (cat === "전체") return gs;
     if (cat === "신메뉴") return gs.filter((g) => g.isNew);
     return gs.filter((g) => g.cat === cat);
@@ -124,7 +124,7 @@
   function tables() {
     const s = q.trim().toLowerCase();
     return extras.filter((e) => e.kind === "table" && e.cat === cat).map((e) => {
-      const rows = (e.data.rows || []).filter((r) => !s || r.join(" ").toLowerCase().includes(s));
+      const rows = (e.data.rows || []).filter((r) => !s || window.StockData.qMatch(r.join(" ").toLowerCase(), s));
       return `<div class="rb-tbl"><h3>${esc(e.title)}</h3><div class="rb-tw"><table><thead><tr>${(e.data.header || []).map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="9" class="muted">없음</td></tr>`}</tbody></table></div></div>`;
     }).join("") || `<p class="muted">표가 없어요.</p>`;
   }

@@ -60,7 +60,7 @@
   function visible() {
     const s = q.trim().toLowerCase();
     let list = menus.map((m) => ({ m, s: stat(m) }))
-      .filter((x) => (cat === "전체" || catOf(x.m) === cat) && (!s || x.m.name.toLowerCase().includes(s)) && (!onlyBad || x.s.lv === "r"));
+      .filter((x) => (cat === "전체" || catOf(x.m) === cat) && (!s || window.StockData.qMatch(x.m.name.toLowerCase(), s)) && (!onlyBad || x.s.lv === "r"));
     const by = { rate: (a, b) => LVORD[a.s.lv] - LVORD[b.s.lv] || b.s.rate - a.s.rate, margin: (a, b) => (b.s.price - b.s.cost) - (a.s.price - a.s.cost), name: (a, b) => a.m.name.localeCompare(b.m.name, "ko") };
     return list.sort(by[sort]);
   }
@@ -181,7 +181,7 @@
   function renderPickList() {
     const el = root.querySelector("#cr-plist"); if (!el) return;
     const s = pickQ.trim().toLowerCase();
-    const list = freeRecipes().filter((r) => (pickCat === "전체" || r.cat === pickCat) && (!s || recName(r).toLowerCase().includes(s)));
+    const list = freeRecipes().filter((r) => (pickCat === "전체" || r.cat === pickCat) && (!s || window.StockData.qMatch(recName(r).toLowerCase(), s)));
     el.innerHTML = list.map((r) => `<button type="button" class="cr-pi" data-rid="${r.id}"><b>${esc(recName(r))}</b><small>${esc(r.cat)}</small></button>`).join("") || `<p class="muted" style="padding:10px">${recipes.length ? "남은 메뉴가 없어요. 직접 입력을 눌러 주세요." : "레시피 북이 비어 있어요. 직접 입력을 눌러 주세요."}</p>`;
   }
 
@@ -228,7 +228,7 @@
     const s = ingQ.trim().toLowerCase();
     if (!s) { el.innerHTML = ""; return; }
     const have = new Set(draft.components.map((c) => c.ic_id).filter(Boolean));
-    const list = ings.filter((ic) => !have.has(ic.id) && (ic.name + " " + (ic.category || "")).toLowerCase().includes(s)).slice(0, 12);
+    const list = ings.filter((ic) => !have.has(ic.id) && window.StockData.qMatch((ic.name + " " + (ic.category || "")).toLowerCase(), s)).slice(0, 12);
     el.innerHTML = list.map((ic) => { const u = ingUnit(ic), big = u && (u.unit === "g" || u.unit === "ml"); return `<button type="button" class="cr-ri" data-ic="${ic.id}"><b>${esc(ic.name)}</b><small>${u ? `${won(u.cost * (big ? 100 : 1))}/${big ? "100" + u.unit : u.unit}` : "가격 없음 (재료 원가 계산기에서 입력)"}</small></button>`; }).join("") || '<p class="muted" style="padding:8px">찾는 재료가 없어요. 아래 "직접 넣기"를 쓰세요.</p>';
   }
   async function saveDraft() {

@@ -175,7 +175,7 @@
     const cats = [...new Set(recipes.map((r) => r.category).filter(Boolean))];
     $("#rc-cats").innerHTML = chipsHtml([{ v: "", label: "🗂️ 전체" }, ...cats.map((c) => ({ v: c, label: window.UI.icon(c) + " " + c }))], rcCat);
     const q = $("#rc-search").value.trim().toLowerCase();
-    const rows = recipes.filter((r) => (!rcCat || r.category === rcCat) && (!q || (r.name + " " + (r.category || "")).toLowerCase().includes(q)));
+    const rows = recipes.filter((r) => (!rcCat || r.category === rcCat) && (!q || window.StockData.qMatch((r.name + " " + (r.category || "")).toLowerCase(), q)));
     $("#rc-list").innerHTML = rows.length ? rows.map((r) => `
       <li><details><summary>${window.UI.icon(r.category)} <b>${esc(r.name)}</b> ${r.category ? '<span class="badge">' + esc(r.category) + "</span>" : ""}</summary>
         ${r.ingredients ? `<p><b>재료</b><br />${esc(r.ingredients).replace(/\n/g, "<br />")}</p>` : ""}

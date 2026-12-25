@@ -129,7 +129,7 @@
     const q = $("#ic-search").value.trim().toLowerCase();
     const vl = vendors();
     if (vtab && !vl.includes(vtab)) vtab = "";
-    const base = rows.filter((r) => (!q || (r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase().includes(q)) && passFilter(r));
+    const base = rows.filter((r) => (!q || window.StockData.qMatch((r.name + " " + (r.category || "") + " " + (r.vendor || "")).toLowerCase(), q)) && passFilter(r));
     const list = base.filter((r) => !vtab || (r.vendor || "미지정") === vtab);
     const done = rows.filter(calc).length;
     $("#ic-stats").innerHTML = `<div class="sstat a"><div class="t">등록한 재료</div><div class="v">${rows.length}<small>종</small></div><div class="d">원가 계산기에 있는 상품</div></div>

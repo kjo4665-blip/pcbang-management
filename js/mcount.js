@@ -125,7 +125,7 @@
     ov.querySelector("#mc-catbtn").textContent = "▦ 분류 · " + catName() + " ▾";
   }
   function shown() {
-    return prods.filter((p) => (!cat || (cat === "__none" ? !p.cat : p.cat === cat)) && (!q || (p.name + " " + (p.cat || "")).toLowerCase().includes(q)));
+    return prods.filter((p) => (!cat || (cat === "__none" ? !p.cat : p.cat === cat)) && (!q || window.StockData.qMatch((p.name + " " + (p.cat || "")).toLowerCase(), q)));
   }
   const two = (n) => String(n).padStart(2, "0");
   const audTxt = (p) => { if (!p.audited_at) return "조사 기록 없음"; const d = new Date(p.audited_at); return (p.audited_by ? `<span>${esc(p.audited_by)}</span> ` : "") + `<span>${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}</span>`; };   // 마지막 조사자 · 날짜

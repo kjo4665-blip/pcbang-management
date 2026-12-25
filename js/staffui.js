@@ -22,7 +22,7 @@
   const docsTag = (e) => { const n = nKinds(e); return `<span class="stf-tag ${n >= 4 ? "good" : n ? "warn" : "bad"}">${n}/4</span>`; };
 
   function visible() {
-    return emps.filter((e) => (showOff || e.active) && (!q || e.name.includes(q)) && (chip === "all" || (chip === "health" ? needHealth(e) : needDocs(e))));
+    return emps.filter((e) => (showOff || e.active) && (!q || window.StockData.qMatch(e.name, q)) && (chip === "all" || (chip === "health" ? needHealth(e) : needDocs(e))));
   }
   function paint() {
     const act = emps.filter((e) => e.active), now = new Date(), ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
