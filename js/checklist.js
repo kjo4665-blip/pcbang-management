@@ -56,7 +56,7 @@
     $("#ck-list").innerHTML = tasks.map((t) => {
       const c = checks[t.id];
       const ok = c && c.done;
-      return `<li class="ck-item${ok ? " is-done" : ""}"><label><input type="checkbox" data-ck="${esc(t.id)}" ${ok ? "checked" : ""} style="flex:0" />
+      return `<li class="ck-item${ok ? " is-done" : ""}"><label><input type="checkbox" data-ck="${esc(t.id)}" ${ok ? "checked" : ""} />
         <span><b>${esc(t.title)}</b>${t.shift !== "common" ? ' <span class="badge">조별</span>' : ""}<br /><span class="muted">${fmt(t.detail)}</span>
         ${ok && c.actor ? `<br /><span class="muted">✔ ${esc(c.actor)} ${new Date(c.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>` : ""}</span></label>${thumbs(t, false)}</li>`;
     }).join("");
