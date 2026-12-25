@@ -15,13 +15,14 @@
   async function load() {
     const all = await Store.list(T, { order: "name", ascending: true });
     cache = all.filter((p) => !p.hidden); hiddenList = all.filter((p) => p.hidden);
-    await loadCj();
+    await loadCj(); await loadExtraCats();
     if (window.VendorUse) await window.VendorUse.load(true).catch(() => {});
     if (ordersLoaded) orders = await listOrders();   // 이미 불러온 뒤에는 최신으로 유지
     return cache;
   }
   // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
-  let cj = {}, cjShow = new Set(), ordInfo = {};   // ordInfo[상품id] = {at: 가장 오래된 주문 시각, paid: 결제 여부}
+  let cj = {}, cjShow = new Set(), ordInfo = {}, extraCats = [];   // extraCats: 상품 없이 미리 만들어 둔 분류 (store_settings.opts_json.extraCats)
+  const catList = (arr) => [...new Set([...arr, ...extraCats])].sort((a, b) => a.localeCompare(b, "ko"));   // ordInfo[상품id] = {at: 가장 오래된 주문 시각, paid: 결제 여부}
   // 🔎 초성 검색: "ㄱㅊㄱㄹ" → 고추가루, "고ㅊ" 처럼 섞어도 됩니다
   const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
   const choOf = (c) => { const n = c.charCodeAt(0) - 44032; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
@@ -348,7 +349,7 @@
   function renderLowHead() {
     const el = $("#low-cards"); if (!el) return;
     if (sub !== "low") {
-      const cs = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+      const cs = catList(cache.map((p) => p.cat).filter(Boolean));
       const sl = $("#low-cat"); if (sl) sl.innerHTML = `<option value="">분류 전체</option>` + cs.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join("");
       $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
       return;
@@ -366,7 +367,7 @@
     const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 삼마유통: ["sm", "🧊", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
     el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
     el.dataset.n = String(el.children.length - 1); el.classList.toggle("many", el.children.length > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
-    const cats = [...new Set(cache.filter(isLow).map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    const cats = catList(cache.filter(isLow).map((p) => p.cat).filter(Boolean));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
   }
@@ -389,6 +390,27 @@
   $("#stock-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-allv]"); if (!b) return; allV = b.dataset.allv; try { localStorage.setItem("pcb_allv", allV); } catch (x) {} render(); });
   $("#btn-mgtools").addEventListener("click", () => { const t = $("#mg-tools"); t.hidden = !t.hidden; $("#btn-mgtools").textContent = t.hidden ? "⚙️ 관리 도구 ▾" : "⚙️ 관리 도구 ▴"; });
   $("#low-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-lview]"); if (!b) return; if (sub === "low") { lowView = b.dataset.lview; try { localStorage.setItem("pcb_lowview", lowView); } catch (x) {} } else { allView = b.dataset.lview; try { localStorage.setItem("pcb_allview", allView); } catch (x) {} } render(); });
+  // ＋ 분류 추가: 상품이 없어도 분류를 미리 만들어 둡니다 (매장별로 저장)
+  async function loadExtraCats() {
+    try { const { data } = await Store.client().from("store_settings").select("opts_json").maybeSingle(); const v = data && data.opts_json && data.opts_json.extraCats; extraCats = Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : []; } catch (e) {}
+  }
+  async function saveExtraCats(list) {
+    const sb = Store.client();
+    const { data: row } = await sb.from("store_settings").select("user_id,opts_json").maybeSingle();
+    const all = Object.assign({}, (row && row.opts_json) || {}, { extraCats: list });
+    let er;
+    if (row) ({ error: er } = await sb.from("store_settings").update({ opts_json: all, updated_at: new Date().toISOString() }).eq("user_id", row.user_id));
+    else { const { data: s2 } = await sb.auth.getSession(); ({ error: er } = await sb.from("store_settings").insert({ user_id: s2.session.user.id, opts_json: all })); }
+    if (er) throw er;
+    extraCats = list;
+  }
+  const addCatBtn = $("#cat-add");
+  if (addCatBtn) addCatBtn.addEventListener("click", async () => {
+    const n = (prompt("새 분류 이름") || "").trim(); if (!n) return;
+    if (cache.some((p) => p.cat === n) || extraCats.includes(n)) return setMsg(`'${n}' 분류는 이미 있어요.`);
+    try { await saveExtraCats([...extraCats, n]); } catch (err) { return setMsg("분류 추가 실패: " + (err.message || err)); }
+    catFilter = ""; render(); setMsg(`'${n}' 분류를 추가했어요. 상품 수정에서 이 분류를 고르면 채워져요.`);
+  });
   $("#low-cat").addEventListener("change", (e) => { catFilter = e.target.value; render(); });
 
   function renderStats() {
@@ -441,7 +463,7 @@
       .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
       .filter((p) => !(sub === "low" && cjHide(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
     renderUnaud(q); renderCj(); renderOrd();
-    const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    const cats = catList(cache.map((p) => p.cat).filter(Boolean));
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
     // 구매처 책갈피 탭
     const vl = vendorList();
@@ -610,6 +632,7 @@
   function renderCatPick() {
     const q = ($("#pc-q").value || "").trim().toLowerCase();
     const cnt = new Map(); cache.forEach((p) => { if (p.cat) cnt.set(p.cat, (cnt.get(p.cat) || 0) + 1); });
+    extraCats.forEach((c) => { if (!cnt.has(c)) cnt.set(c, 0); });
     if (pcNew && !cnt.has(pcNew)) cnt.set(pcNew, 0);
     const cats = [...cnt.keys()].sort((a, b) => a.localeCompare(b, "ko")).filter((c) => qMatch(c.toLowerCase(), q));
     $("#pc-grid").innerHTML = cats.map((c) => `<button type="button" class="pc-tile${c === pcSel ? " is-sel" : ""}" data-pc="${esc(c)}"><b>${esc(c)}</b><small>${cnt.get(c)}개</small></button>`).join("") + '<button type="button" class="pc-tile pc-newbtn" data-pcnew="1">＋ 새 분류</button>';

@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=341" />
+  <link rel="stylesheet" href="css/style.css?v=342" />
   <link rel="stylesheet" href="css/lookf.css?v=8" />
   <link rel="stylesheet" href="css/lookd.css?v=19" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -374,7 +374,7 @@
                 <p class="muted hint">카드를 누르면 그 구매처만 보여요 · "전체" 카드를 누르면 모두 보여요</p>
               </div>
               <div class="sstats" id="stock-stats"></div>
-              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /><select id="low-cat" class="low-only"></select><span class="seg low-only" id="low-seg"><button type="button" data-lview="frame">🖼️ 액자형</button><button type="button" data-lview="list">📃 리스트형</button></span></div>
+              <div class="row"><input id="stock-search" placeholder="🔍 품목명 검색" /><select id="low-cat" class="low-only"></select><button type="button" id="cat-add" class="btn small low-only" title="새 분류 만들기">＋ 분류 추가</button><span class="seg low-only" id="low-seg"><button type="button" data-lview="frame">🖼️ 액자형</button><button type="button" data-lview="list">📃 리스트형</button></span></div>
               <div class="cat-tiles" id="stock-cats"></div>
               <div class="vtabs" id="stock-vendors"></div>
               
@@ -889,7 +889,7 @@
   <script defer src="js/catalog.js?v=63"></script>
   <script defer src="js/vendoruse.js?v=3"></script>
   <script defer src="js/qtystep.js?v=1"></script>
-  <script defer src="js/stock.js?v=169"></script>
+  <script defer src="js/stock.js?v=170"></script>
   <script defer src="js/numsel.js?v=1"></script>
   <script defer src="js/mcount.js?v=16"></script>
   <script defer src="js/auditlog.js?v=2"></script>

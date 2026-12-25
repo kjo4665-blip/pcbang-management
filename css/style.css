@@ -3242,3 +3242,6 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
   #work-table .lbl { min-width: 62px; }
   #work-table th:last-child:not(.lbl), #work-table td:last-child:not(:first-child) { min-width: 50px; }
 }
+
+/* ＋ 분류 추가 버튼: 재고현황·부족재고에서만 */
+#sv-list.is-low #cat-add.low-only, #sv-list.is-all #cat-add.low-only { display: inline-flex; align-items: center; flex: none; white-space: nowrap; }
