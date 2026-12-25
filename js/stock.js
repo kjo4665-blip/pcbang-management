@@ -85,15 +85,23 @@
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-one]"); if (b) addOne(b.dataset.one); });
   // ── 스타일 F 전용 화면 (부족 재고 카드 · 입고 확인 업체 버튼). 다른 스타일은 그대로입니다 ──
-  const isF = () => document.body.dataset.look === "f";
+  const isF = () => document.body.dataset.look === "f" || document.body.dataset.skin === "d";   // F·D 는 같은 카드 화면
   const lfQty = new Map(), lfSel = new Set();   // 다시 그려도 고른 개수·선택이 유지됩니다
   let lfPend = "전체", lfShown = [];
   const lfChips = (attr, list, cur) => `<div class="lf-chips">${list.map(([k, label]) => `<button type="button" class="lf-chip${k === cur ? " on" : ""}" ${attr}="${esc(k)}">${esc(label)}</button>`).join("")}</div>`;
+  // 스타일 D: 거래처별 부족 품목 막대그래프 (막대를 누르면 그 거래처만)
+  function ldChart(lows, vs) {
+    if (document.body.dataset.skin !== "d") return "";
+    const n = (v) => lows.filter((p) => lowKey(p) === v).length, max = Math.max(1, ...vs.map(n));
+    const top = lowV === "전체" ? vs.reduce((m, v) => (n(v) > n(m) ? v : m), vs[0]) : lowV;   // 전체일 땐 가장 많은 거래처를 진하게
+    return `<div class="ld-chart"><div class="ld-lb"><span>거래처별 부족 품목</span><span>전체 ${cache.length}개</span></div><div class="ld-num">${lows.length}<s>개</s></div>
+      <div class="ld-bars">${vs.map((v) => `<button type="button" data-lfv="${esc(v)}" class="${v === top ? "on" : ""}" title="${esc(v)} ${n(v)}개"><em>${n(v)}</em><i style="height:${Math.max(3, Math.round((n(v) / max) * 40))}px"></i><span>${esc(v)}</span></button>`).join("")}</div></div>`;
+  }
   function lfLow(rows) {
     const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p));
     const vs = vKeys().filter((v) => !vOff(v) && (lows.some((p) => lowKey(p) === v) || v === lowV));
     lfShown = rows.map((p) => p.id);
-    const chips = lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV);
+    const chips = ldChart(lows, vs) + lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV);
     if (!rows.length) return chips + `<p class="muted">보여줄 부족 품목이 없습니다. 아래 "먼저 확인"에 있는 품목은 세어 주면 여기에 나옵니다.</p>`;
     return chips + `<ul class="lf-list">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
       <div class="lf-top"><button type="button" class="lf-ic${lfSel.has(p.id) ? " on" : ""}" data-lfsel="${p.id}" aria-pressed="${lfSel.has(p.id)}" title="눌러서 선택">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="sc-photo none">📦</span>`}</button>

@@ -3191,39 +3191,14 @@ body[data-skin="c"]:not(#x):not(#y) :is(.cbtn,.sc-onebtn):not(.gy):not(.man):not
 body[data-skin="c"]:not(#x):not(#y) :is(.cbtn.gy,.cbtn.man){background:#f2f4f6!important;box-shadow:none!important;border-radius:14px!important;color:#4e5968!important}
 body[data-skin="c"]:not(#x):not(#y) #sv-list.is-low .lh-n{color:#3182f6!important}
 
-/* ===== D = 국민은행 느낌 ===== */
-body[data-skin="d"]:not(#x):not(#y){--bg:#f5f4f1;--card:#fff;--text:#26221d;--line:#e3dfd6;--accent:#8a6500;--skin-bar:#fff;--skin-nav:#60584c;--skin-tint:#fff;--skin-soft:#f5f4f1;--skin-btn:#ffbc00;--skin-on:#26221d;--skin-mut:#6e665a}
-body[data-skin="d"]:not(#x):not(#y) .topbar{background:#fff!important;border-bottom:4px solid #ffbc00!important}
-body[data-skin="d"]:not(#x):not(#y) .topbar :is(.brand-name,.brand-sub,.se-btn,.muted){color:#26221d!important}
-body[data-skin="d"]:not(#x):not(#y) .topbar :is(.btn,.theme-btn){background:#fff!important;border:1px solid #d9d4c8!important;color:#60584c!important;border-radius:6px!important}
-body[data-skin="d"]:not(#x):not(#y) .topbar .ico{filter:grayscale(1) opacity(.7)!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs{background:#60584c!important;border-color:#60584c!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs :is(.tab,.tab-grp){color:#fff!important;border-radius:6px!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs .tab-grp.skin-open{background:#ffbc00!important;color:#26221d!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs .skin-br::after{background:#fff!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs .tab.skin-sub{color:#60584c!important}
-body[data-skin="d"]:not(#x):not(#y) #tabs .tab.skin-sub.is-active{background:#fff3cc!important;color:#26221d!important;box-shadow:inset 0 -3px #ffbc00}
-body[data-skin="d"]:not(#x):not(#y) #stock-sub{border-radius:8px!important}
-body[data-skin="d"]:not(#x):not(#y) #stock-sub .sub{border-radius:6px!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .vcards.five{background:#fff;border-top:2px solid #60584c;gap:0!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .vcard{border:0!important;border-bottom:1px solid #e3dfd6!important;border-radius:0!important;box-shadow:none!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .vcard.sel{background:#fff8e1!important;box-shadow:inset 4px 0 #ffbc00!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .vg-head{background:#fff!important;box-shadow:none!important;border-radius:0!important;border-top:2px solid #60584c!important;border-bottom:1px solid #e3dfd6!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .scard{background:#fff!important;padding-inline:16px!important}
-body[data-skin="d"]:not(#x):not(#y) :is(.cbtn,.sc-onebtn):not(.gy):not(.man):not(.ok){background:#ffbc00!important;color:#26221d!important;border-radius:6px!important}
-body[data-skin="d"]:not(#x):not(#y) :is(.cbtn.gy,.cbtn.man){background:#fff!important;box-shadow:inset 0 0 0 1px #bdb6a8!important;border-radius:6px!important;color:#60584c!important}
-body[data-skin="d"]:not(#x):not(#y) .sc-onebtn.ok{border-radius:6px!important}
-body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low .lh-n{color:#26221d!important}
+/* D 는 css/lookd.css */
 /* 고른 버튼·관리자 모드·폰 메뉴 선택 표시 */
 body[data-skin="c"]:not(#x):not(#y) .topbar .theme-btn.is-active { background: #3182f6 !important; color: #fff !important; }
-body[data-skin="d"]:not(#x):not(#y) .topbar .theme-btn.is-active { background: #ffbc00 !important; border-color: #ffbc00 !important; color: #26221d !important; }
 body[data-skin="c"]:not(#x):not(#y) #tabs :is(.pc-admin, .nav-sort) { color: #6b7684 !important; border-color: #d1d6db !important; }
 body[data-skin="c"]:not(#x):not(#y) #tabs .tab.is-active { background: #e8f3ff !important; color: #1b64da !important; }
-body[data-skin="d"]:not(#x):not(#y) #tabs .tab.is-active:not(.skin-sub) { background: #ffbc00 !important; color: #26221d !important; }
 
 /* C·D: 화면 곳곳에 주황으로 고정돼 있던 색을 테마 색으로 (경고·직원·근무 색처럼 뜻이 있는 색은 그대로) */
 body[data-skin="c"] { --brand: #3182f6; --brand-on: #fff; --brand-soft: #e8f3ff; --brand-ink: #1b64da; }
-body[data-skin="d"] { --brand: #ffbc00; --brand-on: #26221d; --brand-soft: #fff6d6; --brand-ink: #60584c; }
 body[data-skin]:not(#x) :is(.hm-hero, .st2-hero, #chat-fab, .cph-go, .btn.sc-b.pri, .vg-cols .vc.on, .cl-chip.on, .pill.sel, .cat-tile.is-active, .cph-chip.on, .btn.primary) { background: var(--brand) !important; border-color: var(--brand) !important; color: var(--brand-on) !important; box-shadow: none; }
 body[data-skin]:not(#x) :is(.hm-hero, .st2-hero, #chat-fab, .cat-tile.is-active, .pill.sel) * { color: var(--brand-on) !important; }
 body[data-skin]:not(#x) :is(.hm-tempty, .cph-note, .cph-seg, .rb-note, .cs-res.main, .t.inc, .sstat.c) { background: var(--brand-soft) !important; border-color: var(--brand) !important; }

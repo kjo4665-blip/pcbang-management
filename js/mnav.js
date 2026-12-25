@@ -36,7 +36,7 @@
     more.onclick = () => { const o = sheet.hidden; sheet.hidden = !o; back.hidden = !o; };
     if (rest.length) bar.appendChild(more);
     rest.forEach(el => sheet.appendChild(item(el, "ms")));
-    if (rest.length) sheet.appendChild(lookButton());
+    if (rest.length) { sheet.appendChild(dButton()); sheet.appendChild(lookButton()); }
   }
   // 폰에는 위쪽 스타일 버튼(A~F)이 숨겨져 있어서, 여기서 F 를 켜고 끕니다 (이 폰에만 저장)
   function lookButton() {
@@ -53,6 +53,20 @@
       try { on ? localStorage.setItem("pcbang.mobileF", "off") : localStorage.removeItem("pcbang.mobileF"); } catch (e) {}
       close();
       const t = document.querySelector('.theme-btn[data-set-theme="' + to + '"]'); if (t) t.click();
+      setTimeout(paint, 120);
+    };
+    return b;
+  }
+  // 폰에서 D 스타일 켜고 끄기 (이 폰에만 저장)
+  function dButton() {
+    const on = document.body.dataset.skin === "d";
+    const b = document.createElement("button"); b.type = "button"; b.className = "ms";
+    b.innerHTML = '<span class="mi">🎨</span><span class="ml"></span>';
+    b.children[1].textContent = on ? "D 스타일 끄기" : "D 스타일 켜기";
+    b.onclick = () => {
+      try { on ? localStorage.removeItem("pcbang.mobileF") : localStorage.setItem("pcbang.mobileF", "off"); } catch (e) {}
+      close();
+      const t = document.querySelector('.theme-btn[data-set-theme="' + (on ? "f" : "d") + '"]'); if (t) t.click();
       setTimeout(paint, 120);
     };
     return b;

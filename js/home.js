@@ -106,6 +106,8 @@
       btn("order", "🛒", "주문하기", "order");
       btn("recv", "🚚", "입고확인", "stock", "paid");
       window.HomeTiles && window.HomeTiles.render(T);
+      window.HomeData = { cash: lastCash || null, low: low.length, total: prods.filter((p) => !p.hidden).length, working: working.length, waiting: known ? waiting.length : null, notices: noticeAll.length, repairs: reps.length, todos };
+      window.dispatchEvent(new Event("homedata"));
 
       const rows = [
         ...reps.map((r) => `<li class="hm-link" data-go="repair" data-focus="${esc(r.pc + "번")}|${esc(String(r.pc))}"><span class="hm-delta down">고장</span><span class="hm-mv"><b>${r.pc}번 PC</b><span class="muted">${esc(r.description || "")}</span></span></li>`),

@@ -1,4 +1,4 @@
-// 스타일 F: 화면의 이모지를 시안의 선 아이콘으로 보이게 표시만 붙입니다. 글자(textContent)는 그대로라서 다른 스타일·메뉴 동작은 그대로입니다.
+// 스타일 F·D: 화면의 이모지를 시안의 선 아이콘으로 보이게 표시만 붙입니다. 글자(textContent)는 그대로라서 다른 스타일·메뉴 동작은 그대로입니다.
 (function () {
   const MAP = {"🙈": "ban", "🎨": "gear", "🔴": "out", "📸": "camera", "📗": "save", "📄": "save", "📜": "list", "🏭": "store", "🌐": "store", "👤": "user", "🕒": "clock", "⬇": "inbox", "↗": "out", "✎": "edit", "✏": "edit", "🚫": "ban", "🔎": "search", "📃": "list", "🏠": "home", "🏪": "store", "📦": "box", "💬": "chat", "📅": "cal", "🗓": "cal", "☰": "more", "💰": "won", "📢": "bell", "🔔": "bell", "🟢": "clock", "⏱": "clock", "🕘": "clock", "🖥": "pc", "⚠": "alert", "📋": "list", "📝": "list", "🛒": "cart", "🛍": "cart", "🚚": "truck", "✅": "check", "👥": "user", "🛠": "tool", "🔑": "lock", "🔓": "lock", "🧾": "card", "💳": "card", "📖": "book", "🍳": "book", "🥣": "box", "🧮": "chart", "📊": "chart", "🖼": "image", "💡": "bulb", "📮": "mail", "❓": "alert", "🔄": "refresh", "💾": "save", "📥": "inbox", "📬": "mail", "🚪": "out", "⚙": "gear"};
   const keys = Object.keys(MAP);
@@ -35,7 +35,7 @@
     else { const c = root.querySelector("#clock-now"); if (c) clock(c); }
   }
   const dirty = new Set(); let pending = false;
-  const on = () => document.body.dataset.look === "f";
+  const on = () => document.body.dataset.look === "f" || document.body.dataset.skin === "d";   // D 도 선 아이콘
   function run() {
     pending = false;
     if (on()) dirty.forEach((el) => { if (el.isConnected) scan(el); });
@@ -43,6 +43,6 @@
   }
   const add = (el) => { if (!el || el.nodeType !== 1) return; dirty.add(el); if (!pending) { pending = true; requestAnimationFrame(run); } };
   new MutationObserver((list) => { if (on()) list.forEach((m) => add(m.target)); }).observe(document.body, { subtree: true, childList: true });
-  new MutationObserver(() => { if (on()) add(document.body); }).observe(document.body, { attributes: true, attributeFilter: ["data-look"] });
+  new MutationObserver(() => { if (on()) add(document.body); }).observe(document.body, { attributes: true, attributeFilter: ["data-look", "data-skin"] });
   if (on()) add(document.body);
 })();
