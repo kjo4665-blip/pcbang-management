@@ -672,3 +672,16 @@ body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-sub { position: absolute;
   body[data-skin="d"]:not(#x):not(#y) #view-stock .stock-main { min-width: 0; }
 }
 body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic:not(.on) { background: #fff !important; }
+
+/* 머리글 시안 B: 진한 띠 + 노란 글씨, 화면 제목은 진한 알약 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar { background: #333 !important; margin: 0 !important; padding: 14px var(--ld-side, 14px) !important; border: 0 !important; box-shadow: 0 8px 20px rgba(60,40,0,.22) !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar .brand-name { background: none !important; padding: 0 !important; font-size: 21px !important; color: #FCCE2B !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar :is(.brand-sub, .se-btn, .muted) { color: #d9d9d9 !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar #brand-logo { width: 52px; height: 52px; object-fit: cover; border-radius: 14px; border: 2px solid #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar :is(.btn, .theme-btn) { background: rgba(255,255,255,.14) !important; color: #fff !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar .theme-btn.is-active { background: #FCCE2B !important; color: #333 !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar .ico { filter: brightness(0) invert(1) !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) :is(#view-attendance, #view-settle, #view-chat, #view-stock).view.is-active::before { width: max-content; max-width: 100%; box-sizing: border-box; height: 60px; line-height: 60px; padding: 0 30px 0 68px; border-radius: 99px; background-color: #333; background-position: 9px center; background-size: 44px 44px; color: #FCCE2B; box-shadow: 0 8px 18px rgba(60,40,0,.22); }
+@media (max-width: 700px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z) :is(#view-attendance, #view-settle, #view-chat, #view-stock).view.is-active::before { height: 52px; line-height: 52px; padding: 0 22px 0 60px; font-size: 22px; background-size: 38px 38px; }
+}
