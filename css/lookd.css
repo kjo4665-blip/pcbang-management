@@ -587,3 +587,11 @@ body[data-skin="d"]:not(#x):not(#y) .view .bd-ck { border-color: #D5D9DE; }
 @media (min-width: 1100px) and (max-width: 1399px) {
   body[data-skin="d"]:not(#x):not(#y):not(.pc-normal) #tabs:not(.ml-on) :is(.tab, .tab-grp):not(.skin-sub) { padding-left: 7px !important; padding-right: 7px !important; font-size: 13px !important; }
 }
+
+/* PC·태블릿: 재고 하위 메뉴는 왼쪽 세로 대신 위쪽 가로 메뉴 */
+@media (min-width: 701px) {
+  body[data-skin="d"]:not(#x):not(#y) .view .stock-wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  body[data-skin="d"]:not(#x):not(#y) .view #stock-sub { position: static; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; overflow: visible; padding: 8px !important; }
+  body[data-skin="d"]:not(#x):not(#y) .view #stock-sub .subnav-title { display: none; }
+  body[data-skin="d"]:not(#x):not(#y) .view #stock-sub .sub { flex: 0 0 auto; width: auto; justify-content: center; padding: 10px 18px; }
+}
