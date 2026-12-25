@@ -652,3 +652,16 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-l
   body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act .btn { padding: 6px 5px !important; font-size: 11px !important; letter-spacing: -.3px; }
   body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .scard:not(#sv-list.is-low .scard) .sc-act { gap: 0 !important; }
 }
+
+/* 부족재고·입고확인: 위 메뉴와 같은 폭 */
+body[data-skin="d"]:not(#x):not(#y) #app #sv-list.card.is-low, body[data-skin="d"]:not(#x):not(#y) #app #sv-pend.card { max-width: none !important; width: 100% !important; margin-inline: 0 !important; }
+
+/* 부족재고 액자형: 이름 위, 사진 크게 */
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-card { position: relative; justify-content: space-between; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-top { flex-direction: column; align-items: stretch; gap: 10px; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-nm { order: -1; flex: none; align-items: center; text-align: center; padding: 26px 0 0; min-height: 66px; word-break: keep-all; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic { width: 100%; height: auto; aspect-ratio: 3 / 2; background: #fff; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic img { object-fit: contain; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-ic.on { background: #3A3A3A; }
+body[data-skin="d"]:not(#x):not(#y) .lf-list.frame .lf-sub { position: absolute; top: 10px; right: 10px; }

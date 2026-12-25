@@ -103,7 +103,7 @@
     lfShown = rows.map((p) => p.id);
     const chips = ldChart(lows, vs) + lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV);
     if (!rows.length) return chips + `<p class="muted">보여줄 부족 품목이 없습니다. 아래 "먼저 확인"에 있는 품목은 세어 주면 여기에 나옵니다.</p>`;
-    return chips + `<ul class="lf-list">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
+    return chips + `<ul class="lf-list${curView() === "frame" ? " frame" : ""}">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
       <div class="lf-top"><button type="button" class="lf-ic${lfSel.has(p.id) ? " on" : ""}" data-lfsel="${p.id}" aria-pressed="${lfSel.has(p.id)}" title="눌러서 선택">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="sc-photo none">📦</span>`}</button>
         <div class="lf-nm"><b>${esc(p.name)}</b><small>${esc(p.cat || "분류 없음")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small></div>
         <span class="lf-sub"><button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈</button></span></div>
@@ -220,9 +220,9 @@
   });
 
   let vendorTab = "";
-  let lowV = "전체", lowView = "frame", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
-  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = localStorage.getItem("pcb_lowview") === "list" ? "list" : "frame"; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = ["list", "text"].includes(localStorage.getItem("pcb_pendview")) ? localStorage.getItem("pcb_pendview") : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
-  const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView : allView), newUI = () => sub === "low" || sub === "all";
+  let lowV = "전체", lowView = "", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
+  try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = ["list", "frame"].includes(localStorage.getItem("pcb_lowview")) ? localStorage.getItem("pcb_lowview") : ""; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = ["list", "text"].includes(localStorage.getItem("pcb_pendview")) ? localStorage.getItem("pcb_pendview") : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
+  const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView || (isF() ? "list" : "frame") : allView), newUI = () => sub === "low" || sub === "all";
   const MAIN3 = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 삼마유통: "#3f6fb5", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
   const vKeys = () => [...MAIN3, ...vendorList().filter((v) => !MAIN3.includes(v))];   // 화면에 보일 구매처 전부

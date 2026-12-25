@@ -304,3 +304,13 @@ body[data-look="f"] .must-box { border: 2px solid #c0392b !important; background
 body[data-look="f"] .must-box h3, body[data-look="f"] .must-box h3 em { color: #c0392b !important; }
 body[data-look="f"] .must-open { border: 2px solid #c0392b !important; color: #c0392b !important; background: #fdf0ec !important; }
 body[data-look="f"] .must-box .must-item.is-done b { color: #9a8c7a !important; }
+
+/* 부족재고 액자형: 이름 위, 사진 크게 */
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-card { position: relative; justify-content: space-between; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-top { flex-direction: column; align-items: stretch; gap: 10px; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-nm { order: -1; flex: none; align-items: center; text-align: center; padding: 26px 0 0; min-height: 66px; word-break: keep-all; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-ic { width: 100%; height: auto; aspect-ratio: 3 / 2; background: #fff; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-ic img { object-fit: contain; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-ic.on { background: #3A3A3A; }
+body[data-look="f"]:not(#x):not(#y) .lf-list.frame .lf-sub { position: absolute; top: 10px; right: 10px; }
