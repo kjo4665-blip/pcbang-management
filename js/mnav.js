@@ -50,6 +50,7 @@
         if (on) to = localStorage.getItem("pcbang.beforeF") || "a";
         else localStorage.setItem("pcbang.beforeF", localStorage.getItem("pcbang.theme") || "a");
       } catch (e) { if (on) to = "a"; }
+      try { on ? localStorage.setItem("pcbang.mobileF", "off") : localStorage.removeItem("pcbang.mobileF"); } catch (e) {}
       close();
       const t = document.querySelector('.theme-btn[data-set-theme="' + to + '"]'); if (t) t.click();
       setTimeout(paint, 120);
