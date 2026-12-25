@@ -595,3 +595,28 @@ body[data-skin="d"]:not(#x):not(#y) .view .bd-ck { border-color: #D5D9DE; }
   body[data-skin="d"]:not(#x):not(#y) .view #stock-sub .subnav-title { display: none; }
   body[data-skin="d"]:not(#x):not(#y) .view #stock-sub .sub { flex: 0 0 auto; width: auto; justify-content: center; padding: 10px 18px; }
 }
+
+/* 홈 정리: 빈 구멍·중복·점선칸 없애고 같은 폭 4칸 / 2칸으로 */
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tcell:has(> .hm-tile[data-key="cash"]) { display: none; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tcell.empty ~ .hm-tcell.empty { display: none; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tcell .hm-tile { background: #fff !important; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell:has(> .hm-todo) { display: none; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell.empty ~ .hm-cell.empty { display: none; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell.empty { grid-column: 1 / -1; min-height: 0; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell.empty .hm-pick-empty { min-height: 48px; height: 48px; background: rgba(255,255,255,.45); border: 0; border-radius: 99px; color: #5b4a00; }
+@media (min-width: 761px) {
+  body[data-skin="d"]:not(#x):not(#y) #view-home .hm-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+}
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell > .card { max-height: 520px; overflow-y: auto; height: 100%; box-sizing: border-box; margin: 0; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-board .hm-h { display: flex; align-items: center; gap: 10px; padding-right: 84px; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-board .hm-h .hm-more { margin-left: auto; }
+@media (min-width: 1100px) {
+  body[data-skin="d"]:not(#x):not(#y) .view .ld-home > .ld-hero { justify-content: space-between; gap: 18px; padding: 26px 24px; }
+  body[data-skin="d"]:not(#x):not(#y) .view .ld-home > .ld-sheet { padding-top: 18px; box-shadow: var(--ld-shadow); }
+  body[data-skin="d"]:not(#x):not(#y) .view .ld-home > .ld-sheet::before { display: none; }
+}
+body[data-skin="d"]:not(#x):not(#y) .ld-ic svg { width: 22px; height: 22px; fill: none; stroke: #3A3A3A; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell > .card { scrollbar-width: thin; scrollbar-color: #E3E6EA transparent; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-cell > .hm-pick:not(.hm-pick-empty) { top: 16px; right: 18px; border: 0; background: #F4F5F7; color: #4E5968; font-weight: 700; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tempty { border: 0; border-radius: 26px; background: rgba(255,255,255,.45) !important; color: #5b4a00; }
+body[data-skin="d"]:not(#x):not(#y) #view-home .hm-tempty small { color: #5b4a00; }
