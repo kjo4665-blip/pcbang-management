@@ -685,3 +685,6 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) :is(#view-attendance, #view-settle, 
 @media (max-width: 700px) {
   body[data-skin="d"]:not(#x):not(#y):not(#z) :is(#view-attendance, #view-settle, #view-chat, #view-stock).view.is-active::before { height: 52px; line-height: 52px; padding: 0 22px 0 60px; font-size: 22px; background-size: 38px 38px; }
 }
+
+/* 띠와 메뉴 사이 간격 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) .topbar { margin: 0 0 16px !important; }
