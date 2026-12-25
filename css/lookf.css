@@ -221,6 +221,9 @@ body[data-look="f"] .chat-head { background: transparent !important; }
 body[data-look="f"]:has(#view-chat.is-active) .chat-fab { display: none; }
 @media (max-width: 759px) {
   body[data-look="f"] .topbar { flex-wrap: wrap; row-gap: 8px; }
+  body[data-look="f"] .brand-name { flex: 0 0 auto; margin-right: 26px; font-size: 16px; }
+  body[data-look="f"] #btn-chatauto { order: 99; margin-left: auto; }
+  body[data-look="f"] .chat-in .chat-ic .lf-e { display: none; }
   body[data-look="f"] #view-chat .chat-head .muted { display: none; }
   body[data-look="f"] #view-chat .chat-head { gap: 6px; padding-bottom: 6px; }
   body[data-look="f"] #view-chat .chat-head :is(b, .btn) { padding: 6px 10px; font-size: 12px; }
