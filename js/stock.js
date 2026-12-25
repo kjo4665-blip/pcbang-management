@@ -21,7 +21,7 @@
     return cache;
   }
   // 🛒 자동 담기 결과: 최근 24시간 안에 담음/실패/중복/품절/확인필요가 된 품목은 부족 목록에서 빼고 따로 모아 보여 줍니다.
-  let cj = {}, cjShow = new Set();
+  let cj = {}, cjShow = new Set(), ordInfo = {};   // ordInfo[상품id] = {at: 가장 오래된 주문 시각, paid: 결제 여부}
   // 🔎 초성 검색: "ㄱㅊㄱㄹ" → 고추가루, "고ㅊ" 처럼 섞어도 됩니다
   const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
   const choOf = (c) => { const n = c.charCodeAt(0) - 44032; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
@@ -41,8 +41,10 @@
       const m = {};
       (data || []).forEach((j) => { if (!j.product_id) return; if (j.status === "skipped" && /중지/.test(j.note || "")) return; m[j.product_id] = j; });
       try { // 물건이 아직 안 들어온 주문(결제 전·후 모두)이 있는 품목도 처리된 것으로 봅니다
-        const od = await Store.shared("openOrders", () => Store.client().from("orders").select("product_id,amount,received_qty").eq("cancelled", false).eq("received", false).limit(1000));
-        (od.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) m[o.product_id] = { product_id: o.product_id, status: "ordered", note: "주문함·입고 기다리는 중" }; });
+        const od = await Store.shared("openOrders", () => Store.client().from("orders").select("product_id,amount,received_qty,created_at,paid").eq("cancelled", false).eq("received", false).limit(1000));
+        const oi = {};
+        (od.data || []).forEach((o) => { if (o.product_id && Number(o.amount) > Number(o.received_qty || 0)) { m[o.product_id] = { product_id: o.product_id, status: "ordered", note: "주문함·입고 기다리는 중" }; const x = oi[o.product_id]; oi[o.product_id] = { at: x && x.at < o.created_at ? x.at : o.created_at, paid: !!(x && x.paid) || !!o.paid }; } });
+        ordInfo = oi;
       } catch (e) {}
       cj = m;
     } catch (e) { cj = {}; }
@@ -146,6 +148,15 @@
     const bad = list.filter((p) => ["failed", "review", "soldout"].includes(cj[p.id].status)).length;
     box.innerHTML = `<details${bad ? " open" : ""}><summary>🛒 자동 담기 처리됨 <b class="cj-n">${list.length}</b>품목${bad ? ` · <span class="cj-bad">확인 필요 ${bad}</span>` : ""} <span class="muted">(이미 담았거나 주문해서 목록·개수에서 뺐어요)</span> <button type="button" class="btn small danger hide-adm cj-clr" data-cjclear="1">🗑 처리된 품목 전체 지우기</button></summary>
       <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc(/^FGPICK:/.test(cj[p.id].note || "") ? "푸드가이드 후보가 여러 개예요 — 「목록에 다시 올리기」 후 자동 담기를 다시 눌러 고르세요" : (cj[p.id].note || "").slice(0, 40))}</small><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button><button type="button" class="btn small danger hide-adm" data-cjdel="${p.id}">🗑 목록에서 지우기</button></span></div>`).join("")}</div></details>`;
+  }
+  // 📥 주문하고 입고를 기다리는 중인 부족 품목: 부족 목록에서 빠져 있던 것을 따로 보여 주고, 잘못 빠진 건 다시 올릴 수 있게 합니다
+  function renderOrd() {
+    const box = $("#ord-box"); if (!box) return;
+    const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status === "ordered" && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV)).sort((a, b) => String((ordInfo[a.id] || {}).at || "").localeCompare(String((ordInfo[b.id] || {}).at || ""))) : [];
+    box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
+    const age = (id) => { const at = (ordInfo[id] || {}).at; if (!at) return "주문 기록 있음"; const d = Math.floor((Date.now() - new Date(at)) / 864e5); return d < 1 ? "오늘 주문" : `${d}일 전 주문`; };
+    box.innerHTML = `<details><summary>📥 주문하고 입고 기다리는 중 <b class="cj-n">${list.length}</b>품목 <span class="muted">(입고 확인을 하면 사라져요 · 잘못 빠진 건 「다시 올리기」)</span></summary>
+      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><small class="muted">${esc(p.vendor || "미지정")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small><span class="cj-st st-ordered">${esc(age(p.id))} · ${(ordInfo[p.id] || {}).paid ? "결제 완료" : "결제 전"}</span><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">다시 부족 목록에 올리기</button></span></div>`).join("")}</div></details>`;
   }
   // 🙈 숨기기 / 꺼내기 — 이 매장에서 안 쓰는 상품. 숨기면 재고 체크·부족 알림·발주·재고조사에서 빠지고, 수량은 그대로 둡니다.
   const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
@@ -417,7 +428,7 @@
       .filter((p) => (q && sub !== "low") || !catFilter || (p.cat || "") === catFilter)
       .filter((p) => !(sub === "low" && !p.audited_at && isLow(p)))
       .filter((p) => !(sub === "low" && cjHide(p)));   // 조사 기록이 없는 부족 품목은 위 「먼저 확인」 칸으로
-    renderUnaud(q); renderCj();
+    renderUnaud(q); renderCj(); renderOrd();
     const cats = [...new Set(cache.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
     // 구매처 책갈피 탭
