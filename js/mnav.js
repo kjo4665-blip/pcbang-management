@@ -36,6 +36,25 @@
     more.onclick = () => { const o = sheet.hidden; sheet.hidden = !o; back.hidden = !o; };
     if (rest.length) bar.appendChild(more);
     rest.forEach(el => sheet.appendChild(item(el, "ms")));
+    if (rest.length) sheet.appendChild(lookButton());
+  }
+  // 폰에는 위쪽 스타일 버튼(A~F)이 숨겨져 있어서, 여기서 F 를 켜고 끕니다 (이 폰에만 저장)
+  function lookButton() {
+    const on = document.body.dataset.look === "f";
+    const b = document.createElement("button"); b.type = "button"; b.className = "ms";
+    b.innerHTML = '<span class="mi">🎨</span><span class="ml"></span>';
+    b.children[1].textContent = on ? "F 스타일 끄기" : "F 스타일 켜기";
+    b.onclick = () => {
+      let to = "f";
+      try {
+        if (on) to = localStorage.getItem("pcbang.beforeF") || "a";
+        else localStorage.setItem("pcbang.beforeF", localStorage.getItem("pcbang.theme") || "a");
+      } catch (e) { if (on) to = "a"; }
+      close();
+      const t = document.querySelector('.theme-btn[data-set-theme="' + to + '"]'); if (t) t.click();
+      setTimeout(paint, 120);
+    };
+    return b;
   }
   let t; const soon = () => { clearTimeout(t); t = setTimeout(paint, 80); };
   back.onclick = close;
