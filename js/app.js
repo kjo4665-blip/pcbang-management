@@ -29,8 +29,9 @@
   // ---- 스타일(테마) 전환, 기기별 저장 ----
   const THEME_KEY = "pcbang.theme";
   function setTheme(name) {
-    const skin = name === "c" || name === "d" ? name : "";   // C(토스 느낌)·D(국민 느낌)는 A 화면 위에 덧입히는 스타일
-    document.body.dataset.theme = skin ? "a" : name;
+    const skin = name === "c" || name === "d" ? name : "";
+    if (name === "f") document.body.dataset.look = "f"; else delete document.body.dataset.look;   // F 는 A 배치에 색·모양·아이콘만 덧입힘 (css/lookf.css)   // C(토스 느낌)·D(국민 느낌)는 A 화면 위에 덧입히는 스타일
+    document.body.dataset.theme = skin || name === "f" ? "a" : name;
     if (skin) document.body.dataset.skin = skin; else delete document.body.dataset.skin;
     window.dispatchEvent(new Event("skinchange"));
     $$(".theme-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.setTheme === name));
@@ -40,7 +41,7 @@
   let savedTheme = null;
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
   const wantTheme = savedTheme || cfg.defaultTheme || "a";
-  setTheme(["b", "c", "d"].includes(wantTheme) ? wantTheme : "a");
+  setTheme(["b", "c", "d", "f"].includes(wantTheme) ? wantTheme : "a");
 
   // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
   function showTab(name) {

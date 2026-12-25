@@ -63,6 +63,7 @@
         [...document.querySelectorAll('link[rel="stylesheet"]')].forEach((l) => { const k = w.document.createElement("link"); k.rel = "stylesheet"; k.href = l.href; w.document.head.appendChild(k); });
       }
       try { w.document.body.dataset.theme = document.body.dataset.theme || ""; } catch (e) {}
+      if (document.body.dataset.look) w.document.body.dataset.look = document.body.dataset.look;
     }
     d = buildDlg(pw ? pw.document : document);
     try { if (pw) pw.focus(); } catch (e) {}
