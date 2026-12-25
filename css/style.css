@@ -3225,7 +3225,7 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
 .must-late { color: #c0392b; font-weight: 700; }
 
 /* 출퇴근 월별 표: 칸마다 줄을 긋고, 직원 이름·합계는 옆으로 밀어도 고정 */
-#work-table { border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+#work-table { min-width: 0; max-width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 #work-table th, #work-table td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; padding: 8px 6px; min-width: 46px; }
 #work-table td.wk-seg { min-width: 84px; }
 #work-table td.wk-seg small { display: inline-block; font-size: 11px; }
