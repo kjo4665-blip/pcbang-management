@@ -209,3 +209,20 @@ body[data-look="f"] .chat-panel-top { background: var(--card); color: var(--text
 
 /* 홈 부족 재고: 0개면 "발주 필요"를 쓰지 않음 */
 body[data-look="f"] .hm-tile[data-key="low"]:not(.warn, .bad) .hm-tb::after { content: "부족 없음"; }
+
+/* 실제 화면 확인 후 손질 */
+body[data-look="f"] #view-settle .st2-step .stp { display: flex; align-items: center; justify-content: center; position: static; width: 44px; height: 44px; margin: 0; padding: 0; line-height: 1; }
+body[data-look="f"] .cs-punch.in { background: #271e19 !important; border: 2px solid #271e19 !important; color: #fcf5ee !important; }
+body[data-look="f"] .cs-punch.out { background: var(--f-in) !important; border: 2px solid var(--line) !important; color: var(--text) !important; }
+body[data-look="f"] #view-settle .st2-wcn input { color: var(--text) !important; }
+body[data-look="f"] .hm-tile:is([data-key="low"], [data-key="notice"]) .hm-n { right: auto; left: 9px; }
+body[data-look="f"] .brand-name { white-space: nowrap; }
+body[data-look="f"] .chat-head { background: transparent !important; }
+body[data-look="f"]:has(#view-chat.is-active) .chat-fab { display: none; }
+@media (max-width: 759px) {
+  body[data-look="f"] .topbar { flex-wrap: wrap; row-gap: 8px; }
+  body[data-look="f"] #view-chat .chat-head .muted { display: none; }
+  body[data-look="f"] #view-chat .chat-head { gap: 6px; padding-bottom: 6px; }
+  body[data-look="f"] #view-chat .chat-head :is(b, .btn) { padding: 6px 10px; font-size: 12px; }
+  body[data-look="f"] #view-chat .chat-box { height: calc(100dvh - 290px); min-height: 360px; }
+}
