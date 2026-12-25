@@ -541,3 +541,30 @@ body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-pill { border-color: #3A3A3A; 
 body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-n, body[data-skin="d"]:not(#x):not(#y) dialog .rb-n { background: #FCCE2B; color: #2B2B2B; }
 body[data-skin="d"]:not(#x):not(#y) .view .rb .rb-tag:not(.new), body[data-skin="d"]:not(#x):not(#y) dialog .rb-tag:not(.new) { background: #FFF1B8; color: #5A4300; }
 body[data-skin="d"]:not(#x):not(#y) dialog .rb-close { background: #3A3A3A; color: #FCCE2B; }
+
+/* 덜 바뀌어 있던 곳: 모바일 재고조사 · 재고 표 · 재료 원가 · 레시피 북 · 메뉴판 · 가이드 · 근무 스케줄 */
+body[data-skin="d"]:not(#x):not(#y) .mc-q button[data-d], body[data-skin="d"]:not(#x):not(#y) .mc-catbtn, body[data-skin="d"]:not(#x):not(#y) .mc-cat, body[data-skin="d"]:not(#x):not(#y) .mc-sv:not(.on):not(.done), body[data-skin="d"]:not(#x):not(#y) .mc-x { border: 0 !important; background: #F4F5F7; color: #2B2B2B !important; }
+body[data-skin="d"]:not(#x):not(#y) .mc-cat.on { background: #3A3A3A; color: #FCCE2B !important; }
+body[data-skin="d"]:not(#x):not(#y) .view .vtab.is-active { background: #3A3A3A; color: #FCCE2B; border-color: #3A3A3A; }
+body[data-skin="d"]:not(#x):not(#y) .view button.pill { border-width: 1px; border-color: #D5D9DE; }
+body[data-skin="d"]:not(#x):not(#y) .view button.pill.on, body[data-skin="d"]:not(#x):not(#y) .view button.pill.is-active, body[data-skin="d"]:not(#x):not(#y) .view button.pill.sel { border-color: #3A3A3A; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-mm { color: #6B7684; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-photo.none { color: #6B7684; }
+body[data-skin="d"]:not(#x):not(#y) .view .ic-group { border: 0; border-radius: 20px; }
+body[data-skin="d"]:not(#x):not(#y) #view-ingcost a, body[data-skin="d"]:not(#x):not(#y) #view-complaints a { color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y) #view-recipebook :is(.rb-tab:not(.on), .rb-tab:not(.on) i, .rb-tab:not(.on) .lf-e, .rv-st, .rb-it b, .rb-it small, .rb-it span, .rv-rate, .rv-pause, .rv-alias, .rv-rate .lf-e, .rv-alias .lf-e, .rb p, .rb b, .rb small) { color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y) #view-recipebook :is(.rb-it small) { color: #6B7684; }
+body[data-skin="d"]:not(#x):not(#y) #view-recipebook :is(.rv-rate, .rv-pause, .rv-alias) { border-color: #E3E6EA; background: #F4F5F7; }
+body[data-skin="d"]:not(#x):not(#y) #view-recipebook .rb-it.sel { border-color: #FCCE2B; background: #FFF6D6; }
+body[data-skin="d"]:not(#x):not(#y) :is(#view-menuboard, .mb-winbody) :is(.mb-lb, .mb-m, .mb-s, .mb-m span, .mb-m b) { color: #2B2B2B; }
+body[data-skin="d"]:not(#x):not(#y) :is(#view-menuboard, .mb-winbody) :is(.mb-file, .mb-m, .mb-s) { border-color: #E3E6EA; background: #F4F5F7; }
+body[data-skin="d"]:not(#x):not(#y) :is(#view-menuboard, .mb-winbody) :is(.mb-m.on, .mb-s.on) { border-color: #3A3A3A; background: #3A3A3A; color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) :is(#view-menuboard, .mb-winbody) .mb-m.on :is(span, b) { color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view a.gd-newtoc { background: #3A3A3A; color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .gd-new { border-color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-sw, body[data-skin="d"]:not(#x):not(#y) .view .sc-wk { border: 0; border-radius: 999px; box-shadow: 0 6px 16px rgba(120,80,0,.18); }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-wk { background: #fff; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-sw .on { background: #3A3A3A; color: #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-sl:not(.gap) { border: 0; background: #F4F5F7; }
+body[data-skin="d"]:not(#x):not(#y) .view .sc-hd.today { background: #3A3A3A; border-color: #3A3A3A; color: #FCCE2B; outline: 3px solid #FCCE2B; }
+body[data-skin="d"]:not(#x):not(#y) .view .bd-ck { border-color: #D5D9DE; }

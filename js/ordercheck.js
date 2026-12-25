@@ -64,6 +64,7 @@
       }
       try { w.document.body.dataset.theme = document.body.dataset.theme || ""; } catch (e) {}
       if (document.body.dataset.look) w.document.body.dataset.look = document.body.dataset.look;
+      if (document.body.dataset.skin) w.document.body.dataset.skin = document.body.dataset.skin;
     }
     d = buildDlg(pw ? pw.document : document);
     try { if (pw) pw.focus(); } catch (e) {}
