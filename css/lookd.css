@@ -731,3 +731,10 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock .card-head:has(> #sv-tit
   body[data-skin="d"]:not(#x):not(#y):not(#z) #view-stock #stock-sub .sub:not(.is-active):hover { color: #2B2B2B !important; border-bottom-color: #FFE48A !important; background: transparent !important; }
   body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile:hover { background: #FFF6D6 !important; transform: translateY(-2px); box-shadow: 0 14px 26px rgba(120,80,0,.22); }
 }
+
+/* 입고 확인 카드: 버튼 글씨가 잘리지 않게 크기 조절 (자리가 모자라면 아래 줄로 내려감) */
+body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-act { gap: 8px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q .qb { width: 42px; height: 42px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list :is([data-pd-recv], [data-pd-pay]) { flex: 1 1 auto; min-width: max-content; min-height: 42px; padding: 0 14px !important; font-size: 14px !important; white-space: nowrap; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-x { font-size: 12px; white-space: nowrap; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q input, body[data-skin="d"]:not(#x):not(#y):not(#z) #pend-list .pcs-q b { font-size: 16px; }
