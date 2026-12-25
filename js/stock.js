@@ -679,15 +679,14 @@
       while (i < phTargets.length) {
         const p = phTargets[i++];
         try {
-          const { data, error } = await Store.client().functions.invoke("og-image", { body: { url: p.link } });
-          if (error) throw new Error("서버 응답 오류");
+          const data = await readInfo(p.link);   // 이 PC 크롬의 확장 프로그램이 먼저 읽고, 안 되면 서버 방식 (쿠팡은 서버 접속을 막음)
           if (!data || data.error || !data.image) throw new Error((data && data.error) || "사진을 찾지 못함");
           await Store.update(T, p.id, { photo_url: data.image }); ok++;
         } catch (e) { fails.push({ p, why: e.message }); }
         upd();
       }
     }
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all([worker(), worker()]);
     phRunning = false; $("#ph-close").disabled = false; $("#ph-go").hidden = true;
     $("#ph-text").textContent = `완료: 성공 ${ok}개, 실패 ${fails.length}개` + (fails.length ? " — 아래 상품은 ✏️ 수정에서 사진 주소를 직접 넣어 주세요." : "");
     $("#ph-fail").innerHTML = fails.map((f) => `<li class="prod"><span><b>${esc(f.p.name)}</b> <span class="muted">${esc(f.p.vendor || "")} · ${esc(f.why)}</span></span><span class="prod-actions"><a class="btn small" href="${esc(f.p.link)}" target="_blank" rel="noopener">🔗 링크</a><button class="btn small" data-ph-edit="${f.p.id}">✏️ 수정</button></span></li>`).join("");
