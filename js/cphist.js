@@ -689,7 +689,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       busy = true;
       await setReq({ ...r, status: "running", t: Date.now() });
       let n = 0; while (S.ext !== true && n++ < 10) { window.postMessage({ src: "pcb-app", type: "ping" }, location.origin); await sleep(500); }
-      if (S.ext !== true) { await setReq({ ...r, status: "err", msg: "맥미니 크롬의 확장 프로그램이 연결되지 않았어요", t: Date.now() }); busy = false; return; }
+      if (S.ext !== true) { await setReq({ ...r, status: "err", msg: "가져오는 컴퓨터의 크롬 확장 프로그램이 연결되지 않았어요", t: Date.now() }); busy = false; return; }
       const one = ORDER.includes(r.v) ? r.v : ""; S.all = !one; if (one) S.vendor = one; S.res = null; setQuick(["this", "last", "3m"].includes(r.q) ? r.q : "this"); view(); start();
       const t0 = Date.now(); while (S.busy && Date.now() - t0 < 25 * 60000) await sleep(2000);
       await sleep(3000);
@@ -706,11 +706,11 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (!box || !document.body.contains(box)) { clearInterval(ctlTimer); return; }
     const r = await getReq(), st = r && r.status, age = r ? Date.now() - (r.t || r.at || 0) : 0, working = st === "want" || st === "running";
     let msg = "";
-    if (st === "want") msg = age > 180000 ? "⚠ 맥미니가 응답하지 않아요. 맥미니 크롬에 구매내역 화면이 열려 있는지 확인해 주세요." : "⏳ 요청했어요. 맥미니가 곧 시작해요…";
-    else if (st === "running") msg = "⏳ " + (VN[r.v] || "네 곳") + "을(를) 맥미니에서 가져오는 중… (보통 1~3분)";
+    if (st === "want") msg = age > 180000 ? "⚠ 가져오는 컴퓨터가 응답하지 않아요. 그 컴퓨터 크롬에 구매내역 화면이 열려 있는지 확인해 주세요." : "⏳ 요청했어요. 곧 시작해요…";
+    else if (st === "running") msg = "⏳ " + (VN[r.v] || "네 곳") + "을(를) 가져오는 중… (보통 1~3분)";
     else if (st === "err") msg = "⚠ " + esc(r.msg || "가져오지 못했어요");
     else if (st === "done") { const d = new Date(r.t || 0); msg = "✔ 마지막 가져오기 완료 · " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-    box.innerHTML = `<div class="card"><div class="cph-lb">어디서</div><div class="cph-chips">${[["all", "전체"], ...ORDER.map((v) => [v, VN[v]])].map(([k, t]) => `<button class="cph-chip${ctlV === k ? " on" : ""}" data-pv="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><div class="cph-lb">기간</div><div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"]].map(([k, t]) => `<button class="cph-chip${ctlQ === k ? " on" : ""}" data-pq="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><button class="cph-go" id="cph-ask"${working ? " disabled" : ""}>${ctlV === "all" ? "맥미니에서 가져오기" : VN[ctlV] + "만 가져오기"}</button>${msg ? `<div class="cph-note" style="margin-top:10px">${msg}</div>` : ""}</div>`;
+    box.innerHTML = `<div class="card"><div class="cph-lb">어디서</div><div class="cph-chips">${[["all", "전체"], ...ORDER.map((v) => [v, VN[v]])].map(([k, t]) => `<button class="cph-chip${ctlV === k ? " on" : ""}" data-pv="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><div class="cph-lb">기간</div><div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"]].map(([k, t]) => `<button class="cph-chip${ctlQ === k ? " on" : ""}" data-pq="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><button class="cph-go" id="cph-ask"${working ? " disabled" : ""}>${ctlV === "all" ? "구매내역 가져오기" : VN[ctlV] + "만 가져오기"}</button>${msg ? `<div class="cph-note" style="margin-top:10px">${msg}</div>` : ""}</div>`;
     box.querySelectorAll("[data-pv]").forEach((b) => { b.onclick = () => { ctlV = b.dataset.pv; paintCtl(box); }; });
     box.querySelectorAll("[data-pq]").forEach((b) => { b.onclick = () => { ctlQ = b.dataset.pq; paintCtl(box); }; });
     const ask = box.querySelector("#cph-ask"); if (ask) ask.onclick = async () => { ask.disabled = true; await setReq({ status: "want", q: ctlQ, v: ctlV, at: Date.now(), t: Date.now() }); paintCtl(box); };
@@ -724,7 +724,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     paintCtl(ctl);
     let snap = null;
     try { const { data } = await window.Store.client().from("store_settings").select("cph_json").maybeSingle(); snap = data && data.cph_json; } catch (e) {}
-    if (!snap || !snap.rows || !snap.rows.length) { body.innerHTML = '<div class="card"><b>아직 가져온 구매내역이 없어요</b><p class="muted">위에서 "맥미니에서 가져오기"를 누르면, 결과가 여기에 보여요.</p></div>'; return; }
+    if (!snap || !snap.rows || !snap.rows.length) { body.innerHTML = '<div class="card"><b>아직 가져온 구매내역이 없어요</b><p class="muted">위에서 "구매내역 가져오기"를 누르면, 결과가 여기에 보여요.</p></div>'; return; }
     const rows = snap.rows.map((r) => ({ name: r.n, amount: r.a, date: r.d, cancel: !!r.x, shop: r.s, order: r.o || r.n + r.d, c: r.c }));
     const res = { rows, t0: snap.t0, t1: snap.t1 }, st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const sums = {}; rows.forEach((r) => { if (!r.cancel) sums[r.shop] = (sums[r.shop] || 0) + (r.amount || 0); });
@@ -736,7 +736,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     let shown = 50;
     const paint = () => {
       const list = rows.slice(0, shown).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}"><div class="t">${esc(r.name)}<small>${dstr(r.date)} · ${esc(VN[r.shop] || "")} · ${esc(r.c || "")}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
-      body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>맥미니에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
+      body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-cats">${shops}</div><div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div></div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.months.length && /^\d+$/.test(st.months[0][0]) ? "일별" : "월별"} 금액</b><div class="cph-bars" style="margin-top:16px">${st.months.map(([k, v, lab], i) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${st.months.length <= 12 || i % 5 === 0 ? esc(lab.replace("일", "")) : ""}</small></div>`).join("")}</div></div>` : ""}
 <div class="card"><b>지출 분류</b>${cl.map(([c, v]) => `<div class="cph-pc"><span class="n">${esc(c)}</span><span class="b"><u style="width:${Math.round(v / cmax * 100)}%"></u></span><span class="v">${won(v)}</span></div>`).join("")}</div>
