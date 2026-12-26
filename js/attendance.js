@@ -114,6 +114,7 @@
       : '<li class="muted">기록이 없습니다.</li>';
   }
 
+  let calView = "";
   function renderCalendar() {
     const { y, m, days } = monthInfo();
     $("#cal-title").textContent = `${y}년 ${m + 1}월`;
@@ -135,7 +136,20 @@
         .map((s) => `<div class="cal-item" style="--c:${colorOf(s.name)}"><b>${esc(s.name)}</b> ${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : '<span class="wk-pill sm">근무중</span>'}</div>`).join("");
       html += `<div class="cal-cell${key === today ? " today" : ""}"><div class="cal-day${date.getDay() === 0 ? " sun" : date.getDay() === 6 ? " sat" : ""}">${d}</div>${items}</div>`;
     }
-    $("#cal-grid").innerHTML = html;
+    const g = $("#cal-grid"), phone = !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches);
+    let sw = $("#cal-vsw");
+    if (phone && !sw && g) { g.insertAdjacentHTML("beforebegin", '<div id="cal-vsw" class="cal-vsw"><button type="button" data-cv="grid">달력</button><button type="button" data-cv="list">목록</button></div>'); sw = $("#cal-vsw"); sw.addEventListener("click", (e) => { const b = e.target.closest("[data-cv]"); if (!b) return; calView = b.dataset.cv; renderCalendar(); }); }
+    if (sw) { sw.hidden = !phone; sw.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.cv === (calView || "list"))); }
+    if (phone && (calView || "list") === "list") {
+      let lh = "";
+      for (let d = 1; d <= days; d++) {
+        const date = new Date(y, m, d), key = ymd(date), dow = date.getDay();
+        const its = (byDay[key] || []).slice().sort((a, b) => new Date(a.inAt) - new Date(b.inAt));
+        const chips = its.length ? its.map((s) => `<span class="cl-chip" style="--c:${colorOf(s.name)}">${esc(s.name)}<small>${hm(s.inAt)}~${s.outAt ? hm(s.outAt) : "근무중"}</small></span>`).join("") : '<span class="cl-no">·</span>';
+        lh += `<div class="cl-row${key === today ? " today" : ""}${its.length ? "" : " off"}"><div class="cl-d${dow === 0 ? " sun" : dow === 6 ? " sat" : ""}">${d}<small>${key === today ? "오늘" : DOW[dow]}</small></div><div class="cl-ch">${chips}</div></div>`;
+      }
+      g.classList.add("cal-list"); g.innerHTML = lh;
+    } else { if (g) g.classList.remove("cal-list"); g.innerHTML = html; }
   }
 
   function renderTable() {
