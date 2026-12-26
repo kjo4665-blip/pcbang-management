@@ -1,12 +1,12 @@
 // 폰 전용 아래 탭바 + 더보기 (PC는 그대로 왼쪽 메뉴)
 (function () {
   const MQ = window.matchMedia("(max-width: 1099px)");
-  const MAIN = [["home","홈","🏠"],["stock","재고","📦"],["chat","채팅","💬"],["schedule","일정","📅"]];
+  const MAIN = [["home","홈","🏠"],["stock","재고","📦"],["settle","정산","💰"],["schedule","스케줄","📅"]];
   const bar = document.createElement("div"); bar.id = "mnav";
   const sheet = document.createElement("div"); sheet.id = "mnav-sheet"; sheet.hidden = true;
   const back = document.createElement("div"); back.id = "mnav-back"; back.hidden = true;
   document.body.append(back, sheet, bar);
-  const SHORT = { schedule: "일정" };
+  const SHORT = { schedule: "스케줄" };
   const tabs = () => document.getElementById("tabs");
   const tabEl = n => document.querySelector('#tabs .tab[data-tab="' + n + '"]');
   const ok = el => el && !el.classList.contains("ml-locked") && getComputedStyle(el).display !== "none";

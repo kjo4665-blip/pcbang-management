@@ -32,7 +32,7 @@
     const day = new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
     box.innerHTML = hero(d) + `<div class="ld-sheet"><div class="ld-chips">${chip("근무", d.working + "명", "attendance", "", true)}${d.waiting === null ? "" : chip("입고대기", d.waiting, "stock", "paid")}${chip("공지", d.notices, "notice")}${chip("고장PC", d.repairs, "repair")}</div>
       <div class="ld-dh"><span>오늘 · ${day}</span><span>${d.todos.length ? `할 일 ${d.todos.length}가지` : ""}</span></div>${d.todos.length ? d.todos.map(([, ico, t, desc, tab, sub]) => `<button type="button" class="ld-it" data-go="${tab}"${sub ? ` data-sub="${sub}"` : ""}><span class="ld-ic">${TODO_ICON[ico] ? svg(TODO_ICON[ico]) : ico}</span><span class="ld-tx"><b>${esc(t)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span><span class="ld-go">›</span></button>`).join("") : '<p class="muted">오늘 해야 할 일이 없어요.</p>'}</div>
-      <div class="ld-fab"><button type="button" class="m" data-ld="audit">${svg(I.list)}재고조사 시작하기</button><button type="button" class="q" data-ld="chat" title="채팅" aria-label="채팅">${svg(I.chat)}</button><button type="button" class="q" data-go="attendance" title="출퇴근" aria-label="출퇴근">${svg(I.clock)}</button></div>`;
+      <div class="ld-fab"><button type="button" class="m" data-ld="audit">${svg(I.list)}재고조사 시작</button><button type="button" class="q" data-ld="chat" title="채팅" aria-label="채팅">${svg(I.chat)}<span>채팅</span></button><button type="button" class="q" data-go="attendance" title="출퇴근" aria-label="출퇴근">${svg(I.clock)}<span>출퇴근</span></button></div>`;
   }
   view.addEventListener("click", (e) => {   // data-go 는 home.js 가 처리합니다
     const b = e.target.closest("[data-ld]"); if (!b) return;

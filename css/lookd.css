@@ -798,3 +798,13 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile[data-key="notice"] .hm-tl {
 body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile[data-key="notice"] .hm-tl > div { padding: 5px 8px; margin-top: 4px; border-radius: 9px; background: #F4F5F7; font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.3; cursor: pointer; }
 body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile[data-key="notice"] .hm-tl > div:active { background: #FCCE2B; }
 body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile[data-key="notice"] .hm-tb { width: 100%; }
+
+@media (max-width: 1099px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab { align-items: center; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m { flex: 0 0 auto; height: 42px; padding: 0 18px; font-size: 14px; border-radius: 16px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m svg { width: 18px; height: 18px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab::before { content: ""; order: 1; flex: 1; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q { order: 2; width: 60px; height: 52px; flex-direction: column; gap: 2px; border-radius: 18px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q svg { width: 20px; height: 20px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q span { font-size: 10.5px; line-height: 1; font-weight: 800; }
+}
