@@ -3253,3 +3253,10 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
 .sc-flash.ok { background: #DDF5E4; color: #167A3A; }
 .sc-flash.bad { background: #FDE2E2; color: #B42318; }
 .sc-input.sc-saved { outline: 3px solid #2FB863; outline-offset: -1px; transition: outline-color .3s; }
+
+/* 홈 맨 위 "오늘 꼭 할 것": 제목은 검정(작게), 적은 내용은 빨강(크게) */
+#must-home h3 { color: #1f1f1f !important; font-size: 16px; }
+#must-home h3 em { color: #c0392b !important; font-size: 15px; }
+#must-home p { margin: 6px 0; }
+#must-home p > b { color: #c0392b !important; font-size: 26px; line-height: 1.3; font-weight: 800; }
+#must-home p > .muted { font-size: 15px; }
