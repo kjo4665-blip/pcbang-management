@@ -6,8 +6,8 @@
   const sb = () => window.Store.client();
   const DEVICE = "🤖 시스템";
   const TYPES = {
-    stockaudit: { label: "재고조사 저장", on: true, push: false },
-    receive:    { label: "입고 처리", on: true, push: false },
+    stockaudit: { label: "재고조사 저장", on: true, push: true },
+    receive:    { label: "입고 처리", on: true, push: true },
     order:      { label: "발주 요청", on: true, push: false },
     pay:        { label: "발주 결제 완료", on: true, push: false },
     cancel:     { label: "발주 취소", on: true, push: false },
