@@ -3282,3 +3282,6 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
 .chat-mi:hover { background: #f3f4f6; }
 .chat-plus { font-size: 22px !important; font-weight: 700; }
 body.kb-open #mnav { display: none !important; }
+
+/* 채팅창이 떠 있을 때는 떠 있는 채팅하기 버튼 숨김 */
+body:has(#chat-panel:not([hidden])) #chat-fab { display: none !important; }
