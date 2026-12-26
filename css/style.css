@@ -3260,3 +3260,9 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
 #must-home p { margin: 6px 0; }
 #must-home p > b { color: #c0392b !important; font-size: 26px; line-height: 1.3; font-weight: 800; }
 #must-home p > .muted { font-size: 15px; }
+
+/* 재고현황 리스트형(폰): 상품마다 연한 카드로 구분 (크림/흰색 번갈아) */
+@media (max-width: 759px) {
+  .lbody > .lr.fr { border: 2px solid #F1E3A3; border-radius: 18px; margin: 10px 0; padding: 12px 10px; background: #fff; }
+  .lbody > .lr.fr:nth-child(even) { background: #FFF8DC; }
+}
