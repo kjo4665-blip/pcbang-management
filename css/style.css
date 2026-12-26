@@ -3328,3 +3328,16 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-warn { font-size: 0; padding: 1px 4px; border-radius: 6px; white-space: nowrap; } #sc-root .sc-warn::before { content: "⚠ 공백"; font-size: 9.5px; font-weight: 800; }
   #sc-root .sc-tag.s { font-size: 8.5px; padding: 0 4px; }
 }
+
+/* 근무 스케줄(폰) 정리: 주간/월간 스위치는 오른쪽, 이번 주는 지난주·다음주 줄에, 이번 주 버튼은 회색 */
+@media (max-width: 759px) {
+  #sc-root .sc-top { display: flex; align-items: center; }
+  #sc-root .sc-top .sc-sw { margin-left: auto; }
+  #sc-root .sc-bar:has([data-nav]) { display: flex; flex-wrap: wrap; gap: 6px; }
+  #sc-root .sc-bar:has([data-nav]) > .btn, #sc-root .sc-bar:has([data-nav]) > .sc-wk { grid-column: auto !important; flex: 0 0 auto; }
+  #sc-root .sc-bar [data-nav="-1"], #sc-root .sc-bar [data-nav="1"] { padding: 0 9px; font-size: 12px; }
+  #sc-root .sc-bar:has([data-nav]) .sc-wk { flex: 1 1 0; min-width: 0; font-size: 13.5px; padding: 0 2px; }
+  #sc-root .sc-bar [data-nav="0"] { padding: 0 10px; font-size: 12px; background: #E5E7EB !important; color: #4B5563 !important; border-color: #E5E7EB !important; }
+  #sc-root .sc-bar [data-next] { flex: 1 1 100%; }
+  #sc-root .sc-bar [data-defs], #sc-root .sc-bar [data-save], #sc-root .sc-bar [data-mail] { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+}
