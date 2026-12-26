@@ -67,7 +67,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-bars div{transition:height .45s cubic-bezier(.2,.8,.2,1),background .3s}
 .cph-steps{margin:12px 0 0 20px;display:grid;gap:12px;font-size:14px;line-height:1.6}.cph-steps a{color:#c47f00;font-weight:700}.cph-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.cph-row input{flex:1;min-width:200px;border:1px solid #e3d6bd;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}.cph-steps code{background:#fff3d6;border-radius:5px;padding:1px 5px;font-size:12px}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
-.cph-pc{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.cph-pc .n{width:64px;font-weight:700}.cph-pc .b{flex:1;height:14px;background:#f3f4f6;border-radius:7px;overflow:hidden}.cph-pc u{display:block;height:100%;background:#F4A300}.cph-pc .v{min-width:80px;text-align:right}
+.cph-lb{font-size:12px;color:#8a8070;font-weight:700;margin:2px 0 -4px}.cph-pc{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.cph-pc .n{width:64px;font-weight:700}.cph-pc .b{flex:1;height:14px;background:#f3f4f6;border-radius:7px;overflow:hidden}.cph-pc u{display:block;height:100%;background:#F4A300}.cph-pc .v{min-width:80px;text-align:right}
 .cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
 `;
     document.head.appendChild(st);
@@ -547,11 +547,22 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   async function saveSnap(res) {
     try {
       if (!res || res.partial || !res.rows || !res.rows.length) return;
-      const rows = res.rows.slice(0, 4000).map((r) => ({ n: String(r.name || "").slice(0, 70), a: r.amount || 0, d: r.date, x: r.cancel ? 1 : 0, s: r.shop || res.vendor || S.vendor, o: String(r.order || "").slice(0, 40), c: catOf(r) }));
-      const parts = {}; Object.keys(res.parts || {}).forEach((v) => { const p = res.parts[v]; parts[v] = p ? (p.err ? { err: 1 } : { n: p.n }) : null; });
-      const snap = { at: Date.now(), label: S.resLabel || "", t0: res.t0, t1: res.t1, vendor: res.vendor || S.vendor, parts: res.parts ? parts : null, trunc: !!res.truncated, rows };
-      const sb = window.Store.client(), { data: s } = await sb.auth.getSession();
-      const { error } = await sb.from("store_settings").upsert({ user_id: s.session.user.id, cph_json: snap, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      const vend = res.vendor || S.vendor, got = vend === "all" ? ORDER.filter((v) => res.parts && res.parts[v] && !res.parts[v].err) : [vend];
+      const mine = res.rows.slice(0, 4000).map((r) => ({ n: String(r.name || "").slice(0, 70), a: r.amount || 0, d: r.date, x: r.cancel ? 1 : 0, s: r.shop || vend, o: String(r.order || "").slice(0, 40), c: catOf(r) })).filter((r) => got.includes(r.s));
+      const sb = window.Store.client(), { data: s } = await sb.auth.getSession(), uid = s.session.user.id;
+      let old = null; try { const { data } = await sb.from("store_settings").select("cph_json").eq("user_id", uid).maybeSingle(); old = data && data.cph_json; } catch (e) {}
+      const shops = {}, keep = [];
+      if (old && old.rows) {
+        const oldShops = old.shops || {};
+        ORDER.forEach((v) => { if (oldShops[v]) shops[v] = oldShops[v]; else if (old.parts && old.parts[v] && !old.parts[v].err) shops[v] = { at: old.at, t0: old.t0, t1: old.t1, label: old.label || "", n: old.parts[v].n || 0 }; });
+        old.rows.forEach((r) => { if (!got.includes(r.s) && shops[r.s]) keep.push(r); });
+      }
+      const now = Date.now();
+      got.forEach((v) => { const p = res.parts && res.parts[v]; shops[v] = { at: now, t0: res.t0, t1: res.t1, label: S.resLabel || "", n: mine.filter((r) => r.s === v).length, trunc: !!(p ? p.truncated : res.truncated) }; });
+      const rows = keep.concat(mine).sort((a, b) => (b.d === null ? -1 : a.d === null ? 1 : 0) || ((b.d || 0) - (a.d || 0))), vs = Object.keys(shops);
+      const labels = [...new Set(vs.map((v) => shops[v].label))];
+      const snap = { at: now, label: labels.length === 1 ? labels[0] : "쇼핑몰마다 기간이 달라요", mixed: labels.length > 1, t0: Math.min(...vs.map((v) => shops[v].t0)), t1: Math.max(...vs.map((v) => shops[v].t1)), vendor: "all", shops, trunc: vs.some((v) => shops[v].trunc), rows };
+      const { error } = await sb.from("store_settings").upsert({ user_id: uid, cph_json: snap, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
       if (error) throw error;
       S.saved = true;
     } catch (e) { S.saved = false; }
@@ -679,7 +690,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       await setReq({ ...r, status: "running", t: Date.now() });
       let n = 0; while (S.ext !== true && n++ < 10) { window.postMessage({ src: "pcb-app", type: "ping" }, location.origin); await sleep(500); }
       if (S.ext !== true) { await setReq({ ...r, status: "err", msg: "맥미니 크롬의 확장 프로그램이 연결되지 않았어요", t: Date.now() }); busy = false; return; }
-      S.all = true; S.res = null; setQuick(["this", "last", "3m"].includes(r.q) ? r.q : "this"); view(); start();
+      const one = ORDER.includes(r.v) ? r.v : ""; S.all = !one; if (one) S.vendor = one; S.res = null; setQuick(["this", "last", "3m"].includes(r.q) ? r.q : "this"); view(); start();
       const t0 = Date.now(); while (S.busy && Date.now() - t0 < 25 * 60000) await sleep(2000);
       await sleep(3000);
       if (S.res && S.res.rows && S.res.rows.length) await setReq({ ...r, status: "done", t: Date.now() });
@@ -690,18 +701,19 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
   }
 
   // ---- 폰: PC에서 저장해 둔 결과를 읽어서 보기만 함 ----
-  let ctlTimer = 0, ctlQ = "this";
+  let ctlTimer = 0, ctlQ = "this", ctlV = "all";
   async function paintCtl(box) {
     if (!box || !document.body.contains(box)) { clearInterval(ctlTimer); return; }
     const r = await getReq(), st = r && r.status, age = r ? Date.now() - (r.t || r.at || 0) : 0, working = st === "want" || st === "running";
     let msg = "";
     if (st === "want") msg = age > 180000 ? "⚠ 맥미니가 응답하지 않아요. 맥미니 크롬에 구매내역 화면이 열려 있는지 확인해 주세요." : "⏳ 요청했어요. 맥미니가 곧 시작해요…";
-    else if (st === "running") msg = "⏳ 맥미니에서 가져오는 중… (보통 1~3분)";
+    else if (st === "running") msg = "⏳ " + (VN[r.v] || "네 곳") + "을(를) 맥미니에서 가져오는 중… (보통 1~3분)";
     else if (st === "err") msg = "⚠ " + esc(r.msg || "가져오지 못했어요");
     else if (st === "done") { const d = new Date(r.t || 0); msg = "✔ 마지막 가져오기 완료 · " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-    box.innerHTML = `<div class="card"><div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"]].map(([k, t]) => `<button class="cph-chip${ctlQ === k ? " on" : ""}" data-pq="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><button class="cph-go" id="cph-ask"${working ? " disabled" : ""}>맥미니에서 가져오기</button>${msg ? `<div class="cph-note" style="margin-top:10px">${msg}</div>` : ""}</div>`;
+    box.innerHTML = `<div class="card"><div class="cph-lb">어디서</div><div class="cph-chips">${[["all", "전체"], ...ORDER.map((v) => [v, VN[v]])].map(([k, t]) => `<button class="cph-chip${ctlV === k ? " on" : ""}" data-pv="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><div class="cph-lb">기간</div><div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"]].map(([k, t]) => `<button class="cph-chip${ctlQ === k ? " on" : ""}" data-pq="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><button class="cph-go" id="cph-ask"${working ? " disabled" : ""}>${ctlV === "all" ? "맥미니에서 가져오기" : VN[ctlV] + "만 가져오기"}</button>${msg ? `<div class="cph-note" style="margin-top:10px">${msg}</div>` : ""}</div>`;
+    box.querySelectorAll("[data-pv]").forEach((b) => { b.onclick = () => { ctlV = b.dataset.pv; paintCtl(box); }; });
     box.querySelectorAll("[data-pq]").forEach((b) => { b.onclick = () => { ctlQ = b.dataset.pq; paintCtl(box); }; });
-    const ask = box.querySelector("#cph-ask"); if (ask) ask.onclick = async () => { ask.disabled = true; await setReq({ status: "want", q: ctlQ, at: Date.now(), t: Date.now() }); paintCtl(box); };
+    const ask = box.querySelector("#cph-ask"); if (ask) ask.onclick = async () => { ask.disabled = true; await setReq({ status: "want", q: ctlQ, v: ctlV, at: Date.now(), t: Date.now() }); paintCtl(box); };
     clearInterval(ctlTimer);
     if (working) ctlTimer = setInterval(async () => { const before = st; const n = await getReq(); if (n && n.status !== before) { if (n.status === "done") phoneView(); else paintCtl(box); } else if (age > 0) paintCtl(box); }, 5000);
   }
@@ -716,14 +728,15 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     const rows = snap.rows.map((r) => ({ name: r.n, amount: r.a, date: r.d, cancel: !!r.x, shop: r.s, order: r.o || r.n + r.d, c: r.c }));
     const res = { rows, t0: snap.t0, t1: snap.t1 }, st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const sums = {}; rows.forEach((r) => { if (!r.cancel) sums[r.shop] = (sums[r.shop] || 0) + (r.amount || 0); });
-    const shops = ORDER.filter((v) => sums[v] || (snap.parts && snap.parts[v])).map((v) => `<span class="cph-cc"><b>${VN[v]}</b> ${won(sums[v] || 0)}</span>`).join("");
+    const sh = snap.shops || {}, fm = (ms) => { const d = new Date(ms); return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+    const shops = ORDER.filter((v) => sums[v] || sh[v] || (snap.parts && snap.parts[v])).map((v) => `<span class="cph-cc"><b>${VN[v]}</b> ${won(sums[v] || 0)} ${sh[v] ? `<small>${fm(sh[v].at)}${snap.mixed ? " · " + esc(sh[v].label) : ""}</small>` : ""}</span>`).join("");
     const cs = new Map(); rows.forEach((r) => { if (r.cancel) return; cs.set(r.c, (cs.get(r.c) || 0) + (r.amount || 0)); });
     const cl = [...cs.entries()].sort((a, b) => b[1] - a[1]), cmax = Math.max(1, ...cl.map((x) => x[1]));
     const at = new Date(snap.at), when = (at.getMonth() + 1) + "월 " + at.getDate() + "일 " + (at.getHours() < 12 ? "오전" : "오후") + " " + (at.getHours() % 12 || 12) + ":" + pad(at.getMinutes());
     let shown = 50;
     const paint = () => {
       const list = rows.slice(0, shown).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}"><div class="t">${esc(r.name)}<small>${dstr(r.date)} · ${esc(VN[r.shop] || "")} · ${esc(r.c || "")}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
-      body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>PC에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
+      body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>맥미니에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-cats">${shops}</div><div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div></div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.months.length && /^\d+$/.test(st.months[0][0]) ? "일별" : "월별"} 금액</b><div class="cph-bars" style="margin-top:16px">${st.months.map(([k, v, lab], i) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${st.months.length <= 12 || i % 5 === 0 ? esc(lab.replace("일", "")) : ""}</small></div>`).join("")}</div></div>` : ""}
 <div class="card"><b>지출 분류</b>${cl.map(([c, v]) => `<div class="cph-pc"><span class="n">${esc(c)}</span><span class="b"><u style="width:${Math.round(v / cmax * 100)}%"></u></span><span class="v">${won(v)}</span></div>`).join("")}</div>
