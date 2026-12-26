@@ -66,6 +66,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-bars div{transition:height .45s cubic-bezier(.2,.8,.2,1),background .3s}
 .cph-steps{margin:12px 0 0 20px;display:grid;gap:12px;font-size:14px;line-height:1.6}.cph-steps a{color:#c47f00;font-weight:700}.cph-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.cph-row input{flex:1;min-width:200px;border:1px solid #e3d6bd;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}.cph-steps code{background:#fff3d6;border-radius:5px;padding:1px 5px;font-size:12px}
 .cph-act{display:flex;gap:8px;margin-top:12px}.cph-act button{flex:1;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid #e3d6bd;background:#fff;font-size:15px}.cph-act button.p{background:#F4A300;border-color:#F4A300;color:#fff}
+.cph-pc{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.cph-pc .n{width:64px;font-weight:700}.cph-pc .b{flex:1;height:14px;background:#f3f4f6;border-radius:7px;overflow:hidden}.cph-pc u{display:block;height:100%;background:#F4A300}.cph-pc .v{min-width:80px;text-align:right}
 .cph-ok{text-align:center;font-weight:800;color:#16a34a}.cph-ok small{display:block;font-weight:400;color:#8a8070}
 `;
     document.head.appendChild(st);
@@ -540,7 +541,21 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     L.sum = 0; L.orders = new Set(); L.canc = new Set(); L.bk = new Map();
     rows.forEach(liveCount); livePaint();
   }
-  function finishRun(d) { liveSync(d.rows || []); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
+  // ---- 서버 저장(덮어쓰기): PC에서 가져온 결과를 이 매장 설정 한 줄에 저장 → 폰에서 같은 화면으로 봄 ----
+  const isPhone = () => !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches);
+  async function saveSnap(res) {
+    try {
+      if (!res || res.partial || !res.rows || !res.rows.length) return;
+      const rows = res.rows.slice(0, 4000).map((r) => ({ n: String(r.name || "").slice(0, 70), a: r.amount || 0, d: r.date, x: r.cancel ? 1 : 0, s: r.shop || res.vendor || S.vendor, o: String(r.order || "").slice(0, 40), c: catOf(r) }));
+      const parts = {}; Object.keys(res.parts || {}).forEach((v) => { const p = res.parts[v]; parts[v] = p ? (p.err ? { err: 1 } : { n: p.n }) : null; });
+      const snap = { at: Date.now(), label: S.resLabel || "", t0: res.t0, t1: res.t1, vendor: res.vendor || S.vendor, parts: res.parts ? parts : null, trunc: !!res.truncated, rows };
+      const sb = window.Store.client(), { data: s } = await sb.auth.getSession();
+      const { error } = await sb.from("store_settings").upsert({ user_id: s.session.user.id, cph_json: snap, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      if (error) throw error;
+      S.saved = true;
+    } catch (e) { S.saved = false; }
+  }
+  function finishRun(d) { liveSync(d.rows || []); saveSnap(d.rows ? { ...d, rows: d.rows } : d); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
   // ---- 네 곳 한 번에: 쿠팡 → 네이버 → G마켓 → 11번가 차례로 읽어 한 결과로 합친다 (한 곳이 실패해도 다음으로 계속) ----
   function runTick() { clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000); }
@@ -649,10 +664,37 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
+  // ---- 폰: PC에서 저장해 둔 결과를 읽어서 보기만 함 ----
+  async function phoneView() {
+    root.innerHTML = '<div class="card"><p class="muted">불러오는 중…</p></div>';
+    let snap = null;
+    try { const { data } = await window.Store.client().from("store_settings").select("cph_json").maybeSingle(); snap = data && data.cph_json; } catch (e) {}
+    if (!snap || !snap.rows || !snap.rows.length) { root.innerHTML = '<div class="card"><b>아직 가져온 구매내역이 없어요</b><p class="muted">PC에서 크롬 확장 프로그램을 켜고 "가져오기"를 한 번 하면, 그 결과가 여기에 보여요.</p></div>'; return; }
+    const rows = snap.rows.map((r) => ({ name: r.n, amount: r.a, date: r.d, cancel: !!r.x, shop: r.s, order: r.o || r.n + r.d, c: r.c }));
+    const res = { rows, t0: snap.t0, t1: snap.t1 }, st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
+    const sums = {}; rows.forEach((r) => { if (!r.cancel) sums[r.shop] = (sums[r.shop] || 0) + (r.amount || 0); });
+    const shops = ORDER.filter((v) => sums[v] || (snap.parts && snap.parts[v])).map((v) => `<span class="cph-cc"><b>${VN[v]}</b> ${won(sums[v] || 0)}</span>`).join("");
+    const cs = new Map(); rows.forEach((r) => { if (r.cancel) return; cs.set(r.c, (cs.get(r.c) || 0) + (r.amount || 0)); });
+    const cl = [...cs.entries()].sort((a, b) => b[1] - a[1]), cmax = Math.max(1, ...cl.map((x) => x[1]));
+    const at = new Date(snap.at), when = (at.getMonth() + 1) + "월 " + at.getDate() + "일 " + (at.getHours() < 12 ? "오전" : "오후") + " " + (at.getHours() % 12 || 12) + ":" + pad(at.getMinutes());
+    let shown = 50;
+    const paint = () => {
+      const list = rows.slice(0, shown).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}"><div class="t">${esc(r.name)}<small>${dstr(r.date)} · ${esc(VN[r.shop] || "")} · ${esc(r.c || "")}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
+      root.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>PC에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
+<div class="cph-cats">${shops}</div><div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div></div>
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.months.length && /^\d+$/.test(st.months[0][0]) ? "일별" : "월별"} 금액</b><div class="cph-bars" style="margin-top:16px">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div></div>` : ""}
+<div class="card"><b>지출 분류</b>${cl.map(([c, v]) => `<div class="cph-pc"><span class="n">${esc(c)}</span><span class="b"><u style="width:${Math.round(v / cmax * 100)}%"></u></span><span class="v">${won(v)}</span></div>`).join("")}</div>
+<div class="card"><b>구매 목록</b><div class="cph-feed done" style="height:auto;overflow:visible">${list}</div>${shown < rows.length ? `<button class="cph-go" id="cph-more" style="margin-top:10px">더 보기 (${rows.length - shown}건 남음)</button>` : ""}</div>`;
+      const mb = document.getElementById("cph-more"); if (mb) mb.onclick = () => { shown += 50; paint(); };
+    };
+    paint();
+  }
+
   function init() {
     css();
     const ok = document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
     if (!ok) { root.innerHTML = `<div class="card"><p class="muted">사장님·마스터 계정에서만 쓸 수 있어요.</p></div>`; return; }
+    if (isPhone()) { phoneView(); return; }
     if (!S.from) setQuick("last");
     window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
     view();
