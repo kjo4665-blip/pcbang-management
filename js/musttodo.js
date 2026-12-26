@@ -70,7 +70,9 @@
       return `<li class="ck-item must-item${ok ? " is-done" : ""}"><label><input type="checkbox" data-must="${esc(t.id)}" ${ok ? "checked" : ""} /><span><b>★ ${esc(t.title)}</b><br /><span class="muted">${esc(sub(t))}</span></span></label></li>`;
     }).join("") + "</ul>" : "";
     const todo = list.filter((t) => !(checks[t.id] && checks[t.id].done)), h = $("#must-home");
-    h.innerHTML = todo.length ? `<h3>★ 오늘 꼭 할 것 <em>${todo.length}개</em></h3>` + todo.map((t) => `<p><b>★ ${esc(t.title)}</b> <span class="muted">${esc(sub(t))}</span></p>`).join("")
+    const ic = '<svg class="mh-ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="m9 14 2 2 4-4"/></svg>';
+    h.innerHTML = todo.length ? `<h3>${ic}<span>오늘 꼭 할 것</span> <em>${todo.length}개</em></h3>` + list.map((t) => { const ok = checks[t.id] && checks[t.id].done;
+        return `<label class="mh-item${ok ? " is-done" : ""}"><input type="checkbox" data-must="${esc(t.id)}" ${ok ? "checked" : ""} /><span class="mh-t"><b>${esc(t.title)}</b><span class="muted">${esc(sub(t))}</span></span></label>`; }).join("")
       + '<button type="button" class="btn primary" id="must-go">업무리스트에서 체크하기</button>' : "";
     placeHome();
   }
@@ -151,7 +153,7 @@
   });
 
   // ---------- 체크 ----------
-  $("#must-box").addEventListener("change", async (e) => {
+  const onCheck = async (e) => {
     const id = e.target.dataset.must, t = items.find((x) => x.id === id); if (!t) return;
     const actor = (window.Staff && window.Staff.name) || $("#ck-actor").value.trim();
     try {
@@ -161,7 +163,9 @@
       if (error) throw error;
     } catch (err) { alert("저장하지 못했어요: " + (err.message || err)); }
     refresh();
-  });
+  };
+  $("#must-box").addEventListener("change", onCheck);
+  $("#must-home").addEventListener("change", onCheck);
   $("#must-home").addEventListener("click", (e) => {
     if (!e.target.closest("#must-go")) return;
     const tab = document.querySelector('.tab[data-tab="checklist"]'); if (tab) tab.click();

@@ -3360,3 +3360,16 @@ body.kb-open #chat-panel { bottom: 8px !important; }
 
 /* 시재 정산: 키오스크 정산 칸은 PC에서만 (폰에서는 숨김) */
 @media (max-width: 759px) { #view-settle .st2-pn.k { display: none !important; } }
+
+/* 홈 "오늘 꼭 할 것" 정리: 제목 검정+아이콘, 할 일마다 체크 칸, 작은 이동 버튼 */
+body[data-skin]:not(#x):not(#y):not(#z) #must-home h3, body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 span { color: #1f1f1f !important; }
+body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 em { margin-left: auto; color: #c0392b !important; float: none; }
+#must-home .mh-ic { flex: none; color: #1f1f1f; }
+#must-home .mh-item { display: flex; align-items: flex-start; gap: 12px; margin: 8px 0; cursor: pointer; }
+#must-home .mh-item input[type="checkbox"] { flex: none; width: 28px; height: 28px; margin: 2px 0 0; accent-color: #c0392b; }
+#must-home .mh-t { display: flex; flex-direction: column; min-width: 0; }
+#must-home .mh-t b { color: #c0392b; font-size: 21px; line-height: 1.3; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+#must-home .mh-t .muted { font-size: 14px; margin-top: 2px; }
+#must-home .mh-item.is-done .mh-t b { color: #9AA3AE; text-decoration: line-through; }
+#must-home #must-go { min-height: 0; height: 36px; padding: 0 16px; font-size: 13.5px; border-radius: 12px; width: auto; }
