@@ -4,6 +4,7 @@
 (function () {
   const root = document.getElementById("cph-root");
   if (!root) return;
+  if (/[?&]cphauto=1/.test(location.search)) setTimeout(() => { location.hash = "cphist"; }, 4000);   // 맥미니 자동 실행(시험용): 구매내역 탭으로 이동
   const esc = (s) => window.Common.esc(s);
   const won = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("ko-KR") + "원");
   const pad = (n) => String(n).padStart(2, "0");
