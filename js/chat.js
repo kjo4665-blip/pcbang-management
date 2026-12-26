@@ -382,13 +382,18 @@
   // 폰(D 화면): 채팅 칸을 아래 메뉴바까지 채우고, 키보드가 뜨면 키보드 바로 위까지 채움
   (function fit() {
     const phone = () => window.matchMedia("(max-width: 759px)").matches && document.body.dataset.skin === "d";
+    let base = window.innerHeight;
     function layout() {
       const box = document.getElementById("chat-box"), view = document.getElementById("view-chat");
       if (!box || !view) return;
-      if (!phone() || !view.classList.contains("is-active")) { box.style.removeProperty("height"); document.body.classList.remove("kb-open"); return; }
       const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
-      const kb = !!vv && window.innerHeight - vv.height > 150;
-      document.body.classList.toggle("kb-open", kb);
+      const ae = document.activeElement, typing = !!ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.id === "chat-input";
+      if (!typing && !(vv && window.innerHeight - vv.height > 150)) base = Math.max(base, window.innerHeight);
+      const kbNow = (!!vv && window.innerHeight - vv.height > 150) || window.innerHeight < base - 150;
+      const kb = typing && kbNow;
+      const panelOpen = !!document.getElementById("chat-panel") && !document.getElementById("chat-panel").hidden;
+      document.body.classList.toggle("kb-open", phone() && kb && (panelOpen || view.classList.contains("is-active")));
+      if (!phone() || !view.classList.contains("is-active")) { box.style.removeProperty("height"); return; }
       box.style.removeProperty("height");
       const top = box.getBoundingClientRect().top + window.scrollY;
       if (kb) { box.style.setProperty("height", Math.max(220, vh - 16) + "px", "important"); window.scrollTo(0, Math.max(0, top - 8)); }

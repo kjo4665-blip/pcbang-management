@@ -3285,3 +3285,4 @@ body.kb-open #mnav { display: none !important; }
 
 /* 채팅창이 떠 있을 때는 떠 있는 채팅하기 버튼 숨김 */
 body:has(#chat-panel:not([hidden])) #chat-fab { display: none !important; }
+body.kb-open #chat-panel { bottom: 8px !important; }
