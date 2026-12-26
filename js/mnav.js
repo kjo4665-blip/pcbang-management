@@ -6,7 +6,7 @@
   const sheet = document.createElement("div"); sheet.id = "mnav-sheet"; sheet.hidden = true;
   const back = document.createElement("div"); back.id = "mnav-back"; back.hidden = true;
   document.body.append(back, sheet, bar);
-  const SHORT = { schedule: "스케줄" };
+  const SHORT = { schedule: "스케줄", settle: "정산" };
   const tabs = () => document.getElementById("tabs");
   const tabEl = n => document.querySelector('#tabs .tab[data-tab="' + n + '"]');
   const ok = el => el && !el.classList.contains("ml-locked") && getComputedStyle(el).display !== "none";
