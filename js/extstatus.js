@@ -20,9 +20,9 @@
       const age = Date.now() - new Date(hb.seen_at).getTime();
       let waiting = 0;
       if (age > 120000) { const { data: q } = await c.from("cart_jobs").select("id").eq("status", "pending").limit(1); waiting = (q || []).length; }
-      if (age <= 120000) paint("ok", "● 구매내역 연결됨");
-      else if (waiting || age > 600000) paint("bad", `⚠️ 구매내역 연결이 응답이 없어요${waiting ? " — 대기 중인 담기가 있어요" : ""}. 가져오는 컴퓨터가 켜져 있고 크롬이 열려 있는지 확인해 주세요. (마지막 응답 ${ago(age)})`);
-      else paint("warn", `구매내역 마지막 응답 ${ago(age)}`);
+      if (age <= 120000) paint("ok", "● 서버 연결됨");
+      else if (waiting || age > 600000) paint("bad", `⚠️ 서버 연결이 안 돼요. 응답이 없어요${waiting ? " — 대기 중인 담기가 있어요" : ""}. 서버 컴퓨터가 켜져 있고 크롬이 열려 있는지 확인해 주세요. (마지막 응답 ${ago(age)})`);
+      else paint("warn", `서버 마지막 응답 ${ago(age)}`);
     } catch (e) { paint(null); } finally { busy = false; }
   }
   window.addEventListener("load", () => { setTimeout(tick, 4000); setInterval(tick, 30000); });
