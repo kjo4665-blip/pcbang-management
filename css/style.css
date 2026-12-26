@@ -3416,7 +3416,7 @@ body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 em { margin-left: auto; co
 .cal-list .cl-row.off { padding: 5px 4px; }
 
 /* 폰: 매장 이름 옆 ▾ + 매장 선택 창 */
-@media (max-width: 700px) { body.has-store-sheet #store-name { cursor: pointer; } body.has-store-sheet #store-name::after { content: " ▾"; font-size: .8em; } }
+@media (max-width: 700px) { body.has-store-sheet #store-name { cursor: pointer; } body.has-store-sheet #store-name::before { content: "▾ "; font-size: .8em; } }
 #store-sheet { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; justify-content: flex-end; }
 #store-sheet .ss-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
 #store-sheet .ss-box { position: relative; background: #fff; border-radius: 20px 20px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
