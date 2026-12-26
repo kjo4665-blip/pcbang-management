@@ -4,7 +4,7 @@
 (function () {
   const root = document.getElementById("cph-root");
   if (!root) return;
-  if (/[?&]cphauto=1/.test(location.search)) setTimeout(() => { location.hash = "cphist"; }, 4000);   // 맥미니 자동 실행(시험용): 구매내역 탭으로 이동
+  if (/[?&]cphagent=1/.test(location.search)) setTimeout(() => { location.hash = "cphist"; }, 4000);   // 맥미니 자동 실행 화면: 구매내역 탭으로 이동
   const esc = (s) => window.Common.esc(s);
   const won = (n) => (n === null || n === undefined ? "-" : Number(n).toLocaleString("ko-KR") + "원");
   const pad = (n) => String(n).padStart(2, "0");
@@ -665,12 +665,54 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
+  // ---- 폰 ↔ 맥미니 요청 (이 계정 설정 줄의 cph_req 칸에 주고받음) ----
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function getReq() { try { const { data } = await window.Store.client().from("store_settings").select("cph_req").maybeSingle(); return (data && data.cph_req) || null; } catch (e) { return null; } }
+  async function setReq(o) { try { const sb = window.Store.client(), { data: s } = await sb.auth.getSession(); await sb.from("store_settings").upsert({ user_id: s.session.user.id, cph_req: o, updated_at: new Date().toISOString() }, { onConflict: "user_id" }); return true; } catch (e) { return false; } }
+  // 맥미니 크롬에 이 화면을 띄워 두면(주소 끝 ?cphagent=1) 폰의 요청을 보고 자동으로 가져옴
+  function agent() {
+    let busy = false;
+    const tick = async () => {
+      if (busy || S.busy) return;
+      const r = await getReq(); if (!r || r.status !== "want") return;
+      busy = true;
+      await setReq({ ...r, status: "running", t: Date.now() });
+      let n = 0; while (S.ext !== true && n++ < 10) { window.postMessage({ src: "pcb-app", type: "ping" }, location.origin); await sleep(500); }
+      if (S.ext !== true) { await setReq({ ...r, status: "err", msg: "맥미니 크롬의 확장 프로그램이 연결되지 않았어요", t: Date.now() }); busy = false; return; }
+      S.all = true; S.res = null; setQuick(["this", "last", "3m"].includes(r.q) ? r.q : "this"); view(); start();
+      const t0 = Date.now(); while (S.busy && Date.now() - t0 < 25 * 60000) await sleep(2000);
+      await sleep(3000);
+      if (S.res && S.res.rows && S.res.rows.length) await setReq({ ...r, status: "done", t: Date.now() });
+      else await setReq({ ...r, status: "err", msg: S.err || "이 기간에는 가져온 구매내역이 없어요", t: Date.now() });
+      busy = false;
+    };
+    setInterval(tick, 10000); tick();
+  }
+
   // ---- 폰: PC에서 저장해 둔 결과를 읽어서 보기만 함 ----
+  let ctlTimer = 0, ctlQ = "this";
+  async function paintCtl(box) {
+    if (!box || !document.body.contains(box)) { clearInterval(ctlTimer); return; }
+    const r = await getReq(), st = r && r.status, age = r ? Date.now() - (r.t || r.at || 0) : 0, working = st === "want" || st === "running";
+    let msg = "";
+    if (st === "want") msg = age > 180000 ? "⚠ 맥미니가 응답하지 않아요. 맥미니 크롬에 구매내역 화면이 열려 있는지 확인해 주세요." : "⏳ 요청했어요. 맥미니가 곧 시작해요…";
+    else if (st === "running") msg = "⏳ 맥미니에서 가져오는 중… (보통 1~3분)";
+    else if (st === "err") msg = "⚠ " + esc(r.msg || "가져오지 못했어요");
+    else if (st === "done") { const d = new Date(r.t || 0); msg = "✔ 마지막 가져오기 완료 · " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+    box.innerHTML = `<div class="card"><div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"]].map(([k, t]) => `<button class="cph-chip${ctlQ === k ? " on" : ""}" data-pq="${k}"${working ? " disabled" : ""}>${t}</button>`).join("")}</div><button class="cph-go" id="cph-ask"${working ? " disabled" : ""}>맥미니에서 가져오기</button>${msg ? `<div class="cph-note" style="margin-top:10px">${msg}</div>` : ""}</div>`;
+    box.querySelectorAll("[data-pq]").forEach((b) => { b.onclick = () => { ctlQ = b.dataset.pq; paintCtl(box); }; });
+    const ask = box.querySelector("#cph-ask"); if (ask) ask.onclick = async () => { ask.disabled = true; await setReq({ status: "want", q: ctlQ, at: Date.now(), t: Date.now() }); paintCtl(box); };
+    clearInterval(ctlTimer);
+    if (working) ctlTimer = setInterval(async () => { const before = st; const n = await getReq(); if (n && n.status !== before) { if (n.status === "done") phoneView(); else paintCtl(box); } else if (age > 0) paintCtl(box); }, 5000);
+  }
   async function phoneView() {
-    root.innerHTML = '<div class="card"><p class="muted">불러오는 중…</p></div>';
+    body.innerHTML = '<div id="cph-ctl"></div><div id="cph-body"></div>';
+    const body = document.getElementById("cph-body"), ctl = document.getElementById("cph-ctl");
+    body.innerHTML = '<div class="card"><p class="muted">불러오는 중…</p></div>';
+    paintCtl(ctl);
     let snap = null;
     try { const { data } = await window.Store.client().from("store_settings").select("cph_json").maybeSingle(); snap = data && data.cph_json; } catch (e) {}
-    if (!snap || !snap.rows || !snap.rows.length) { root.innerHTML = '<div class="card"><b>아직 가져온 구매내역이 없어요</b><p class="muted">PC에서 크롬 확장 프로그램을 켜고 "가져오기"를 한 번 하면, 그 결과가 여기에 보여요.</p></div>'; return; }
+    if (!snap || !snap.rows || !snap.rows.length) { body.innerHTML = '<div class="card"><b>아직 가져온 구매내역이 없어요</b><p class="muted">위에서 "맥미니에서 가져오기"를 누르면, 결과가 여기에 보여요.</p></div>'; return; }
     const rows = snap.rows.map((r) => ({ name: r.n, amount: r.a, date: r.d, cancel: !!r.x, shop: r.s, order: r.o || r.n + r.d, c: r.c }));
     const res = { rows, t0: snap.t0, t1: snap.t1 }, st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const sums = {}; rows.forEach((r) => { if (!r.cancel) sums[r.shop] = (sums[r.shop] || 0) + (r.amount || 0); });
@@ -681,7 +723,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     let shown = 50;
     const paint = () => {
       const list = rows.slice(0, shown).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}"><div class="t">${esc(r.name)}<small>${dstr(r.date)} · ${esc(VN[r.shop] || "")} · ${esc(r.c || "")}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
-      root.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>PC에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
+      body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>PC에서 ${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-cats">${shops}</div><div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div></div>
 ${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.months.length && /^\d+$/.test(st.months[0][0]) ? "일별" : "월별"} 금액</b><div class="cph-bars" style="margin-top:16px">${st.months.map(([k, v, lab], i) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${st.months.length <= 12 || i % 5 === 0 ? esc(lab.replace("일", "")) : ""}</small></div>`).join("")}</div></div>` : ""}
 <div class="card"><b>지출 분류</b>${cl.map(([c, v]) => `<div class="cph-pc"><span class="n">${esc(c)}</span><span class="b"><u style="width:${Math.round(v / cmax * 100)}%"></u></span><span class="v">${won(v)}</span></div>`).join("")}</div>
@@ -696,7 +738,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.mo
     const ok = document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
     if (!ok) { root.innerHTML = `<div class="card"><p class="muted">사장님·마스터 계정에서만 쓸 수 있어요.</p></div>`; return; }
     if (isPhone()) { phoneView(); return; }
-    if (/[?&]cphauto=1/.test(location.search)) { let n = 0; const t = setInterval(() => { if (S.ext === true) { clearInterval(t); if (!S.busy) { S.all = true; setQuick("this"); view(); start(); } } else if (++n > 24) clearInterval(t); else window.postMessage({ src: "pcb-app", type: "ping" }, location.origin); }, 500); }   // 맥미니 자동 실행(시험용)
+    if (/[?&]cphagent=1/.test(location.search)) agent();
     if (!S.from) setQuick("last");
     window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
     view();
