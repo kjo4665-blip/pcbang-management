@@ -3302,12 +3302,12 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-bar [data-save] { grid-column: span 5; order: 7; }
   #sc-root .sc-bar [data-mail] { grid-column: span 5; order: 8; }
   #sc-root .sc-wrap { overflow-x: auto; }
-  #sc-root .sc-grid { grid-auto-flow: column; grid-template-columns: 44px; grid-auto-columns: minmax(54px, 1fr); grid-template-rows: 40px repeat(7, minmax(50px, auto)); min-width: 0; gap: 4px; padding: 6px; border-width: 1px; }
+  #sc-root .sc-grid { grid-auto-flow: column; grid-template-columns: 40px; grid-auto-columns: minmax(44px, 1fr); grid-template-rows: 40px repeat(7, minmax(50px, auto)); min-width: 0; gap: 3px; padding: 5px; border-width: 1px; }
   #sc-root .sc-hd { padding: 3px 0; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-width: 1px; }
   #sc-root .sc-hd small { font-size: 9.5px; }
-  #sc-root .sc-sl { font-size: 11px; padding: 2px; border-width: 1px; line-height: 1.2; }
+  #sc-root .sc-sl { font-size: 10px; padding: 2px 0; border-width: 1px; line-height: 1.2; word-break: keep-all; }
   #sc-root .sc-c { min-height: 0; padding: 3px 1px; border-width: 1px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #sc-root .sc-c b { font-size: 12.5px; word-break: keep-all; } #sc-root .sc-c i { font-size: 10px; }
+  #sc-root .sc-c b { font-size: 12px; word-break: keep-all; white-space: nowrap; } #sc-root .sc-c i { font-size: 10px; }
   #sc-root .sc-c.e { font-size: 18px; border-width: 1.5px; } #sc-root .sc-c.e.req { border-width: 2px; }
   #sc-root .sc-gap { font-size: 9px; padding: 3px 0; } #sc-root .sc-fine { font-size: 10px; padding: 4px 0; }
   #sc-root .sc-tag { font-size: 9px; padding: 1px 4px; }
@@ -3315,6 +3315,7 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-bar:has([data-mm]) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   #sc-root .sc-bar [data-mm="-1"], #sc-root .sc-bar [data-mm="1"], #sc-root .sc-bar [data-mm="0"] { padding: 0 10px; min-height: 36px; font-size: 12px; }
   #sc-root .sc-bar:has([data-mm]) .sc-wk { flex: 1 1 auto; text-align: center; font-size: 17px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+  #sc-root .sc-bar [data-mm="-1"] { order: 1; } #sc-root .sc-bar:has([data-mm]) .sc-wk { order: 2; } #sc-root .sc-bar [data-mm="1"] { order: 3; }
   #sc-root .sc-bar [data-mm="0"] { flex: none; order: 9; }
   #sc-root .sc-mg { gap: 3px; }
   #sc-root .sc-mg .sc-hd { padding: 6px 0; font-size: 13px; border-width: 1px; }
