@@ -173,6 +173,28 @@
     const totRow = `<tr class="sumrow"><th class="lbl">일별 총 근무시간</th>${range(days).map((d) => `<td>${dayTot[d] ? hmText(dayTot[d]) : "-"}</td>`).join("")}<td><b>${grand ? hmText(grand) : "-"}</b></td></tr>`;
     const cntRow = `<tr class="sumrow"><th class="lbl">일별 근무 인원</th>${range(days).map((d) => `<td>${dayCnt[d] || 0}명</td>`).join("")}<td></td></tr>`;
     $("#work-table").innerHTML = head + `<tbody>${body || '<tr><td class="muted">기록이 없습니다.</td></tr>'}${totRow}${cntRow}</tbody>`;
+    // 폰: 표를 돌려서 날짜를 세로로, 직원을 가로로 보여준다 (한눈에 보이게)
+    const wt = $("#work-table");
+    if (wt) wt.classList.toggle("wt-rot", !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches));
+    if (wt && wt.classList.contains("wt-rot") && names.length) {
+      const colTot = {}, today = ymd(new Date());
+      const rh = `<thead><tr><th class="lbl">날짜</th>${names.map((n) => `<th><span class="emp-chip" style="--c:${colorOf(n)}">${esc(n)}</span></th>`).join("")}<th>합계</th></tr></thead>`;
+      const rb = range(days).map((d) => {
+        const date = new Date(y, m, d), dow = date.getDay(), key = ymd(date);
+        let dsum = 0;
+        const tds = names.map((n) => {
+          if (agg.open[n] && agg.open[n][key]) return `<td class="open"><span class="wk-pill sm">● 근무중</span></td>`;
+          const v = cellMin(agg, n, key); dsum += v; colTot[n] = (colTot[n] || 0) + v;
+          const ss = segs.filter((x) => x.name === n && x.outAt && ymd(x.inAt) === key);
+          if (!ss.length) return `<td class="no">${v ? hmText(v) : "·"}</td>`;
+          const raw = Math.round(ss.reduce((a2, x) => a2 + (new Date(x.outAt) - new Date(x.inAt)) / 60000, 0));
+          return `<td class="wk-seg"><small>${ss.map((x) => `${hm(x.inAt)}~${hm(x.outAt)}`).join("<br>")}</small><br><b>${v ? hmText(v) : raw + "분"}</b></td>`;
+        }).join("");
+        return `<tr class="${key === today ? "is-today" : ""}"><th class="lbl ${dow === 0 ? "sun" : dow === 6 ? "sat" : ""}">${d}<small>${DOW[dow]}</small></th>${tds}<td><b>${dsum ? hmText(dsum) : "-"}</b></td></tr>`;
+      }).join("");
+      const rt = `<tr class="sumrow"><th class="lbl">합계</th>${names.map((n) => `<td><b>${colTot[n] ? hmText(colTot[n]) : "-"}</b></td>`).join("")}<td><b>${grand ? hmText(grand) : "-"}</b></td></tr>`;
+      wt.innerHTML = rh + `<tbody>${rb}${rt}</tbody>`;
+    }
 
     // 이번 달 근무 내역 목록 (직원 · 날짜 · 출근~퇴근 · 근무시간)
     const { y: yy, m: mm } = agg, pre = `${yy}-${pad(mm + 1)}-`;
