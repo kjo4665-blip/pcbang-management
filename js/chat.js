@@ -373,5 +373,34 @@
     if (more) { const on = head.classList.toggle("open"); more.setAttribute("aria-expanded", on ? "true" : "false"); return; }
     if (head.classList.contains("open")) head.classList.remove("open");
   });
+  // ＋ 버튼: 사진 찍기 / 앨범 메뉴 열고 닫기
+  document.addEventListener("click", (e) => {
+    const menu = document.getElementById("chat-plus-menu"), plus = document.getElementById("chat-plus"); if (!menu || !plus) return;
+    if (e.target.closest("#chat-plus")) { menu.hidden = !menu.hidden; plus.setAttribute("aria-expanded", menu.hidden ? "false" : "true"); return; }
+    if (!menu.hidden) { menu.hidden = true; plus.setAttribute("aria-expanded", "false"); }
+  });
+  // 폰(D 화면): 채팅 칸을 아래 메뉴바까지 채우고, 키보드가 뜨면 키보드 바로 위까지 채움
+  (function fit() {
+    const phone = () => window.matchMedia("(max-width: 759px)").matches && document.body.dataset.skin === "d";
+    function layout() {
+      const box = document.getElementById("chat-box"), view = document.getElementById("view-chat");
+      if (!box || !view) return;
+      if (!phone() || !view.classList.contains("is-active")) { box.style.removeProperty("height"); document.body.classList.remove("kb-open"); return; }
+      const vv = window.visualViewport, vh = vv ? vv.height : window.innerHeight;
+      const kb = !!vv && window.innerHeight - vv.height > 150;
+      document.body.classList.toggle("kb-open", kb);
+      box.style.removeProperty("height");
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      if (kb) { box.style.setProperty("height", Math.max(220, vh - 16) + "px", "important"); window.scrollTo(0, Math.max(0, top - 8)); }
+      else box.style.setProperty("height", Math.max(320, window.innerHeight - top - 82) + "px", "important");
+    }
+    let t; const soon = () => { clearTimeout(t); t = setTimeout(layout, 60); };
+    window.addEventListener("resize", soon); window.addEventListener("hashchange", () => setTimeout(layout, 300)); window.addEventListener("orientationchange", soon);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", soon);
+    document.addEventListener("focusin", (e) => { if (e.target.id === "chat-input") setTimeout(layout, 350); });
+    document.addEventListener("focusout", (e) => { if (e.target.id === "chat-input") setTimeout(layout, 350); });
+    setInterval(layout, 1500);
+    window.addEventListener("load", () => setTimeout(layout, 800));
+  })();
   window.ChatModule = { markRead, isCounter: () => myCounter === true };
 })();

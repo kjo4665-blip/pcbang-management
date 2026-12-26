@@ -781,3 +781,14 @@ body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .cm-nt { display:
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .cm-nt.cm-sys { background: #F3F4F6; border-color: #E6E8EC; }
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .cm-nt.cm-in { background: #EAF6EE; border-color: #BFE3CB; }
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .cm-nt-time { margin-left: auto; white-space: nowrap; font-size: 12px; color: #888; }
+
+/* ---- 채팅 입력줄: ＋ 하나, 입력칸 크게, 아래까지 꽉 채움 (폰) ---- */
+@media (max-width: 759px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .chat-in { gap: 6px; padding: 8px 2px 2px; align-items: center; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .chat-in textarea { min-height: 52px; font-size: 16px !important; padding: 14px 14px !important; border-radius: 22px !important; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .chat-in .chat-plus { width: 40px; height: 40px; border-radius: 50%; background: #FFF1B8; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .chat-in #chat-send:not([hidden]) { width: 44px; height: 40px; border-radius: 20px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w):has(#view-chat.is-active).has-mnav #mnav { left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; transform: none !important; height: 76px; border-radius: 22px 22px 0 0; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w):has(#view-chat.is-active).has-mnav { padding-bottom: 0; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #view-chat .chat-box { min-height: 320px; }
+}

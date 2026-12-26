@@ -6,9 +6,9 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=349" />
+  <link rel="stylesheet" href="css/style.css?v=350" />
   <link rel="stylesheet" href="css/lookf.css?v=8" />
-  <link rel="stylesheet" href="css/lookd.css?v=21" />
+  <link rel="stylesheet" href="css/lookd.css?v=22" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -184,8 +184,9 @@
           <div id="chat-list" class="chat-list"></div>
           <div id="chat-pv" class="chat-pv" hidden></div>
           <div class="chat-in">
+            <button type="button" class="btn chat-ic chat-plus" id="chat-plus" aria-label="사진 보내기" aria-expanded="false">＋</button><div class="chat-plus-menu" id="chat-plus-menu" hidden><button type="button" class="chat-mi" id="chat-cam">📷 사진 찍기</button><button type="button" class="chat-mi" id="chat-attach">🖼️ 앨범에서 고르기</button></div>
             <textarea id="chat-input" rows="1" placeholder="메시지 입력 (엔터로 보내기)"></textarea>
-            <button class="btn chat-ic" id="chat-cam" title="지금 사진 찍어서 보내기" aria-label="촬영">📸</button><button class="btn chat-ic" id="chat-attach" title="앨범에서 사진 보내기" aria-label="앨범">🖼️</button><input type="file" id="chat-file" accept="image/*" hidden /><input type="file" id="chat-camfile" accept="image/*" capture="environment" hidden />
+            <input type="file" id="chat-file" accept="image/*" hidden /><input type="file" id="chat-camfile" accept="image/*" capture="environment" hidden />
             <button class="btn primary" id="chat-send">보내기</button>
           </div>
         </div>
@@ -918,7 +919,7 @@
   <script defer src="js/import.js?v=63"></script>
   <button id="chat-fab" class="chat-fab" hidden title="채팅">💬<span class="chat-fab-t">관리자채팅하기</span><span id="chat-badge" class="chat-badge" hidden></span></button>
   <div id="chat-panel" class="chat-panel" hidden><div class="chat-panel-top"><b>💬 채팅</b><span><button class="btn small" data-chat-rename>✎ 이름</button> <button class="btn small" data-chat-win>↗ 별도 창</button> <button class="btn small chat-arch-btn" data-chat-archive>📜 기록</button> <button class="btn small" id="chat-panel-x">✕</button></span></div><div id="chat-panel-body"></div></div>
-  <script defer src="js/chat.js?v=41"></script>
+  <script defer src="js/chat.js?v=42"></script>
   <script defer src="js/chatarchive.js?v=1"></script>
   <script defer src="js/guide.js?v=1"></script>
   <script defer src="js/staff.js?v=18"></script>

@@ -3273,3 +3273,12 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
   #chat-fab .chat-fab-t { font-size: 13px !important; }
   #chat-fab svg, #chat-fab .lf-e { width: 18px !important; height: 18px !important; }
 }
+
+/* 채팅 ＋ 메뉴 */
+.chat-in { position: relative; }
+.chat-plus-menu { position: absolute; left: 10px; bottom: calc(100% + 6px); z-index: 20; background: #fff; border: 1px solid #e3e6ea; border-radius: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.22); padding: 6px; display: flex; flex-direction: column; min-width: 180px; }
+.chat-plus-menu[hidden] { display: none; }
+.chat-mi { border: 0; background: none; text-align: left; padding: 11px 14px; font-size: 15px; font-weight: 700; border-radius: 10px; cursor: pointer; color: inherit; }
+.chat-mi:hover { background: #f3f4f6; }
+.chat-plus { font-size: 22px !important; font-weight: 700; }
+body.kb-open #mnav { display: none !important; }
