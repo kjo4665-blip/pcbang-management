@@ -3396,3 +3396,4 @@ body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 em { margin-left: auto; co
   #work-table.wt-rot .emp-chip { font-size: 11px; padding: 2px 6px; }
   #work-table.wt-rot thead th { position: sticky; top: 0; z-index: 3; background: var(--card); }
 }
+@media (max-width: 700px) { #work-table.wt-rot { width: max-content; max-width: none; min-width: 100%; } }
