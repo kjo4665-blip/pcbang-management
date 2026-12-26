@@ -61,7 +61,7 @@
     if (isNotice(m)) {
       el.className = "cm cm-notice"; el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.day = dayKey(m.created_at);
       const sys = String(m.device || "").startsWith("🤖");
-      el.innerHTML = `<div class="cm-nt${sys ? " cm-sys" : ""}">${sys ? "🤖 " : "📢 "}${linkify(m.body || "")} <span class="cm-nt-time">${hm(m.created_at)}</span></div>`;
+      el.innerHTML = `<div class="cm-nt${sys ? " cm-sys" : ""}${sys && /입고 완료/.test(m.body || "") ? " cm-in" : ""}">${sys ? "🤖 " : "📢 "}${linkify(m.body || "")} <span class="cm-nt-time">${hm(m.created_at)}</span></div>`;
       return el;
     }
     el.className = "cm " + (mine ? "me" : "other"); el.dataset.id = m.id; el.dataset.dev = m.device || ""; el.dataset.sender = m.sender || ""; el.dataset.ctr = m.from_counter ? "1" : ""; el.dataset.day = dayKey(m.created_at);
@@ -366,5 +366,12 @@
   }
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); start(); };
+  // 채팅 위쪽 ⋯ 버튼: 이름 바꾸기·별도 창·전체 기록 메뉴 열고 닫기
+  document.addEventListener("click", (e) => {
+    const head = document.querySelector("#view-chat .chat-head"); if (!head) return;
+    const more = e.target.closest(".chat-more");
+    if (more) { const on = head.classList.toggle("open"); more.setAttribute("aria-expanded", on ? "true" : "false"); return; }
+    if (head.classList.contains("open")) head.classList.remove("open");
+  });
   window.ChatModule = { markRead, isCounter: () => myCounter === true };
 })();
