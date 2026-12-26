@@ -3266,3 +3266,10 @@ body.ml-lock .must-open, body.pc-normal .must-open { display: none; }
   .lbody > .lr.fr { border: 2px solid #F1E3A3; border-radius: 18px; margin: 10px 0; padding: 12px 10px; background: #fff; }
   .lbody > .lr.fr:nth-child(even) { background: #FFF8DC; }
 }
+
+/* 폰: 관리자채팅하기 버튼 작게 */
+@media (max-width: 759px) {
+  #chat-fab.chat-fab { height: 38px !important; padding: 0 14px !important; gap: 6px !important; border-radius: 19px !important; font-size: 15px !important; }
+  #chat-fab .chat-fab-t { font-size: 13px !important; }
+  #chat-fab svg, #chat-fab .lf-e { width: 18px !important; height: 18px !important; }
+}
