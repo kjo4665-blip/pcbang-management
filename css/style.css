@@ -3349,3 +3349,11 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-bar:has([data-nav]) > [data-nav="0"] { padding: 0 8px; font-size: 11.5px; }
   #sc-root .sc-bar:has([data-nav]) > .sc-wk { font-size: 12px; letter-spacing: -0.3px; overflow: hidden; }
 }
+
+/* 근무 스케줄(폰): 윗줄 = 지난주·날짜·다음주·이번 주 / 아랫줄 = 다음주 날짜 적용·기본 근무자·저장·메일 (한 줄) */
+@media (max-width: 759px) {
+  #sc-root .sc-bar:has([data-nav]) > .sc-sp { display: block; flex: 0 0 100%; height: 0; order: 5; margin: -6px 0 0; }
+  #sc-root .sc-bar:has([data-nav]) > :is([data-next], [data-defs], [data-save], [data-mail]) { flex: 1 1 0; min-width: 0; padding: 0 3px; font-size: 11px; line-height: 1.15; white-space: normal; text-align: center; justify-content: center; }
+  #sc-root .sc-bar:has([data-nav]) > [data-next] { order: 6; } #sc-root .sc-bar:has([data-nav]) > [data-defs] { order: 7; }
+  #sc-root .sc-bar:has([data-nav]) > [data-save] { order: 8; } #sc-root .sc-bar:has([data-nav]) > [data-mail] { order: 9; }
+}
