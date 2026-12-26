@@ -3414,3 +3414,14 @@ body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 em { margin-left: auto; co
 .cal-list .cl-chip small { display: block; font-size: 10.5px; font-weight: 600; opacity: .9; }
 .cal-list .cl-no { color: #c3c7ce; padding: 4px 6px; }
 .cal-list .cl-row.off { padding: 5px 4px; }
+
+/* 폰: 매장 이름 옆 ▾ + 매장 선택 창 */
+@media (max-width: 700px) { body.has-store-sheet #store-name { cursor: pointer; } body.has-store-sheet #store-name::after { content: " ▾"; font-size: .8em; } }
+#store-sheet { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; justify-content: flex-end; }
+#store-sheet .ss-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+#store-sheet .ss-box { position: relative; background: #fff; border-radius: 20px 20px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+#store-sheet .ss-h { font-weight: 800; font-size: 16px; margin: 0 4px 12px; color: #222; }
+#store-sheet .ss-it { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 14px 16px; margin-bottom: 8px; border: 2px solid #eadfb8; border-radius: 14px; background: #fff; font-size: 16px; font-weight: 700; color: #222; text-align: left; }
+#store-sheet .ss-it.cur { border-color: #f5a300; background: #fff7e0; }
+#store-sheet .ss-it b { color: #1a9b4b; font-size: 18px; }
+#store-sheet .ss-it i { font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #e8453c; border-radius: 99px; padding: 3px 9px; }

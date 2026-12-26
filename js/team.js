@@ -93,6 +93,28 @@
       s.onchange = () => switchTo(s.value);
       brand.appendChild(s);
     }
+    bindSheet();
+  }
+  // 폰: 헤더의 매장 이름을 누르면 아래에서 '매장 선택' 창이 올라옵니다 (좁은 화면에선 고르는 칸이 잘려서 안 보이므로)
+  function bindSheet() {
+    const nm = $("#store-name");
+    document.body.classList.toggle("has-store-sheet", stores.length > 1);
+    if (!nm || nm.dataset.ss) return;
+    nm.dataset.ss = "1";
+    nm.addEventListener("click", (e) => {
+      if (stores.length < 2 || !window.matchMedia("(max-width: 700px)").matches) return;
+      e.stopPropagation(); openSheet();
+    });
+  }
+  function openSheet() {
+    let d = $("#store-sheet"); if (d) d.remove();
+    d = document.createElement("div"); d.id = "store-sheet";
+    d.innerHTML = `<div class="ss-back"></div><div class="ss-box" role="dialog" aria-label="매장 선택"><div class="ss-h">매장 선택</div>` +
+      stores.map((x) => { const cur = me && x.id === me.id, n = !cur ? unreadMap[x.id] || 0 : 0; return `<button class="ss-it${cur ? " cur" : ""}" data-id="${esc(x.id)}"><span>${esc(x.name)}</span>${cur ? "<b>✔</b>" : n ? `<i>새 채팅 ${n}</i>` : ""}</button>`; }).join("") + `</div>`;
+    document.body.appendChild(d);
+    const close = () => d.remove();
+    d.querySelector(".ss-back").onclick = close;
+    d.querySelectorAll(".ss-it").forEach((b) => b.onclick = () => { const id = b.dataset.id; close(); if (me && id === me.id) return; switchTo(id); });
   }
   async function switchTo(id, after) {
     const { error } = await sb().rpc("set_active_store", { p_store: id });
