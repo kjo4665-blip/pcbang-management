@@ -706,7 +706,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (working) ctlTimer = setInterval(async () => { const before = st; const n = await getReq(); if (n && n.status !== before) { if (n.status === "done") phoneView(); else paintCtl(box); } else if (age > 0) paintCtl(box); }, 5000);
   }
   async function phoneView() {
-    body.innerHTML = '<div id="cph-ctl"></div><div id="cph-body"></div>';
+    root.innerHTML = '<div id="cph-ctl"></div><div id="cph-body"></div>';
     const body = document.getElementById("cph-body"), ctl = document.getElementById("cph-ctl");
     body.innerHTML = '<div class="card"><p class="muted">불러오는 중…</p></div>';
     paintCtl(ctl);
