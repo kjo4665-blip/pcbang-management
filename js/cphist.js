@@ -695,6 +695,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.mo
     const ok = document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
     if (!ok) { root.innerHTML = `<div class="card"><p class="muted">사장님·마스터 계정에서만 쓸 수 있어요.</p></div>`; return; }
     if (isPhone()) { phoneView(); return; }
+    if (/[?&]cphauto=1/.test(location.search)) { let n = 0; const t = setInterval(() => { if (S.ext === true) { clearInterval(t); if (!S.busy) { S.all = true; setQuick("this"); view(); start(); } } else if (++n > 24) clearInterval(t); else window.postMessage({ src: "pcb-app", type: "ping" }, location.origin); }, 500); }   // 맥미니 자동 실행(시험용)
     if (!S.from) setQuick("last");
     window.postMessage({ src: "pcb-app", type: "ping" }, location.origin);
     view();
