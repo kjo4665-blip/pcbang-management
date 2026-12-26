@@ -555,7 +555,8 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       if (old && old.rows) {
         const oldShops = old.shops || {};
         ORDER.forEach((v) => { if (oldShops[v]) shops[v] = oldShops[v]; else if (old.parts && old.parts[v] && !old.parts[v].err) shops[v] = { at: old.at, t0: old.t0, t1: old.t1, label: old.label || "", n: old.parts[v].n || 0 }; });
-        old.rows.forEach((r) => { if (!got.includes(r.s) && shops[r.s]) keep.push(r); });
+        old.rows.forEach((r) => { if (!got.includes(r.s)) { keep.push(r); if (!shops[r.s]) shops[r.s] = { at: old.at, t0: old.t0, t1: old.t1, label: old.label || "", n: 0 }; } });
+        keep.forEach((r) => { if (shops[r.s]) shops[r.s].n = keep.filter((x) => x.s === r.s).length; });
       }
       const now = Date.now();
       got.forEach((v) => { const p = res.parts && res.parts[v]; shops[v] = { at: now, t0: res.t0, t1: res.t1, label: S.resLabel || "", n: mine.filter((r) => r.s === v).length, trunc: !!(p ? p.truncated : res.truncated) }; });
