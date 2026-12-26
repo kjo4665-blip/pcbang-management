@@ -787,7 +787,11 @@
     };
     const stepper = (o) => {
       const s = o.ship_status || "", cur = !o.paid && !s ? -1 : (STG[s] ?? 0);
-      return `<div class="stp${cur < 0 ? " none" : ""}">${STAGES.map((l, k) => `<span class="stp-i${k < cur ? " done" : ""}${k === cur ? " cur" : ""}"><i></i><em>${l}</em></span>`).join("")}</div>`;
+      const IC = ["💳", "📦", "🚚", "📬"], arr = cur === 3 && !Number(o.received_qty);   // 시안1: 지난 단계는 ✔, 지금 단계는 아이콘(🚚 등), 도착하면 📬 초록 (깜빡임 없음)
+      const WD = "일월화수목금토", fmt = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const eta0 = String(o.ship_eta || "").trim(), eta = eta0 ? (/도착$/.test(eta0) ? eta0.replace(/\s*도착$/, "") + " 도착 예정" : eta0) : "";
+      const tm = arr ? (o.ship_at ? `<span class="muted">도착 확인</span> ${fmt(new Date(o.ship_at))}` : "") : (cur >= 0 && cur < 3 && eta ? `<span class="muted">${esc(eta)}</span>` : "");
+      return `<div class="stp${cur < 0 ? " none" : ""}${arr ? " arr" : ""}">${STAGES.map((l, k) => `<span class="stp-i${k < cur || (k === cur && arr) ? " done" : ""}${k === cur ? " cur" : ""}"><i>${k < cur ? "✔" : k === cur ? IC[k] : ""}</i><em>${l}</em></span>`).join("")}</div>${tm ? `<div class="stp-tm">${tm}</div>` : ""}`;
     };
     const cardOf = (o) => {   // pqKeep: 카드의 −/+ 로 맞춘 수량은 화면이 다시 그려져도 유지
       const p = findP(o.product_id) || { name: "(삭제된 상품)" };
@@ -797,7 +801,7 @@
       const arrived = !Number(o.received_qty) && o.ship_status === "배송완료", eta = !arrived && o.ship_status !== "배송완료" && o.ship_eta ? esc(o.ship_eta) : "";
       const nl = noteLine(o);
       return `<li class="pcard pcs${fxCls(o)}"><div class="pcs-top">${photoGo}<div class="pcs-main"><div class="pc-name"><span>${esc(p.name)}</span>${p.id ? `<button class="sc-ed" data-pd-edit="${p.id}" title="상품 수정">✏️ 수정</button>` : ""}</div>
-        <div class="pcs-meta">${isF() ? esc(vo(o)) + " · " : ""}주문 ${o.amount}${esc(unit)}${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</div>${arrived ? `<span class="pcs-eta ok">입고 확인 대기</span>` : eta ? `<span class="pcs-eta">${eta}</span>` : ""}</div></div>
+        <div class="pcs-meta">${isF() ? esc(vo(o)) + " · " : ""}주문 ${o.amount}${esc(unit)}${Number(o.received_qty) ? ` · 입고 ${o.received_qty} · 남은 ${left}` : ""}</div>${arrived ? `<span class="pcs-eta ok">입고 확인 대기</span>` : ""}</div></div>
         ${nl ? `<div class="pcs-cp muted">${esc(nl)}</div>` : ""}${stepper(o)}
         <div class="pcs-act">${o.paid ? "" : `<button class="btn small primary" data-pd-pay="${o.id}">💳 결제 완료</button>`}${o.paid ? `<button class="btn small${arrived || !o.ship_status ? " primary" : " dim"}" data-pd-recv="${o.id}">${isF() ? "✅" : "📥"} 입고</button>` : ""}<span class="pcs-q"><button type="button" class="qb" data-pd-q="-1" aria-label="줄이기">−</button><b data-pq="${left}">${pqKeep.has(o.id) ? Math.min(left, Math.max(1, pqKeep.get(o.id))) : left}</b><button type="button" class="qb" data-pd-q="1" aria-label="늘리기">+</button></span><button class="btn small pcs-x" data-pd-cancel="${o.id}">🚫 취소</button></div></li>`;
     };

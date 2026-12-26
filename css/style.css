@@ -3425,3 +3425,16 @@ body[data-skin]:not(#x):not(#y):not(#z) #must-home h3 em { margin-left: auto; co
 #store-sheet .ss-it.cur { border-color: #f5a300; background: #fff7e0; }
 #store-sheet .ss-it b { color: #1a9b4b; font-size: 18px; }
 #store-sheet .ss-it i { font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #e8453c; border-radius: 99px; padding: 3px 9px; }
+
+/* 상품 입고 카드 배송 단계 (시안1): 지난 단계 ✔ 초록, 지금 단계 아이콘(🚚·📦), 도착 📬 초록. 깜빡임 없음 */
+body #pend-list .pcs .stp { padding: 4px 0 0 !important; }
+body #pend-list .pcs .stp-i i { width: 22px !important; height: 22px !important; margin-top: 0 !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; line-height: 1; color: #fff; background: #fff !important; border: 2px solid #b9b9b9 !important; box-sizing: border-box; }
+body #pend-list .pcs .stp-i::before { top: 11px !important; height: 3px !important; }
+body #pend-list .pcs .stp-i.done i { background: #1f8f4a !important; border-color: #1f8f4a !important; }
+body #pend-list .pcs .stp-i.done::before, body #pend-list .pcs .stp-i.cur::before { background: #1f8f4a !important; }
+body #pend-list .pcs .stp-i.cur:not(.done) i { width: 30px !important; height: 30px !important; margin-top: -4px !important; font-size: 17px; background: #fff3d6 !important; border-color: #e67e22 !important; }
+body #pend-list .pcs .stp-i.cur:not(.done)::before { background: #e67e22 !important; top: 11px !important; }
+body #pend-list .pcs .stp-i.cur.done i { width: 30px !important; height: 30px !important; margin-top: -4px !important; font-size: 16px; }
+body #pend-list .pcs .stp.none .stp-i i { background: #fff !important; border-color: #ccc !important; }
+.stp-tm { font-size: 12px; margin: 8px 0 0; }
+.stp-tm .muted { color: #777; }
