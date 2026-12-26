@@ -96,7 +96,7 @@
         const df = Number(lastCash.difference || 0), tm = new Date(lastCash.created_at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
         mk("cash", "💰", money(lastCash.counter_total), "원", `시재 정산 · ${tm} 기준`, "blue", "settle", "", `<div class="hm-df ${df > 0 ? "red" : df < 0 ? "blue" : ""}">오차 ${df > 0 ? "+" : ""}${money(df)}원</div>`, "hm-ns");
       } else mk("cash", "💰", "–", "눌러서 입력", "시재 정산", "blue", "settle");
-      mk("notice", "📢", noticeAll.length, "건", "공지사항", "warn", "notice", "", list3(noticeAll.map((n) => n.title)));
+      mk("notice", "📢", noticeAll.length, "건", "공지사항", "warn", "notice", "", noticeAll.length ? `<div class="hm-tl hm-nl">${noticeAll.slice(0, 4).map((n) => `<div data-go="notice" data-focus="${esc(n.title)}" title="${esc(n.title)}">· ${esc(n.title)}</div>`).join("")}</div>` : "");
       const working = sess.filter((x) => x.i && !x.o && new Date(x.i) >= t0 - 864e5).map((x) => x.w);
       mk("att", "🟢", inCount, "건", "오늘 출근", "green", "attendance", "", working.length ? `<div class="hm-who"><span class="hm-wl">현재 근무자</span><span class="hm-wn">${esc(working.join(", "))}</span></div>` : `<div class="hm-who none">현재 근무자 없음</div>`);
       T.att.html = `<span class="hm-ico">🟢</span><div class="hm-tb"><div class="hm-n"><span class="a-all">${working.length ? `현재 ${working.length}명 근무중` : "현재 근무자 없음"}</span></div><div class="hm-l"><span class="hm-attnote">출근·퇴근 꼭 찍어주세요. 5분 단위로 내림합니다.<br>출퇴근 미기록 시 월급에 불이익이 발생합니다.</span></div>${working.length ? `<div class="hm-who"><span class="hm-wn">${esc(working.join(", "))}</span></div>` : ""}</div>`;   // PC·모바일 모두 같은 모양: 근무 인원 → 안내 문구 → 근무자 이름
