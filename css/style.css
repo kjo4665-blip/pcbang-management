@@ -3341,3 +3341,11 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-bar [data-next] { flex: 1 1 100%; }
   #sc-root .sc-bar [data-defs], #sc-root .sc-bar [data-save], #sc-root .sc-bar [data-mail] { flex: 1 1 0; min-width: 0; padding: 0 4px; }
 }
+
+@media (max-width: 759px) {
+  #sc-root .sc-bar:has([data-nav]) > [data-next] { flex: 1 1 100%; }
+  #sc-root .sc-bar:has([data-nav]) > :is([data-defs], [data-save], [data-mail]) { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 12px; }
+  #sc-root .sc-bar:has([data-nav]) > :is([data-nav="-1"], [data-nav="1"]) { padding: 0 7px; font-size: 11.5px; }
+  #sc-root .sc-bar:has([data-nav]) > [data-nav="0"] { padding: 0 8px; font-size: 11.5px; }
+  #sc-root .sc-bar:has([data-nav]) > .sc-wk { font-size: 12px; letter-spacing: -0.3px; overflow: hidden; }
+}
