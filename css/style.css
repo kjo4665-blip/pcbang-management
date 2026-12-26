@@ -3357,3 +3357,6 @@ body.kb-open #chat-panel { bottom: 8px !important; }
   #sc-root .sc-bar:has([data-nav]) > [data-next] { order: 6; } #sc-root .sc-bar:has([data-nav]) > [data-defs] { order: 7; }
   #sc-root .sc-bar:has([data-nav]) > [data-save] { order: 8; } #sc-root .sc-bar:has([data-nav]) > [data-mail] { order: 9; }
 }
+
+/* 시재 정산: 키오스크 정산 칸은 PC에서만 (폰에서는 숨김) */
+@media (max-width: 759px) { #view-settle .st2-pn.k { display: none !important; } }
