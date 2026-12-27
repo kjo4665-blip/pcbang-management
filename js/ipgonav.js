@@ -11,7 +11,7 @@
   const count = () => {
     const S = window.StockData; if (!S) return null;
     const d = S.get(); if (!d.ordersLoaded) return null;
-    return d.orders.filter((o) => !o.cancelled && o.paid && Number(o.amount) > Number(o.received_qty || 0)).length;
+    return d.orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0)).length;
   };
   const paint = () => { const n = count(); if (n === null) return; tb.textContent = n > 99 ? "99+" : String(n); tb.hidden = !n; };
   setTimeout(() => { try { if (window.StockData && window.StockData.ensureOrders) window.StockData.ensureOrders().then(paint, () => {}); } catch (e) {} }, 3000);
