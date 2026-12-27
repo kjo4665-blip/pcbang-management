@@ -808,3 +808,7 @@ body[data-skin="d"]:not(#x):not(#y):not(#z) .hm-tile[data-key="notice"] .hm-tb {
   body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q svg { width: 20px; height: 20px; }
   body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q span { font-size: 10.5px; line-height: 1; font-weight: 800; }
 }
+
+/* 메뉴·홈 카드: 컨셉 A의 컬러 아이콘(이모지)을 그대로 사용 */
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) :is(#tabs, #view-home) [data-lf] { font-size: 18px !important; line-height: 1.2 !important; filter: none !important; color: initial !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) :is(#tabs, #view-home) [data-lf]::before { display: none !important; }
