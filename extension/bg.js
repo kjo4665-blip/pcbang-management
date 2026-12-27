@@ -859,9 +859,7 @@ async function cpScanApi(days, L) {
     if (/login|signin|sign-in|member/i.test(ti.url || "")) throw Object.assign(new Error("쿠팡 로그인 필요"), { login: true });
     const cutMs = Date.now() - days * 86400000 - 86400000;
     const years = [new Date().getFullYear()]; if (new Date(cutMs).getFullYear() !== years[0]) years.push(new Date(cutMs).getFullYear());
-    const LAB = { 결제전: "결제대기", 결제완료: "결제완료", 배송준비: "상품준비중", 배송중: "배송중", 배송완료: "배송완료" };
-    const TOT = ["totalPrice", "paymentPrice", "orderPrice", "totalSalesPrice"], UNIT = ["unitPrice", "salesPrice", "price", "unitSalesPrice"];
-    const items = []; let stop = false, logged = false, noPrice = 0;
+    const items = []; let stop = false, noPrice = 0;
     for (const y of years) { if (stop) break; for (let i = 0; i < 20; i++) {
       const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {
         try { const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
@@ -874,18 +872,18 @@ async function cpScanApi(days, L) {
       const list = v.j.orderList || []; if (!list.length) break;
       for (const o of list) {
         const at = typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt); if (!isFinite(at)) continue;
-        for (const g of o.deliveryGroupList || []) for (const p of g.productList || []) {
-          if (!logged) { logged = true; L("빠른 읽기 항목 이름: " + Object.keys(p).slice(0, 40).join(",")); }
-          const qty = Number(p.quantity) || 1, lost = (Number(p.cancelQuantity) || 0) + (Number(p.oosCancelQuantity) || 0);
-          let price = 0; for (const k of TOT) if (Number(p[k]) > 0) { price = Number(p[k]); break; }
-          if (!price) for (const k of UNIT) if (Number(p[k]) > 0) { price = Number(p[k]) * qty; break; }
-          if (!price) noPrice++;
-          const st = (g.groupStatus && g.groupStatus.status) || "", lab = lost >= qty ? "취소완료" : (LAB[CP_STATE[st]] || "");
+        const lines = []; for (const g of o.deliveryGroupList || []) for (const p of (g || {}).productList || []) lines.push({ g, p });
+        const rows = cphRows(o);   // 구매내역 읽어오기와 같은 해석(가격·이름·상태)
+        if (!lines.length || rows.length !== lines.length) { noPrice++; continue; }
+        lines.forEach(({ g, p }, k) => {
+          const rw = rows[k], price = Number(rw.amount) || 0;
+          let lab = rw.cancel ? "취소완료" : rw.status || ""; if (/결제시도중/.test(lab)) lab = "결제대기";
+          if (!price && lab !== "취소완료") noPrice++;
           const pdd = (g.pddMessage && g.pddMessage.message) || "";
           const eta = lab === "배송완료" || lab === "취소완료" ? "" : pdd ? pdd.replace(/\s*도착(\s*예정)?$/, "").trim() + " 도착" : (g.estimatedDeliveryDate ? new Date(g.estimatedDeliveryDate + 9 * 3600000).toISOString().slice(5, 10).replace("-", "/") + " 도착" : "");
           const pid = String(p.productId || ""), vid = String(p.vendorItemId || "");
-          items.push({ date: kstDay(at), status: lab, eta, name: String(p.vendorItemName || p.productName || "").replace(/\s+/g, " ").trim().slice(0, 160), price, qty, link: /^\d+$/.test(pid) ? "https://www.coupang.com/vp/products/" + pid + (/^\d+$/.test(vid) ? "?vendorItemId=" + vid : "") : "" });
-        }
+          items.push({ date: kstDay(at), status: lab, eta, name: String(rw.name || "").slice(0, 160), price, qty: Number(rw.qty) || 1, link: /^\d+$/.test(pid) ? "https://www.coupang.com/vp/products/" + pid + (/^\d+$/.test(vid) ? "?vendorItemId=" + vid : "") : "" });
+        });
       }
       const times = list.map((o) => (typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt))).filter(isFinite);
       if (times.length && Math.min(...times) < cutMs) { stop = true; break; }
