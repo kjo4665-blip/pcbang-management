@@ -5,7 +5,8 @@
   const esc = (s) => window.Common.esc(s);
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const TTS = "speechSynthesis" in window ? window.speechSynthesis : null;
-  const CHIPS = ["오늘 누가 출근했어?", "부족한 재고 알려줘", "오늘 입고된 거 뭐야?", "부족한 거 쿠팡 담아줘"];
+  const CHIPS = ["오늘 누가 출근했어?", "부족한 재고 알려줘", "오늘 입고된 거 뭐야?", "부족한 거 쿠팡 담아줘", "직원 채팅 보내줘"];
+  const ACTS = [];
   let hist = [], busy = false, rec = null, listening = false, voice = true, built = false;
   try { voice = localStorage.getItem("pcb_ask_voice") !== "0"; } catch (e) {}
 
@@ -43,6 +44,27 @@
     const b = document.createElement("button"); b.dataset.cart = "쿠팡"; b.hidden = true; document.body.appendChild(b); b.click(); b.remove();
     close();
   }
+  async function doAct(i, btn) {
+    const act = ACTS[i]; if (!act) return; const box = btn.parentElement; ACTS[i] = null;
+    box.innerHTML = "<span style='color:#888'>처리 중…</span>";
+    try {
+      if (act.type === "cart") { box.remove(); return startCart(); }
+      if (act.type === "stock") {
+        const p = (window.StockChange ? window.StockChange.products() : []).find((x) => String(x.id) === String(act.id));
+        if (!p) throw new Error("재고 목록을 아직 못 불러왔어요. 재고 화면을 한 번 열어 주세요.");
+        await window.StockChange.changeQty(p, Number(act.to), "음성 수량 입력"); window.StockChange.reload();
+        box.innerHTML = `<span style="color:#1a7f37">✅ ${esc(act.name)} ${esc(act.to)}${esc(act.unit)}로 바꿨어요.</span>`; speak("바꿨어요");
+      } else if (act.type === "chat") {
+        const inp = document.getElementById("chat-input"), sb = document.getElementById("chat-send");
+        if (!inp || !sb) throw new Error("채팅을 아직 못 불러왔어요. 잠시 뒤 다시 해 주세요.");
+        inp.value = act.text; sb.click(); await new Promise((r) => setTimeout(r, 1200));
+        box.innerHTML = '<span style="color:#1a7f37">✅ 채팅으로 보냈어요.</span>'; speak("보냈어요");
+      } else if (act.type === "notice") {
+        await window.Store.insert("notices", { title: act.title, body: act.body || "", pinned: false, photos: [] });
+        box.innerHTML = '<span style="color:#1a7f37">✅ 공지를 올렸어요.</span>'; speak("올렸어요");
+      }
+    } catch (e) { box.innerHTML = `<span style="color:#d33">실패했어요: ${esc(e.message || e)}</span>`; }
+  }
   async function send(text) {
     text = String(text || "").trim(); if (!text || busy) return;
     const ch = $("#ask-chips"); if (ch) ch.hidden = true;
@@ -55,8 +77,17 @@
       const reply = data.reply || "잘 모르겠어요.";
       hist.push({ role: "assistant", content: reply });
       let html = esc(reply);
-      const act = data.action;
-      if (act && act.type === "cart" && act.items && act.items.length) html += `<div class="card">${act.items.map((i) => `<i>${esc(i.name)} ×${i.qty}</i>`).join("")}</div><div class="btns"><button class="y" data-ask-cart>네, 담아줘</button><button data-ask-no>아니오</button></div>`;
+      const acts = Array.isArray(data.actions) ? data.actions : data.action ? [data.action] : [];
+      acts.forEach((act) => {
+        const i = ACTS.push(act) - 1; let card = "";
+        if (act.type === "cart" && act.items && act.items.length) card = `<div class="card">${act.items.map((x) => `<i>${esc(x.name)} ×${x.qty}</i>`).join("")}</div>`;
+        else if (act.type === "stock") card = `<div class="card"><b>${esc(act.name)}</b> ${esc(act.from)}${esc(act.unit)} → <b>${esc(act.to)}${esc(act.unit)}</b></div>`;
+        else if (act.type === "chat") card = `<div class="card">💬 직원 채팅: ${esc(act.text)}</div>`;
+        else if (act.type === "notice") card = `<div class="card">📢 공지: <b>${esc(act.title)}</b>${act.body ? "<br>" + esc(act.body) : ""}</div>`;
+        else return;
+        const yes = { cart: "네, 담아줘", stock: "네, 바꿔줘", chat: "네, 보내줘", notice: "네, 올려줘" }[act.type];
+        html += card + `<div class="btns"><button class="y" data-ask-do="${i}">${yes}</button><button data-ask-no>아니오</button></div>`;
+      });
       wait.innerHTML = html; speak(reply);
     } catch (e) {
       hist.pop();
@@ -81,7 +112,7 @@
     const bg = document.createElement("div"); bg.id = "ask-bg"; bg.addEventListener("click", close);
     const sh = document.createElement("div"); sh.id = "ask-sheet";
     sh.innerHTML = `<div class="grab"></div><div class="sh"><span>💬 무엇이든 물어보세요</span><span><button id="ask-vo">${voice ? "🔊" : "🔇"}</button><button id="ask-new">새 대화</button><button id="ask-x">✕</button></span></div>
-<div class="msgs"><div class="a">안녕하세요! 출근, 재고, 입고를 물어보시거나 쿠팡 담기를 시켜 보세요. 🎤를 눌러 말로 해도 돼요.</div></div>
+<div class="msgs"><div class="a">안녕하세요! 출근·재고·입고를 물어보거나, 쿠팡 담기·재고 수량 바꾸기·채팅/공지 보내기를 시켜 보세요. 🎤를 눌러 말로 해도 돼요.</div></div>
 <div class="chips" id="ask-chips">${CHIPS.map((c) => `<button data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>
 <div class="listen" id="ask-listen" hidden>🔴 듣고 있어요… 말씀하세요</div>
 <div class="inb"><input id="ask-in" placeholder="질문을 입력하세요…" autocomplete="off"><button class="mic" id="ask-mic">🎤</button><button class="send" id="ask-send">보내기</button></div>`;
@@ -94,7 +125,7 @@
       if (t.id === "ask-vo") { voice = !voice; try { localStorage.setItem("pcb_ask_voice", voice ? "1" : "0"); TTS && !voice && TTS.cancel(); } catch (x) {} t.textContent = voice ? "🔊" : "🔇"; return; }
       if (t.id === "ask-new") { hist = []; close(); return open(); }
       if (t.dataset.q) return send(t.dataset.q);
-      if (t.hasAttribute("data-ask-cart")) { t.parentElement.remove(); return startCart(); }
+      if (t.dataset.askDo !== undefined) return doAct(Number(t.dataset.askDo), t);
       if (t.hasAttribute("data-ask-no")) { t.parentElement.innerHTML = "<span style='color:#888'>담지 않았어요.</span>"; }
     });
     sh.querySelector("#ask-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { const v = e.target.value; e.target.value = ""; send(v); } });
