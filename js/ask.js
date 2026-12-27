@@ -29,14 +29,17 @@
 #ask-sheet .mic{width:52px;height:52px;border-radius:50%;border:0;background:#E5484D;color:#fff;font-size:24px;flex:none}#ask-sheet .mic.on{box-shadow:0 0 0 6px rgba(229,72,77,.25);animation:askp 1s infinite}
 @keyframes askp{50%{box-shadow:0 0 0 12px rgba(229,72,77,.1)}}
 #ask-sheet .send{border:0;background:#222;color:#FCD535;border-radius:22px;padding:13px 16px;font-weight:900;flex:none}
+#ask-sheet .vset{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 18px 8px;font-size:13px;font-weight:700;color:#555}#ask-sheet .vset select{max-width:170px;padding:7px;border:1px solid #ddd;border-radius:10px;font-size:14px;background:#fff}#ask-sheet .vset button{border:1px solid #E0C25A;background:#fff;color:#8a6d00;border-radius:10px;padding:8px 12px;font-weight:800}
 #ask-sheet .listen{text-align:center;color:#E5484D;font-weight:800;font-size:13px;padding-bottom:4px}`;
   document.head.appendChild(st);
 
   const $ = (s) => document.querySelector(s);
   function add(cls, html) { const m = $("#ask-sheet .msgs"); const d = document.createElement("div"); d.className = cls; d.innerHTML = html; m.appendChild(d); m.scrollTop = m.scrollHeight; return d; }
-  function speak(t) {
-    if (!voice || !TTS) return;
-    try { TTS.cancel(); setTimeout(() => { const u = new SpeechSynthesisUtterance(String(t).replace(/[*#_`]/g, "")); u.lang = "ko-KR"; const v = TTS.getVoices().find((x) => /^ko/i.test(x.lang)); if (v) u.voice = v; TTS.speak(u); }, 80); } catch (e) {}
+  const kv = () => (TTS ? TTS.getVoices() : []).filter((x) => /^ko/i.test(x.lang));
+  const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  function speak(t, force) {
+    if ((!voice && !force) || !TTS) return;
+    try { TTS.cancel(); setTimeout(() => { const u = new SpeechSynthesisUtterance(String(t).replace(/[*#_`]/g, "")); u.lang = "ko-KR"; const list = kv(), want = pref("pcb_ask_vname", ""); const v = list.find((x) => x.name === want) || list[0]; if (v) u.voice = v; u.rate = Number(pref("pcb_ask_rate", "1")) || 1; TTS.speak(u); }, 80); } catch (e) {}
   }
   function setListen(on) { listening = on; const m = $("#ask-sheet .mic"); if (m) m.classList.toggle("on", on); const l = $("#ask-listen"); if (l) l.hidden = !on; }
 
@@ -111,7 +114,8 @@
     if (built) return; built = true;
     const bg = document.createElement("div"); bg.id = "ask-bg"; bg.addEventListener("click", close);
     const sh = document.createElement("div"); sh.id = "ask-sheet";
-    sh.innerHTML = `<div class="grab"></div><div class="sh"><span>💬 무엇이든 물어보세요</span><span><button id="ask-vo">${voice ? "🔊" : "🔇"}</button><button id="ask-new">새 대화</button><button id="ask-x">✕</button></span></div>
+    sh.innerHTML = `<div class="grab"></div><div class="sh"><span>💬 무엇이든 물어보세요</span><span><button id="ask-set">⚙️</button><button id="ask-vo">${voice ? "🔊" : "🔇"}</button><button id="ask-new">새 대화</button><button id="ask-x">✕</button></span></div>
+<div class="vset" id="ask-vset" hidden><label>목소리 <select id="ask-vsel"></select></label><label>속도 <select id="ask-rate"><option value="0.8">느리게</option><option value="1">보통</option><option value="1.2">빠르게</option><option value="1.4">아주 빠르게</option></select></label><button id="ask-vtest">▶ 들어보기</button></div>
 <div class="msgs"><div class="a">안녕하세요! 출근·재고·입고를 물어보거나, 쿠팡 담기·재고 수량 바꾸기·채팅/공지 보내기를 시켜 보세요. 🎤를 눌러 말로 해도 돼요.</div></div>
 <div class="chips" id="ask-chips">${CHIPS.map((c) => `<button data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>
 <div class="listen" id="ask-listen" hidden>🔴 듣고 있어요… 말씀하세요</div>
@@ -122,6 +126,8 @@
       if (t.id === "ask-x") return close();
       if (t.id === "ask-mic") return mic();
       if (t.id === "ask-send") { const v = $("#ask-in").value; $("#ask-in").value = ""; return send(v); }
+      if (t.id === "ask-set") { const vs = $("#ask-vset"); vs.hidden = !vs.hidden; if (!vs.hidden) fillVoices(); return; }
+      if (t.id === "ask-vtest") return speak("안녕하세요. 이 목소리로 읽어 드릴게요.", true);
       if (t.id === "ask-vo") { voice = !voice; try { localStorage.setItem("pcb_ask_voice", voice ? "1" : "0"); TTS && !voice && TTS.cancel(); } catch (x) {} t.textContent = voice ? "🔊" : "🔇"; return; }
       if (t.id === "ask-new") { hist = []; close(); return open(); }
       if (t.dataset.q) return send(t.dataset.q);
@@ -130,6 +136,15 @@
     });
     sh.querySelector("#ask-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { const v = e.target.value; e.target.value = ""; send(v); } });
   }
+  function fillVoices() {
+    const sel = $("#ask-vsel"), rt = $("#ask-rate"); if (!sel) return;
+    const list = kv(), want = pref("pcb_ask_vname", "");
+    sel.innerHTML = list.length ? list.map((v) => `<option value="${esc(v.name)}"${v.name === want ? " selected" : ""}>${esc(v.name)}</option>`).join("") : "<option value=''>(이 폰은 목소리 선택을 지원하지 않아요)</option>";
+    rt.value = pref("pcb_ask_rate", "1");
+    sel.onchange = () => { try { localStorage.setItem("pcb_ask_vname", sel.value); } catch (e) {} speak("안녕하세요. 이 목소리예요.", true); };
+    rt.onchange = () => { try { localStorage.setItem("pcb_ask_rate", rt.value); } catch (e) {} speak("이 속도로 읽어 드릴게요.", true); };
+  }
+  try { TTS && (TTS.onvoiceschanged = () => { if ($("#ask-vset") && !$("#ask-vset").hidden) fillVoices(); }); } catch (e) {}
   function ensureFab() {
     let f = document.getElementById("ask-fab");
     if (!MQ.matches) { if (f) f.remove(); return; }
