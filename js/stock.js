@@ -740,6 +740,7 @@
     $("#sv-pend").hidden = !["unpaid", "paid"].includes(name);
     $("#sv-miss").hidden = name !== "missing";
     $("#sv-moves").hidden = name !== "moves";
+    { const ir = $("#sv-ipgorec"); if (ir) ir.hidden = name !== "ipgorec"; }
     if (listish) {
       auditMode = name === "audit";
       $("#sv-title").textContent = TITLES[name];
@@ -749,6 +750,7 @@
     }
     placeCartBar(name);
     if (name === "moves" && window.MovesModule) window.MovesModule.render();
+    if (name === "ipgorec" && window.IpgoRec) window.IpgoRec.render();
     // 폰: 재고조사는 전체화면으로 (위 메뉴·상단 막대를 숨기고 '닫기'로 돌아옴)
     let wantFull = false; try { wantFull = localStorage.getItem("pcb_auditfull") === "1"; } catch (e) {}   // 기본은 일반 화면 (전체화면은 켜 둔 경우만)
     const full = wantFull && name === "audit" && window.matchMedia("(max-width: 900px)").matches && !document.body.classList.contains("ml-lock");

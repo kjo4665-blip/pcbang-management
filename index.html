@@ -320,6 +320,7 @@
             <button class="sub" data-sub="paid">✅ 상품 입고 <span class="sb" id="sb-paid"></span></button>
             <button class="sub" data-sub="missing">❓ 미입력 품목 <span class="sb" id="sb-missing"></span></button>
             <button class="sub" data-sub="moves">🕘 변경 기록</button>
+            <button class="sub" data-sub="ipgorec">📥 입고 기록</button>
             <button class="sub" data-sub="manage" hidden>🛠️ 품목관리</button>
           </nav>
           <div class="stock-main">
@@ -401,6 +402,7 @@
               <p class="muted">최소·목표 수량이 비어 있어 부족 알림이 동작하지 않는 품목입니다. 값을 넣고 저장하세요.</p>
               <ul id="miss-list" class="list"></ul>
             </div>
+            <div class="card" id="sv-ipgorec" hidden></div>
             <div class="card" id="sv-moves" hidden>
               <h2>변경 기록</h2>
               <ul id="mv-list" class="list"></ul>
@@ -895,7 +897,7 @@
   <script defer src="js/catalog.js?v=63"></script>
   <script defer src="js/vendoruse.js?v=3"></script>
   <script defer src="js/qtystep.js?v=1"></script>
-  <script defer src="js/stock.js?v=176"></script>
+  <script defer src="js/stock.js?v=177"></script>
   <script defer src="js/numsel.js?v=1"></script>
   <script defer src="js/mcount.js?v=17"></script>
   <script defer src="js/auditlog.js?v=2"></script>
@@ -946,6 +948,7 @@
   <script defer src="js/order.js?v=67"></script>
   <script defer src="js/cart.js?v=72"></script>
   <script defer src="js/sales.js?v=66"></script>
+  <script defer src="js/ipgorec.js?v=1"></script>
   <script defer src="js/monthly.js?v=64"></script>
   <script defer src="js/settle.js?v=108"></script>
   <script defer src="js/settleboard.js?v=6"></script>
