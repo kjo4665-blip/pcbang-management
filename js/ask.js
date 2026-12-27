@@ -11,11 +11,12 @@
   try { voice = localStorage.getItem("pcb_ask_voice") !== "0"; } catch (e) {}
 
   const st = document.createElement("style");
-  st.textContent = `#ask-q{position:fixed;left:16px;bottom:calc(95px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;justify-content:center;gap:4px;width:66px;height:42px;padding:0;background:#fff;border:3px solid #E5302A;border-radius:16px;color:#E5302A;font:inherit;font-weight:900;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:pointer;box-sizing:border-box}
+  st.textContent = `#ask-q{position:fixed;left:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;justify-content:center;gap:4px;width:auto;height:38px;padding:0 14px 0 10px;background:#fff;border:3px solid #E5302A;border-radius:19px;color:#E5302A;font:inherit;font-weight:900;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:pointer;box-sizing:border-box}
 #ask-q svg{width:20px;height:20px;fill:none;stroke:#E5302A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #ask-q b{font-weight:900;letter-spacing:.5px}
+body:has(#view-home.is-active) #ask-q{bottom:calc(90px + env(safe-area-inset-bottom,0px));width:66px;height:52px;padding:0;border-radius:18px}
 body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab{padding-left:74px;gap:8px;box-sizing:border-box}
-body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m{padding:0 10px;font-size:13px;gap:6px}
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m{padding:0 10px;font-size:13px;gap:6px;height:52px;border-radius:18px}
 body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m svg{width:16px;height:16px}
 body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q{width:48px}
 #ask-fab{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;background:#222;color:#FCD535;border:0;border-radius:99px;padding:12px 18px;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
