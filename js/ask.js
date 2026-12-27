@@ -57,15 +57,15 @@
   }
   function setListen(on) { listening = on; const m = $("#ask-sheet .mic"); if (m) m.classList.toggle("on", on); const l = $("#ask-listen"); if (l) l.hidden = !on; }
 
-  function startCart() {   // 기존 「쿠팡 자동 담기」를 그대로 실행 (cart.js 가 document 에서 data-cart 클릭을 처리)
-    const b = document.createElement("button"); b.dataset.cart = "쿠팡"; b.hidden = true; document.body.appendChild(b); b.click(); b.remove();
+  function startCart(ids) {   // 기존 「쿠팡 자동 담기」를 그대로 실행 (cart.js 가 document 에서 data-cart 클릭을 처리)
+    const b = document.createElement("button"); b.dataset.cart = "쿠팡"; if (ids && ids.length) b.dataset.ids = JSON.stringify(ids); b.hidden = true; document.body.appendChild(b); b.click(); b.remove();
     close();
   }
   async function doAct(i, btn) {
     const act = ACTS[i]; if (!act) return; const box = btn.parentElement; ACTS[i] = null;
     box.innerHTML = "<span style='color:#888'>처리 중…</span>";
     try {
-      if (act.type === "cart") { box.remove(); return startCart(); }
+      if (act.type === "cart") { box.remove(); return startCart(act.ids); }
       if (act.type === "stock") {
         const p = (window.StockChange ? window.StockChange.products() : []).find((x) => String(x.id) === String(act.id));
         if (!p) throw new Error("재고 목록을 아직 못 불러왔어요. 재고 화면을 한 번 열어 주세요.");
@@ -97,7 +97,7 @@
       const acts = Array.isArray(data.actions) ? data.actions : data.action ? [data.action] : [];
       acts.forEach((act) => {
         const i = ACTS.push(act) - 1; let card = "";
-        if (act.type === "cart" && act.items && act.items.length) card = `<div class="card">${act.items.map((x) => `<i>${esc(x.name)} ×${x.qty}</i>`).join("")}</div>`;
+        if (act.type === "cart" && act.items && act.items.length) card = `<div class="card">${act.items.map((x) => `<i>${esc(x.name)}</i>`).join("")}</div>`;
         else if (act.type === "stock") card = `<div class="card"><b>${esc(act.name)}</b> ${esc(act.from)}${esc(act.unit)} → <b>${esc(act.to)}${esc(act.unit)}</b></div>`;
         else if (act.type === "chat") card = `<div class="card">💬 직원 채팅: ${esc(act.text)}</div>`;
         else if (act.type === "notice") card = `<div class="card">📢 공지: <b>${esc(act.title)}</b>${act.body ? "<br>" + esc(act.body) : ""}</div>`;

@@ -198,7 +198,7 @@
     setTimeout(tick, 2000);
   };
 
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (b) open(b.dataset.cart); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-cart]"); if (!b) return; let ids = null; try { ids = b.dataset.ids ? JSON.parse(b.dataset.ids) : null; } catch (x) {} open(b.dataset.cart, ids && ids.length ? { onlyIds: ids } : undefined); });
   $("#cart-close").addEventListener("click", () => { $("#cart-dialog").close(); });
   $("#cart-min").addEventListener("click", () => { const d = $("#cart-dialog"); d.classList.toggle("mini"); $("#cart-min").textContent = d.classList.contains("mini") ? "▢ 펼치기" : "─ 접기"; });
     $("#cart-stop").addEventListener("click", async () => {
