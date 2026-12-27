@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css?v=369" />
   <link rel="stylesheet" href="css/lookf.css?v=8" />
   <link rel="stylesheet" href="css/lookd.css?v=24" />
+  <link rel="stylesheet" href="css/settleone.css?v=1" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://edtkhjtqgrkkgvrnewsg.supabase.co" crossorigin />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -515,12 +516,16 @@
             <div id="cs-rows-k"></div>
             <div class="st2-pf"><span>키오스크 합계</span><b id="cs-kiosk-sum">0원</b></div>
           </div>
+          <div class="card st2-notice" id="st2-notice"><div class="st2-nt">공지사항</div><ul id="st2-notice-list"></ul></div>
+          <div class="st2-r4b">
+          <div class="st2-quick" id="st2-quick"><button type="button" class="st2-qb q1" data-q="audit"><i></i><span>재고조사</span></button><button type="button" class="st2-qb q2" data-q="paid"><i></i><span>입고확인</span></button></div>
           <div class="card sh-hist collapsed" id="settle-hist">
             <div class="card-head"><h3 class="sh-hist-t" id="settle-toggle" role="button" tabindex="0">📒 교대별 정산 기록 <span class="sh-hist-arrow">▸ 펼치기</span></h3><span class="sh-hist-ctl"><input id="settle-month" type="month" class="narrow" style="max-width:150px" /> <button id="btn-settle-csv" class="btn small">CSV</button></span></div>
             <div class="sh-hist-body">
             <p class="muted">줄을 누르면 그 사람이 입력한 내역이 펼쳐집니다. 잘못된 정산은 기록 취소 후 새로 등록해주세요.</p>
             <ul id="settle-list" class="list"></ul>
             </div>
+          </div>
           </div>
           <div class="card">
           <div class="card-head">
@@ -943,6 +948,7 @@
   <script defer src="js/sales.js?v=66"></script>
   <script defer src="js/monthly.js?v=64"></script>
   <script defer src="js/settle.js?v=107"></script>
+  <script defer src="js/settleboard.js?v=1"></script>
   <script defer src="js/home.js?v=82"></script>
   <script defer src="js/lookd.js?v=3"></script>
   <script defer src="js/homegrid.js?v=1"></script>
