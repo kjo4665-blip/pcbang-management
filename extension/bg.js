@@ -1336,6 +1336,7 @@ const CPH_V = {
   naver: { name: "네이버", url: "https://pay.naver.com/pc/history", ok: (u) => /^https:\/\/(new-m\.)?pay\.naver\.com\//.test(u) },
   gmarket: { name: "G마켓", url: "https://my.gmarket.co.kr/ko/pc/list/all", ok: (u) => /^https:\/\/my\.gmarket\.co\.kr\//.test(u) },
   st11: { name: "11번가", url: "https://buy.11st.co.kr/my11st/order/OrderList.tmall", ok: (u) => /^https:\/\/buy\.11st\.co\.kr\//.test(u) },
+  bigfood: { name: "빅푸드", url: "https://www.100woon.com/shop/orderinquiry.php", ok: (u) => /^https:\/\/(www\.)?100woon\.com\//.test(u) },
 };
 async function cphLogin(tab, key) {
   const V = CPH_V[key], cur = async () => (await chrome.tabs.get(tab.id)).url || "";
@@ -1495,6 +1496,69 @@ async function cphSt11(m) {
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
+// ---- 빅푸드(백운) 구매내역: 목록(15건/쪽, 최신순)에서 날짜를 보고 기간 안의 주문만 상세를 열어 상품 줄을 읽습니다 (읽기 전용) ----
+async function cphPgBigList(n) {
+  try {
+    const res = await fetch("/shop/orderinquiry.php?&page=" + n, { credentials: "include" });
+    if (!res.ok) return { err: res.status };
+    if (res.redirected && /login/i.test(res.url)) return { err: 401 };
+    const html = await res.text(), doc = new DOMParser().parseFromString(html, "text/html");
+    const txt = (el) => String(el.textContent || "").replace(/\s+/g, " ").trim();
+    const orders = [];
+    doc.querySelectorAll('a[href*="orderinquiryview.php"]').forEach((a) => {
+      const tr = a.closest("tr"); if (!tr) return;
+      const td = [...tr.children].map(txt), m = (td[1] || "").match(/(\d\d)-(\d\d)-(\d\d)\s+(\d\d):(\d\d)/); if (!m) return;
+      orders.push({ id: td[0], date: new Date(2000 + +m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime(), amount: parseInt(String(td[3] || "").replace(/[^0-9]/g, ""), 10) || 0, status: td[6] || "", href: new URL(a.getAttribute("href"), location.href).href });
+    });
+    const loginForm = !orders.length && /type=["']?password/i.test(html);
+    return { orders, loginForm };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+}
+async function cphPgBigDet(href) {
+  try {
+    const res = await fetch(href, { credentials: "include" });
+    if (!res.ok) return { err: res.status };
+    const html = await res.text(), doc = new DOMParser().parseFromString(html, "text/html");
+    const txt = (el) => String(el.textContent || "").replace(/\s+/g, " ").trim(), items = [];
+    doc.querySelectorAll("tr").forEach((tr) => {
+      const c = [...tr.children]; if (c.length !== 6) return;
+      const t = c.map(txt); if (!/^\d+$/.test(t[1]) || !/^[\d,]+$/.test(t[2])) return;
+      const im = tr.previousElementSibling && tr.previousElementSibling.querySelector("img"); let u = im ? (im.getAttribute("src") || "") : ""; if (u && u.indexOf("http") !== 0) { try { u = new URL(u, location.href).href; } catch (e) { u = ""; } }
+      items.push({ name: t[0], qty: +t[1], price: parseInt(t[2].replace(/,/g, ""), 10), amount: parseInt(t[3].replace(/[^0-9]/g, ""), 10) || 0, status: t[5], img: u });
+    });
+    return { items };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+}
+async function cphBigfood(m) {
+  const t0 = Number(m.t0), t1 = Number(m.t1); let tab = null;
+  try {
+    tab = await cphOpen("bigfood");
+    let rows = [], truncated = false, done = false, seen = 0;
+    for (let n = 1; n <= 60 && !cphStop && !done; n++) {
+      cphEmit({ type: "cph-progress", text: "빅푸드 주문 목록 " + n + "쪽 읽는 중… (상품 " + rows.length + "건)" });
+      const v = await cphInPage(tab, cphPgBigList, [n], "빅푸드");
+      if (!v.orders.length) { if (n === 1 && v.loginForm) throw Object.assign(new Error("빅푸드 로그인이 풀린 것 같아요. 로그인한 뒤 다시 눌러 주세요."), { login: true }); break; }
+      for (const o of v.orders) {
+        if (cphStop) break;
+        if (o.date < t0) { done = true; continue; }   // 최신순이라 시작일보다 오래되면 이후는 모두 기간 밖
+        if (o.date >= t1) continue;
+        seen++;
+        cphEmit({ type: "cph-progress", text: "빅푸드 주문 상세 읽는 중… (" + seen + "번째 주문 · 상품 " + rows.length + "건)" });
+        const d = await cphInPage(tab, cphPgBigDet, [o.href], "빅푸드");
+        const cancelled = /취소|반품|환불/.test(o.status);
+        const pageRows = d.items.map((x) => { const b = x.name.match(/^\[([^\]]+)\]\s*(.*)$/); return { date: o.date, order: o.id, seller: b ? b[1] : "", name: b ? b[2] : x.name, opt: "", qty: x.qty, unit: x.price, amount: x.amount, status: /취소|반품|환불/.test(x.status) ? x.status : (o.status || x.status), cancel: cancelled || /취소|반품|환불/.test(x.status), img: x.img }; });
+        if (!pageRows.length) pageRows.push({ date: o.date, order: o.id, seller: "", name: "(상품 정보를 읽지 못함)", opt: "", qty: null, unit: null, amount: o.amount, status: o.status, cancel: cancelled, img: "" });
+        rows = rows.concat(pageRows);
+        cphEmit({ type: "cph-rows", rows: pageRows, orders: seen });
+        await cphGap();
+      }
+      if (n === 60) truncated = true;
+    }
+    rows.sort((x, z) => (z.date || 0) - (x.date || 0));
+    await cphEmit({ type: "cph-result", vendor: "bigfood", rows, orders: seen, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
+}
 // 네이버페이 결제내역 (기간·월 지정) — 읽기 전용. 결과만 앱으로 돌려줍니다.
 async function cphNaver(m) {
   const t0 = Number(m.t0), t1 = Number(m.t1);
@@ -1587,6 +1651,7 @@ async function cphRun(m, sender) {
   if (m.vendor === "naver") return cphNaver(m);
   if (m.vendor === "gmarket") return cphGmarket(m);
   if (m.vendor === "st11") return cphSt11(m);
+  if (m.vendor === "bigfood") return cphBigfood(m);
   let tab = null;
   try {
     cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
