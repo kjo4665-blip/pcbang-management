@@ -44,7 +44,8 @@
   // 폰은 D 가 기본입니다. 더보기에서 F 를 켠 폰은 F("on"), D·F 를 끈 폰은 저장해 둔 스타일("off"). (PC는 저장해 둔 스타일 그대로)
   let phone = "";
   try { if (window.IS_MOBILE) { const m = localStorage.getItem("pcbang.mobileF"); phone = m === "on" ? "f" : m === "off" ? "" : "d"; } } catch (e) {}
-  const wantTheme = phone || savedTheme || cfg.defaultTheme || "a";
+  let wantTheme = phone || savedTheme || cfg.defaultTheme || "a";
+  if (wantTheme === "b") wantTheme = "d";   // 스타일 B 는 없앴어요 → 기본(노랑)으로
   setTheme(["b", "c", "d", "f"].includes(wantTheme) ? wantTheme : "a");
 
   // ---- 탭 전환 (브라우저·폰 뒤로가기로 이전 메뉴로 이동) ----
