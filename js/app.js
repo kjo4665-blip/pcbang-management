@@ -39,6 +39,7 @@
   }
   $$(".theme-btn").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.setTheme)));
   let savedTheme = null;
+  try { if (localStorage.getItem("pcbang.themeReset1227") !== "1") { localStorage.setItem(THEME_KEY, "d"); localStorage.setItem("pcbang.themeReset1227", "1"); } } catch (e) {}   // 2026-12-27 모든 기기를 노랑(A)으로 한 번 맞춤. 이후엔 각자 고른 스타일 유지
   try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
   // 폰은 D 가 기본입니다. 더보기에서 F 를 켠 폰은 F("on"), D·F 를 끈 폰은 저장해 둔 스타일("off"). (PC는 저장해 둔 스타일 그대로)
   let phone = "";
