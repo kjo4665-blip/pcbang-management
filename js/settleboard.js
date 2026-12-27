@@ -1,7 +1,7 @@
 // 시재 정산(컨셉 D 한 화면): 공지사항 최근 3건 + 재고조사/입고확인 바로가기 버튼
 (function () {
   const v = document.getElementById("view-settle"); if (!v) return;
-  try { if (/[?&]stone=1/.test(location.search)) localStorage.setItem("stone", "1"); if (/[?&]stone=0/.test(location.search)) localStorage.removeItem("stone"); if (localStorage.getItem("stone") === "1") document.body.classList.add("stone"); } catch (e) {}
+  try { if (/[?&]stone=0/.test(location.search)) localStorage.setItem("stone", "0"); if (/[?&]stone=1/.test(location.search)) localStorage.removeItem("stone"); if (localStorage.getItem("stone") !== "0") document.body.classList.add("stone"); } catch (e) {}
   const q = document.getElementById("st2-quick"), list = document.getElementById("st2-notice-list");
   const t = v.querySelector(".sh-hist-t"); if (t && t.firstChild && t.firstChild.nodeType === 3) t.firstChild.textContent = t.firstChild.textContent.replace("📒", "").trimStart();
   if (q) q.addEventListener("click", (e) => {
