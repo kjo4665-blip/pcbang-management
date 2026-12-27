@@ -624,7 +624,7 @@ async function pollPrices() {
 
 // ---- 주문내역 읽기: 결제 완료·배송 상태 확인용 (order_scans) — 읽기만 하며 주문·결제는 건드리지 않습니다 ----
 const ORDER_URL = { coupang: "https://mc.coupang.com/ssr/desktop/order/list", naver: "https://shopping.naver.com/my/order", bigfood: "https://www.100woon.com/shop/orderinquiry.php" };
-const LOGIN_RE = /(login\.coupang\.com|nid\.naver\.com\/nidlogin|nid\.naver\.com\/login|\/bbs\/login|login\.php)/i;
+const LOGIN_RE = /(login\.coupang\.com|nid\.naver\.com\/nidlogin|nid\.naver\.com\/login|\/bbs\/login|login\.php|foodspring\.co\.kr\/(member\/|user\/|auth\/)?(login|signin))/i;
 // 아래 파서 함수들은 페이지 안에서 실행되므로 서로 독립적이어야 합니다
 function pgGeneric(kind) {
   const lines = document.body.innerText.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -1337,6 +1337,7 @@ const CPH_V = {
   gmarket: { name: "G마켓", url: "https://my.gmarket.co.kr/ko/pc/list/all", ok: (u) => /^https:\/\/my\.gmarket\.co\.kr\//.test(u) },
   st11: { name: "11번가", url: "https://buy.11st.co.kr/my11st/order/OrderList.tmall", ok: (u) => /^https:\/\/buy\.11st\.co\.kr\//.test(u) },
   bigfood: { name: "빅푸드", url: "https://www.100woon.com/shop/orderinquiry.php", ok: (u) => /^https:\/\/(www\.)?100woon\.com\//.test(u) },
+  foodspring: { name: "식봄", url: "https://www.foodspring.co.kr/order/list", ok: (u) => /^https:\/\/(www\.)?foodspring\.co\.kr\//.test(u) },
 };
 async function cphLogin(tab, key) {
   const V = CPH_V[key], cur = async () => (await chrome.tabs.get(tab.id)).url || "";
@@ -1559,6 +1560,47 @@ async function cphBigfood(m) {
   } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
   finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
 }
+// ---- 식봄 구매내역: 주문내역 화면이 쓰는 /API/order/list-v2 (JSON)를 로그인된 탭에서 기간을 정해 불러옵니다 (읽기 전용) ----
+async function cphPgFs(start, end, idx) {
+  try {
+    const body = new URLSearchParams({ search_keyword: "", order_status: "ALL", start_index: String(idx), max_result: "50", start, end, template: "desktop" });
+    const res = await fetch("/API/order/list-v2", { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" }, body });
+    if (!res.ok) return { err: res.status };
+    const j = JSON.parse(await res.text());
+    if (j.rc !== 0 || !j.data) return { err: 401 };
+    return { orders: j.data.orders || [], next: Number(j.data.next_index) || 0 };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 60) }; }
+}
+async function cphFoodspring(m) {
+  const t0 = Number(m.t0), t1 = Number(m.t1); let tab = null;
+  const p2 = (x) => (x < 10 ? "0" : "") + x, dot = (ms) => { const d = new Date(ms); return d.getFullYear() + "." + p2(d.getMonth() + 1) + "." + p2(d.getDate()); };
+  try {
+    tab = await cphOpen("foodspring");
+    const from = dot(t0), to = dot(Math.min(t1 - 1, Date.now())), seen = new Set(); let rows = [], truncated = false, idx = 0, n = 0;
+    for (let guard = 0; guard < 200 && !cphStop; guard++) {
+      cphEmit({ type: "cph-progress", text: "식봄 주문 읽는 중… (상품 " + rows.length + "건)" });
+      const v = await cphInPage(tab, cphPgFs, [from, to, idx], "식봄");
+      const pageRows = [];
+      for (const o of v.orders) {
+        if (seen.has(o.order_master_id)) continue; seen.add(o.order_master_id); n++;
+        const when = Date.parse(String(o.regist_dt || "").replace(" ", "T")), date = isNaN(when) ? null : when;
+        if (date !== null && (date < t0 || date >= t1)) continue;
+        for (const vd of o.vendor || []) for (const g of vd.goods || []) {
+          const qty = Number(g.qty) || 1, unit = Number(g.price) || 0, st = String(g.order_status || "");
+          pageRows.push({ date, order: String(o.order_master_code || o.order_master_id), seller: String(g.vendor_name || vd.intro_brand || ""), name: String(g.goods_name || "").replace(/\s+/g, " ").trim(), opt: String(g.goods_info || ""), qty, unit, amount: unit * qty, status: st, cancel: !!(g.cancel || g.is_cancel) || /취소|반품|환불/.test(st), img: String(g.imageUrl || g.image || "") });
+        }
+      }
+      rows = rows.concat(pageRows);
+      if (pageRows.length) cphEmit({ type: "cph-rows", rows: pageRows, orders: n });
+      if (!v.next || !v.orders.length) break;
+      idx = v.next; if (guard === 199) truncated = true;
+      await cphGap();
+    }
+    rows.sort((x, z) => (z.date || 0) - (x.date || 0));
+    await cphEmit({ type: "cph-result", vendor: "foodspring", rows, orders: n, t0, t1, stopped: cphStop, truncated });
+  } catch (e) { await cphEmit({ type: "cph-error", note: String(e && e.message || e).slice(0, 160), login: !!(e && e.login) }); }
+  finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); cphBusy = false; cphTab = 0; }
+}
 // 네이버페이 결제내역 (기간·월 지정) — 읽기 전용. 결과만 앱으로 돌려줍니다.
 async function cphNaver(m) {
   const t0 = Number(m.t0), t1 = Number(m.t1);
@@ -1652,6 +1694,7 @@ async function cphRun(m, sender) {
   if (m.vendor === "gmarket") return cphGmarket(m);
   if (m.vendor === "st11") return cphSt11(m);
   if (m.vendor === "bigfood") return cphBigfood(m);
+  if (m.vendor === "foodspring") return cphFoodspring(m);
   let tab = null;
   try {
     cphEmit({ type: "cph-progress", text: "쿠팡 주문내역 창을 여는 중…" });
