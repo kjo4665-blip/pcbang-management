@@ -3,7 +3,7 @@ body[data-skin="d"].stone:not(#x):not(#y) #view-settle .st2-pn.k { display: none
 #view-settle .st2-notice, #view-settle .st2-quick { display: none; }
 @media (min-width: 1500px) {
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-notice, body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-quick { display: flex; }
-  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; align-items: stretch; height: calc(100vh - var(--st-top, 250px)); min-height: 680px; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 176px auto minmax(0, 1fr); gap: 10px; align-items: stretch; height: calc(100vh - var(--st-top, 250px) - 14px); min-height: 680px; }
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle :is(.st2-main, .st2-top, .st2-topL, .st2-two, .st2-side) { display: contents; }
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero { grid-column: 1; grid-row: 1; order: 0; padding: 14px 18px; }
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-who { grid-column: 2; grid-row: 1; }
@@ -69,5 +69,13 @@ body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-savebtn::bef
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero { display: flex; flex-direction: column; justify-content: center; }
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-herobody .hero-num { font-size: 34px; }
   body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-who, body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-wc { padding: 10px 14px; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero { padding: 8px 16px !important; overflow: hidden; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero * { line-height: 1.25; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero .hero-chips, body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-hero .chip { margin-top: 3px; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-memo { padding: 6px 10px !important; flex: none !important; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-memo textarea { height: 40px !important; min-height: 40px; flex: none; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-dcard { gap: 8px; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-ec .xl li { font-size: 12px; }
+  body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-exp > .st2-ec { padding: 6px 8px; }
 }
 body[data-skin="d"].stone:not(#x):not(#y):not(#z) #view-settle .st2-savebtn { position: relative; overflow: hidden; background-color: #2b2b2b !important; background-image: radial-gradient(circle at 12px 12px, rgba(252,213,53,.16) 2.5px, transparent 3px), radial-gradient(circle at 92% 8%, rgba(252,213,53,.14) 34px, transparent 35px), radial-gradient(circle at 8% 100%, rgba(252,213,53,.10) 22px, transparent 23px) !important; background-size: 22px 22px, auto, auto !important; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #E8590C !important; }

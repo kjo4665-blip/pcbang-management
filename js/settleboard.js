@@ -9,7 +9,7 @@
     const sub = b.dataset.q, tab = document.querySelector('#tabs .tab[data-tab="stock"]'); if (tab) tab.click();
     setTimeout(() => { const s = document.querySelector(`#stock-sub [data-sub="${sub}"]`); if (s) s.click(); }, 40);
   });
-  const fit = () => { const st = v.querySelector(".st2"); if (!st || !v.classList.contains("is-active")) return; st.style.removeProperty("--st-top"); const top = st.getBoundingClientRect().top + window.scrollY; st.style.setProperty("--st-top", Math.round(top + 12) + "px"); };
+  const fit = () => { const st = v.querySelector(".st2"); if (!st || !v.classList.contains("is-active")) return; st.style.removeProperty("--st-top"); const top = st.getBoundingClientRect().top + window.scrollY; st.style.setProperty("--st-top", Math.round(top + 16) + "px"); };
   const sv = document.getElementById("btn-cs-add2"); if (sv && sv.firstChild && sv.firstChild.nodeType === 3) sv.firstChild.textContent = sv.firstChild.textContent.replace("💾", "").trimStart();
   window.addEventListener("resize", fit); new MutationObserver(() => setTimeout(fit, 60)).observe(v, { attributes: true, attributeFilter: ["class"] }); setTimeout(fit, 800); setTimeout(fit, 2500);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
