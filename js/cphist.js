@@ -58,7 +58,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
 .cph-mini{border:0;background:none;cursor:pointer;font-size:14px;padding:2px 6px}.cph-mini.x{color:#c0392b;font-weight:800;font-size:13px}
 .cph-go:disabled{opacity:.5;cursor:default}.cph-stop{background:#fff;color:#333;border:1px solid #e3d6bd}
 .cph-kpi{display:flex;gap:10px;margin:10px 0}.cph-kpi>div{flex:1;background:#fff;border-radius:14px;padding:12px;border:1px solid var(--line,#eadfcb)}.cph-kpi small{color:#8a8070;font-size:12px}.cph-kpi b{display:block;font-size:20px;margin-top:2px}
-.cph-bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin:6px 0 24px}.cph-bars div{flex:1;background:#f2c46a;border-radius:6px 6px 0 0;position:relative;min-height:2px}.cph-bars div.hi{background:#F4A300}.cph-bars small{position:absolute;bottom:-18px;left:-4px;right:-4px;text-align:center;font-size:10px;color:#8a8070;white-space:nowrap}
+.cph-bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin:24px 0 24px}.cph-bars i{position:absolute;bottom:100%;left:-6px;right:-6px;margin-bottom:2px;text-align:center;font-style:normal;font-size:10.5px;font-weight:700;color:#5b4a1e;white-space:nowrap}.cph-bars div[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 18px);left:50%;transform:translateX(-50%);background:#2b2f3a;color:#fff;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;line-height:1.5;white-space:pre;z-index:20;pointer-events:none;text-align:left}.cph-bars div:hover{filter:brightness(.93)}.cph-mt{margin:6px 0 14px;overflow-x:auto}.cph-mt table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.cph-mt th,.cph-mt td{padding:6px 8px;border-bottom:1px solid #f2e9d6;text-align:right;white-space:nowrap}.cph-mt th:first-child,.cph-mt td:first-child{text-align:left}.cph-mt th{color:#8a8070;font-weight:700;font-size:12px}.cph-mt tr.t td{font-weight:800;border-top:2px solid #e3d6bd;border-bottom:0}.cph-bars div{flex:1;background:#f2c46a;border-radius:6px 6px 0 0;position:relative;min-height:2px}.cph-bars div.hi{background:#F4A300}.cph-bars small{position:absolute;bottom:-18px;left:-4px;right:-4px;text-align:center;font-size:10px;color:#8a8070;white-space:nowrap}
 .cph-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f2e9d6;font-size:14px}.cph-item:last-child{border:0}
 .cph-ph{width:46px;height:46px;border-radius:9px;background:linear-gradient(135deg,#ffe3a8,#f4b63a);flex:none;object-fit:cover}
 .cph-item .t{flex:1;line-height:1.35;min-width:0}.cph-item .t small{color:#8a8070;display:block;font-size:12px}.cph-item .p{font-weight:800;white-space:nowrap}.cph-item.off .t,.cph-item.off .p{opacity:.45;text-decoration:line-through}
@@ -142,6 +142,31 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     }
     return { sum, orders: orders.size, canc: canc.size, months };
   }
+  // 월(또는 일)별 막대: 위에 금액을 항상 보이고, 마우스를 올리면 합계와 구매처별 금액이 바로 뜹니다
+  function monthShop(res) {
+    const m = new Map(), dv = res.vendor && res.vendor !== "all" ? res.vendor : S.vendor;
+    for (const r of res.rows) { if (r.cancel || r.date === null) continue; const k = monthKey(r.date), o = m.get(k) || {}, s = r.shop || dv; o[s] = (o[s] || 0) + (r.amount || 0); m.set(k, o); }
+    return m;
+  }
+  const isDay = (st) => st.months.length > 0 && /^\d+$/.test(st.months[0][0]);
+  const manwon = (v) => (v >= 10000 ? Math.round(v / 1000) / 10 + "만" : String(v));
+  function barsHtml(st, res, top, max, extra) {
+    const ms = isDay(st) ? null : monthShop(res), day = !ms;
+    return `<div class="cph-bars"${extra || ""}>${st.months.map(([k, v, lab], i) => {
+      let tip = (day ? lab : k.slice(0, 4) + "년 " + lab) + " " + won(v);
+      if (ms) { const o = ms.get(k) || {}; const parts = ORDER.filter((s) => o[s]).map((s) => VN[s] + " " + won(o[s])); if (parts.length) tip += "\n" + parts.join("\n"); }
+      const lb = !day && st.months.length <= 12 && v > 0 ? `<i>${manwon(v)}</i>` : "";
+      return `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" data-tip="${esc(tip)}">${lb}<small>${day && st.months.length > 12 && i % 5 !== 0 ? "" : esc(day ? lab.replace("일", "") : lab)}</small></div>`;
+    }).join("")}</div>`;
+  }
+  // 월별 금액 표 (구매처별 + 합계)
+  function monthTable(st, res) {
+    if (isDay(st) || st.months.length < 2) return "";
+    const ms = monthShop(res), shops = ORDER.filter((s) => [...ms.values()].some((o) => o[s]));
+    const tot = {}; let all = 0;
+    const rows = st.months.map(([k, v, lab]) => { const o = ms.get(k) || {}; shops.forEach((s) => { tot[s] = (tot[s] || 0) + (o[s] || 0); }); all += v; return `<tr><td>${k.slice(0, 4)}년 ${esc(lab)}</td>${shops.map((s) => `<td>${o[s] ? won(o[s]) : "-"}</td>`).join("")}<td><b>${v ? won(v) : "-"}</b></td></tr>`; }).join("");
+    return `<div class="cph-mt"><b>월별 금액 (취소 제외)</b><table><thead><tr><th>월</th>${shops.map((s) => `<th>${VN[s]}</th>`).join("")}<th>합계</th></tr></thead><tbody>${rows}<tr class="t"><td>합계</td>${shops.map((s) => `<td>${won(tot[s] || 0)}</td>`).join("")}<td>${won(all)}</td></tr></tbody></table></div>`;
+  }
   const ORDER = ["coupang", "naver", "gmarket", "st11", "bigfood"];
   function shopHtml(res) {
     if (!res.parts) return "";
@@ -160,7 +185,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 ${shopHtml(res)}<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}${chkCount(res) ? `<div><button class="cph-chip${S.onlyChk ? " on" : ""}" data-chk="1" style="border-color:#e0a000"><small style="display:block">⚠ 확인 필요</small><b>${chkCount(res)}건${S.onlyChk ? " (전체 보기)" : " (눌러서 보기)"}</b></button></div>` : ""}</div>
 ${res.partial ? "" : catHtml(res)}
-${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars">${st.months.map(([k, v, lab]) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
+${st.months.length > 1 && st.months.length <= 36 ? barsHtml(st, res, top, max) + monthTable(st, res) : ""}
 ${res.rows.length ? `<div class="cph-feed done">${list}</div>` : `<p class="muted">이 기간에는 구매내역이 없어요.</p>`}
 ${res.partial || !res.rows.length ? "" : priceHtml(res)}
 ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀 저장</button><button class="p" id="cph-drive"${S.drive ? " disabled" : ""}>${S.drive ? "저장 중…" : "구글 스프레드시트 저장"}</button><button id="cph-copy">복사</button></div><div class="cph-note" id="cph-dmsg" style="display:${S.dmsg ? "flex" : "none"};align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap${S.dbad ? ";background:#fde8e8;color:#9b1c1c" : ""}"><span>${esc(S.dmsg || "")}</span>${S.durl ? `<a class="cph-chip on" href="${esc(S.durl)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">보러가기 ↗</a>` : ""}</div><div style="text-align:right"><button class="cph-chip" id="cph-dset">드라이브 연결 설정</button></div>`}</div>`;
@@ -501,7 +526,7 @@ ${res.partial ? "" : `<div class="cph-act"><button class="p" id="cph-xls">엑셀
     const o = document.getElementById("cph-out"); if (!o) return;
     o.innerHTML = `<div class="card"><div class="cph-ok" id="cph-lh">⏳ 읽는 중…<small>${esc(S.resLabel || "")}</small></div>
 <div class="cph-kpi"><div><small>주문</small><b id="cph-k1">0건</b></div><div><small>합계(취소 제외)</small><b id="cph-k2">0원</b></div><div id="cph-k3b" style="display:none"><small>취소·반품</small><b id="cph-k3">0건</b></div></div>
-${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cph-lb">${st.months.map(([k, v, lab]) => `<div data-k="${esc(k)}" style="height:0%"><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cph-lb">${st.months.map(([k, v, lab]) => `<div data-k="${esc(k)}" style="height:0%"><i></i><small>${esc(lab)}</small></div>`).join("")}</div>` : ""}
 <div class="cph-feed" id="cph-lf"></div></div>`;
   }
   // 원본(북마크)과 같은 방식: 새 줄은 맨 위에서 자라며 들어오고 아래 줄을 밀어 내립니다. 스크롤은 쓰지 않고, 줄은 40개까지만 유지합니다.
@@ -525,7 +550,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (bars) {
       const max = Math.max(1, ...L.keys.map((k) => L.bk.get(k) || 0)); let top = "", tv = 0;
       L.keys.forEach((k) => { const v = L.bk.get(k) || 0; if (v > tv) { tv = v; top = k; } });
-      bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); });
+      bars.querySelectorAll("[data-k]").forEach((e) => { const v = L.bk.get(e.dataset.k) || 0; e.style.height = Math.round(v / max * 100) + "%"; e.classList.toggle("hi", e.dataset.k === top); e.dataset.tip = e.dataset.k + " " + won(v); const ie = e.querySelector("i"); if (ie) ie.textContent = v > 0 && L.keys.length <= 12 ? manwon(v) : ""; });
     }
   }
   // 박자는 90ms 고정. 대기열이 10줄 넘으면 2줄, 24줄 넘으면 4줄씩 (쪽이 도착하는 간격과 무관하게 계속 돌아감)
@@ -740,7 +765,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       const list = rows.slice(0, shown).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}"><div class="t">${esc(r.name)}<small>${dstr(r.date)} · ${esc(VN[r.shop] || "")} · ${esc(r.c || "")}</small></div><div class="p">${won(r.amount)}</div></div>`).join("");
       body.innerHTML = `<div class="card"><div class="cph-ok">✔ 가져오기 완료<small>${when}에 가져옴 · ${esc(snap.label || "")}${snap.trunc ? " · 일부만 읽었을 수 있어요" : ""}</small></div>
 <div class="cph-cats">${shops}</div><div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}</div></div>
-${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${st.months.length && /^\d+$/.test(st.months[0][0]) ? "일별" : "월별"} 금액</b><div class="cph-bars" style="margin-top:16px">${st.months.map(([k, v, lab], i) => `<div class="${k === top && v > 0 ? "hi" : ""}" style="height:${Math.round(v / max * 100)}%" title="${esc(k)} ${won(v)}"><small>${st.months.length <= 12 || i % 5 === 0 ? esc(lab.replace("일", "")) : ""}</small></div>`).join("")}</div></div>` : ""}
+${st.months.length > 1 && st.months.length <= 36 ? `<div class="card"><b>${isDay(st) ? "일별" : "월별"} 금액</b><div style="margin-top:16px">${barsHtml(st, res, top, max)}</div>${monthTable(st, res)}</div>` : ""}
 <div class="card"><b>지출 분류</b>${cl.map(([c, v]) => `<div class="cph-pc"><span class="n">${esc(c)}</span><span class="b"><u style="width:${Math.round(v / cmax * 100)}%"></u></span><span class="v">${won(v)}</span></div>`).join("")}</div>
 <div class="card"><b>구매 목록</b><div class="cph-feed done" style="height:auto;overflow:visible">${list}</div>${shown < rows.length ? `<button class="cph-go" id="cph-more" style="margin-top:10px">더 보기 (${rows.length - shown}건 남음)</button>` : ""}</div>`;
       const mb = document.getElementById("cph-more"); if (mb) mb.onclick = () => { shown += 50; paint(); };
