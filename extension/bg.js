@@ -848,6 +848,68 @@ async function maybeAutoScan() {
   await pollOrders();
 }
 
+// ---- 쿠팡 입고확인 빠른 읽기: 쿠팡 자동 확인과 같은 방식(주문 목록 데이터를 바로 받음). 실패하면 예전 화면 읽기로 넘어갑니다 ----
+async function cpScanApi(days, L) {
+  let tab = null;
+  try {
+    tab = await chrome.tabs.create({ url: ORDER_URL.coupang, active: false });
+    await cphReady(tab.id, 30000, true);
+    const ti = await chrome.tabs.get(tab.id);
+    if (/access\s*denied/i.test(ti.title || "")) throw Object.assign(new Error("접속이 잠시 차단됨(Access Denied) — 1시간 쉽니다"), { block: true });
+    if (/login|signin|sign-in|member/i.test(ti.url || "")) throw Object.assign(new Error("쿠팡 로그인 필요"), { login: true });
+    const cutMs = Date.now() - days * 86400000 - 86400000;
+    const years = [new Date().getFullYear()]; if (new Date(cutMs).getFullYear() !== years[0]) years.push(new Date(cutMs).getFullYear());
+    const LAB = { 결제전: "결제대기", 결제완료: "결제완료", 배송준비: "상품준비중", 배송중: "배송중", 배송완료: "배송완료" };
+    const TOT = ["totalPrice", "paymentPrice", "orderPrice", "totalSalesPrice"], UNIT = ["unitPrice", "salesPrice", "price", "unitSalesPrice"];
+    const items = []; let stop = false, logged = false, noPrice = 0;
+    for (const y of years) { if (stop) break; for (let i = 0; i < 20; i++) {
+      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [y, i], func: async (y, i) => {
+        try { const mt = document.querySelector('meta[name="csrf-token"]'), h = { Accept: "application/json, text/plain, */*" }, v = mt && mt.getAttribute("content"); if (v) h["csrf-token"] = v;
+          const res = await fetch("/ssr/api/myorders/model/page?requestYear=" + y + "&pageIndex=" + i + "&size=5", { credentials: "include", headers: h }); if (!res.ok) return { err: res.status };
+          const t = await res.text(); return { j: JSON.parse(t.replace(/([:\[,]\s*)(-?[0-9]{16,})(?=\s*[,\]}])/g, '$1"$2"')) }; } catch (e) { return { err: String(e).slice(0, 40) }; } } });
+      const v = r && r.result;
+      if (v && (v.err === 403 || v.err === 429)) throw Object.assign(new Error("쿠팡이 접속을 막음(" + v.err + ") — 1시간 쉽니다"), { block: true });
+      if (v && (v.err === 401)) throw Object.assign(new Error("쿠팡 로그인 필요"), { login: true });
+      if (!v || !v.j) throw new Error("빠른 읽기 응답 없음" + (v && v.err ? " (" + v.err + ")" : ""));
+      const list = v.j.orderList || []; if (!list.length) break;
+      for (const o of list) {
+        const at = typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt); if (!isFinite(at)) continue;
+        for (const g of o.deliveryGroupList || []) for (const p of g.productList || []) {
+          if (!logged) { logged = true; L("빠른 읽기 항목 이름: " + Object.keys(p).slice(0, 40).join(",")); }
+          const qty = Number(p.quantity) || 1, lost = (Number(p.cancelQuantity) || 0) + (Number(p.oosCancelQuantity) || 0);
+          let price = 0; for (const k of TOT) if (Number(p[k]) > 0) { price = Number(p[k]); break; }
+          if (!price) for (const k of UNIT) if (Number(p[k]) > 0) { price = Number(p[k]) * qty; break; }
+          if (!price) noPrice++;
+          const st = (g.groupStatus && g.groupStatus.status) || "", lab = lost >= qty ? "취소완료" : (LAB[CP_STATE[st]] || "");
+          const pdd = (g.pddMessage && g.pddMessage.message) || "";
+          const eta = lab === "배송완료" || lab === "취소완료" ? "" : pdd ? pdd.replace(/\s*도착(\s*예정)?$/, "").trim() + " 도착" : (g.estimatedDeliveryDate ? new Date(g.estimatedDeliveryDate + 9 * 3600000).toISOString().slice(5, 10).replace("-", "/") + " 도착" : "");
+          const pid = String(p.productId || ""), vid = String(p.vendorItemId || "");
+          items.push({ date: kstDay(at), status: lab, eta, name: String(p.vendorItemName || p.productName || "").replace(/\s+/g, " ").trim().slice(0, 160), price, qty, link: /^\d+$/.test(pid) ? "https://www.coupang.com/vp/products/" + pid + (/^\d+$/.test(vid) ? "?vendorItemId=" + vid : "") : "" });
+        }
+      }
+      const times = list.map((o) => (typeof o.orderedAt === "number" ? o.orderedAt : Date.parse(o.orderedAt))).filter(isFinite);
+      if (times.length && Math.min(...times) < cutMs) { stop = true; break; }
+      await sleep(250 + Math.random() * 250);
+    } }
+    if (!items.length) throw new Error("빠른 읽기에서 주문을 못 찾음");
+    if (noPrice) throw new Error("빠른 읽기에 가격 칸이 없음 (" + noPrice + "개)");
+    return { items, sample: "", extra: [] };
+  } finally { if (tab) chrome.tabs.remove(tab.id).catch(() => {}); }
+}
+// ---- 빠른 대기: 폰에서 만든 확인 요청도 몇 초 안에 이어받습니다 (크롬 알람은 30초가 최소라 짧게 따로 확인) ----
+let fastOn = false;
+async function fastLoop() {
+  if (fastOn) return; fastOn = true;
+  try {
+    for (;;) {
+      await sleep(4000);
+      chrome.runtime.getPlatformInfo(() => {});   // 확장 프로그램이 잠들지 않게 함
+      if (running) continue;
+      try { const f = await api(`/rest/v1/order_scans?status=eq.pending&select=id&limit=1`); if (f && f.length) await pollOrders(); } catch (e) {}
+    }
+  } finally { fastOn = false; }
+}
+
 async function pollOrders() {
   if (running) return;
   let first; try { first = await api(`/rest/v1/order_scans?status=eq.pending&order=created_at&limit=1`); } catch (e) { return; }
@@ -886,7 +948,12 @@ async function pollOrders() {
             L(`${o.id.slice(-8)} ${o.status} · 품목 ${(d.items || []).length}개`);
           }
         } else {
-          const r = await scanPage(ORDER_URL[j.vendor], j.vendor === "naver" ? pgNaver : pgGeneric, j.vendor === "naver" ? [] : [j.vendor], L, 5, j.vendor === "coupang" ? pgCpLinks : null);
+          let r = null;
+          if (j.vendor === "coupang") {
+            try { r = await cpScanApi(days, L); L("쿠팡 빠른 읽기 성공"); }
+            catch (e) { if (e.login || e.block) { if (e.block) { const g3 = (await chrome.storage.local.get("ordGuard")).ordGuard || {}; g3.coupang = Object.assign({}, g3.coupang, { blockedUntil: Date.now() + 60 * 60000 }); await chrome.storage.local.set({ ordGuard: g3 }); } throw e; } L("빠른 읽기 안 됨 → 화면 읽기로 전환: " + String(e.message || e).slice(0, 60)); r = null; }
+          }
+          if (!r) r = await scanPage(ORDER_URL[j.vendor], j.vendor === "naver" ? pgNaver : pgGeneric, j.vendor === "naver" ? [] : [j.vendor], L, 5, j.vendor === "coupang" ? pgCpLinks : null);
           // 교환·반품·환불·취소 건과 가짜 줄(상세보기, 쿠팡캐시 등)은 제외합니다
           const BAD_ST = /(교환|반품|환불|취소)/, BAD_NM = /^(상세보기|쿠페이\s*머니|쿠팡캐시|쿠팡\s*캐시)$/;
           items = (r.items || []).filter((it) => (!it.date || it.date >= cutoff) && !BAD_ST.test(it.status || "") && !BAD_NM.test(String(it.name || "").trim()) && Number(it.price) > 0).map((it) => Object.assign(it, { paid: !/(취소|입금대기|결제대기|결제실패|입금확인중)/.test(it.status) })); sample = r.sample || "";
@@ -1597,8 +1664,8 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 });
 // 30초마다 서버를 확인합니다 (폰에서 만든 작업도 이어받기 위해)
 function setAlarm() { chrome.alarms.create("poll", { periodInMinutes: 0.5, delayInMinutes: 0.1 }); }
-chrome.runtime.onInstalled.addListener(() => { setAlarm(); paintBadge(); chrome.storage.local.set({ cooldownUntil: 0 }); });   // 새 버전을 불러오면 쉬는 시간도 풀려 바로 이어서 담습니다
-chrome.runtime.onStartup.addListener(() => { setAlarm(); paintBadge(); });
+chrome.runtime.onInstalled.addListener(() => { setAlarm(); fastLoop(); paintBadge(); chrome.storage.local.set({ cooldownUntil: 0 }); });   // 새 버전을 불러오면 쉬는 시간도 풀려 바로 이어서 담습니다
+chrome.runtime.onStartup.addListener(() => { setAlarm(); fastLoop(); paintBadge(); });
 chrome.storage.onChanged.addListener((c) => { if (c.profileName) paintBadge(); });
 paintBadge();
 // 💓 "나 살아 있어요": 30초마다 이 매장 DB에 마지막 응답 시각을 남김 → 앱이 맥미니 크롬이 멈췄는지 알려 줌
@@ -1609,4 +1676,4 @@ async function beat() {
     await api("/rest/v1/ext_heartbeat?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: uid, seen_at: new Date().toISOString(), ver: chrome.runtime.getManifest().version, profile: prof }) });
   } catch (e) {}
 }
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") beat(); if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).then(() => coupangAutoSync()).catch(() => {}); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "poll") fastLoop(); if (a.name === "poll") beat(); if (a.name === "poll") pollAndRun().then(() => pollPrices()).then(() => pollOrders()).then(() => maybeAutoScan()).then(() => coupangAutoSync()).catch(() => {}); });
