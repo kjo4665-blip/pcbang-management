@@ -11,7 +11,8 @@
   try { voice = localStorage.getItem("pcb_ask_voice") !== "0"; } catch (e) {}
 
   const st = document.createElement("style");
-  st.textContent = `#ask-fab{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;background:#222;color:#FCD535;border:0;border-radius:99px;padding:12px 18px;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  st.textContent = `#ask-top{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#FCD535;color:#222;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2);margin-right:8px;cursor:pointer}
+#ask-fab{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;background:#222;color:#FCD535;border:0;border-radius:99px;padding:12px 18px;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #ask-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9000}
 #ask-sheet{position:fixed;left:0;right:0;bottom:0;height:78vh;z-index:9001;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;color:#222;font-family:inherit}
 #ask-sheet .grab{width:44px;height:5px;background:#ddd;border-radius:9px;margin:10px auto 0}
@@ -160,9 +161,15 @@
   }
   try { TTS && (TTS.onvoiceschanged = () => { if ($("#ask-vset") && !$("#ask-vset").hidden) fillVoices(); }); } catch (e) {}
   function ensureFab() {
-    let f = document.getElementById("ask-fab");
+    const old = document.getElementById("ask-fab"); if (old) old.remove();
+    let f = document.getElementById("ask-top");
     if (!MQ.matches) { if (f) f.remove(); return; }
-    if (!f) { f = document.createElement("button"); f.id = "ask-fab"; f.textContent = "💬 물어보기"; f.addEventListener("click", open); document.body.appendChild(f); }
+    const bar = document.querySelector(".topbar"); if (!bar) return;
+    if (!f) {
+      f = document.createElement("button"); f.id = "ask-top"; f.type = "button"; f.setAttribute("aria-label", "무엇이든 물어보세요 (말하기)"); f.textContent = "🎤";
+      f.addEventListener("click", () => { unlock(); open(); setTimeout(mic, 150); });
+    }
+    if (f.parentNode !== bar || bar.firstChild !== f) bar.insertBefore(f, bar.firstChild);
   }
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); ensureFab(); };
