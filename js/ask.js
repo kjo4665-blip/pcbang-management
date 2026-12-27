@@ -11,10 +11,13 @@
   try { voice = localStorage.getItem("pcb_ask_voice") !== "0"; } catch (e) {}
 
   const st = document.createElement("style");
-  st.textContent = `#ask-q{position:fixed;left:10px;top:70px;z-index:900;display:flex;align-items:center;gap:5px;height:36px;padding:0 14px 0 9px;background:#fff;border:3px solid #E5302A;border-radius:99px;color:#E5302A;font:inherit;font-weight:900;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.22);cursor:pointer;box-sizing:border-box}
+  st.textContent = `#ask-q{position:fixed;left:16px;bottom:calc(95px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;justify-content:center;gap:4px;width:66px;height:42px;padding:0;background:#fff;border:3px solid #E5302A;border-radius:16px;color:#E5302A;font:inherit;font-weight:900;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.2);cursor:pointer;box-sizing:border-box}
 #ask-q svg{width:20px;height:20px;fill:none;stroke:#E5302A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #ask-q b{font-weight:900;letter-spacing:.5px}
-body.has-ask-pill .topbar{margin-bottom:14px}
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab{padding-left:74px;gap:8px;box-sizing:border-box}
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m{padding:0 10px;font-size:13px;gap:6px}
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .m svg{width:16px;height:16px}
+body[data-skin="d"]:not(#x):not(#y):not(#z) .ld-fab .q{width:48px}
 #ask-fab{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:900;background:#222;color:#FCD535;border:0;border-radius:99px;padding:12px 18px;font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #ask-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9000}
 #ask-sheet{position:fixed;left:0;right:0;bottom:0;height:78vh;z-index:9001;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;color:#222;font-family:inherit}
@@ -163,14 +166,8 @@ body.has-ask-pill .topbar{margin-bottom:14px}
     rt.onchange = () => { try { localStorage.setItem("pcb_ask_rate", rt.value); } catch (e) {} speak("이 속도로 읽어 드릴게요.", true); };
   }
   try { TTS && (TTS.onvoiceschanged = () => { if ($("#ask-vset") && !$("#ask-vset").hidden) fillVoices(); }); } catch (e) {}
-  // 모든 화면 머리줄 바로 아래 왼쪽에 떠 있는 빨간 테두리 「🎤 AI」 버튼
+  // 모든 화면 왼쪽 아래에 떠 있는 빨간 테두리 「🎤 AI」 버튼 (홈에서는 재고조사·채팅·출퇴근 줄의 맨 왼쪽 자리)
   const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  function place() {
-    const f = document.getElementById("ask-q"); if (!f) return;
-    const bar = document.querySelector(".topbar");
-    const r = bar ? bar.getBoundingClientRect() : null;
-    f.style.top = Math.max(r ? r.bottom : 0, 0) + 6 + "px";
-  }
   function ensureFab() {
     ["ask-fab", "ask-top"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
     let f = document.getElementById("ask-q");
@@ -181,11 +178,9 @@ body.has-ask-pill .topbar{margin-bottom:14px}
       f.addEventListener("click", () => { unlock(); open(); setTimeout(mic, 150); });
       document.body.appendChild(f);
     }
-    document.body.classList.add("has-ask-pill"); place();
+    document.body.classList.add("has-ask-pill");
   }
-  let pq = 0; const pl = () => { cancelAnimationFrame(pq); pq = requestAnimationFrame(place); };
-  window.addEventListener("scroll", pl, { passive: true }); window.addEventListener("resize", pl);
-  setInterval(() => { if (MQ.matches && !document.getElementById("ask-q")) ensureFab(); else place(); }, 1500);
+  setInterval(() => { if (MQ.matches && !document.getElementById("ask-q")) ensureFab(); }, 1500);
   const prev = window.loadAllModules;
   window.loadAllModules = function () { prev && prev(); ensureFab(); };
   MQ.addEventListener && MQ.addEventListener("change", ensureFab);
