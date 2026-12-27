@@ -161,8 +161,7 @@
       const r = rows[0];
       const d = r ? Number(r.difference || 0) : 0;
       $("#cs-last").innerHTML = r
-        ? `<div class="hero-lab">현재 시재</div><div class="hero-num">${won(r.counter_total)}</div>
-           <div class="hero-chips"><span class="chip p ${d < 0 ? "neg" : d > 0 ? "pos" : ""}">해당 정산 오차 ${d > 0 ? "+" : ""}${won(d)}</span><span class="chip">📅 ${esc(r.date)} ${esc(SHIFT_NAME[r.shift] || r.shift)}</span><span class="chip">👤 ${esc(r.actor)}</span><span class="chip">🕒 ${new Date(r.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} 저장</span></div>`
+        ? `<div class="hero2"><div class="hl"><div class="hero-lab">현재 시재</div><div class="hero-num">${won(r.counter_total)}</div><div class="hero-chips"><span class="chip p ${d < 0 ? "neg" : d > 0 ? "pos" : ""}">해당 정산 오차 ${d > 0 ? "+" : ""}${won(d)}</span></div></div><div class="hr"><div class="hero-lab2">마지막 정산</div><div class="hero-chips"><span class="chip">👤 ${esc(r.actor)}</span><span class="chip">📅 ${esc(r.date)} ${esc(SHIFT_NAME[r.shift] || r.shift)}</span><span class="chip">🕒 ${new Date(r.created_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} 저장</span></div></div></div>`
         : '<div class="hero-lab">현재 시재</div><div class="hero-num none">저장된 정산이 아직 없습니다</div>';
       tickClock();
     } catch (e) {}
