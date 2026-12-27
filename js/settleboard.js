@@ -5,6 +5,7 @@
   const q = document.getElementById("st2-quick"), list = document.getElementById("st2-notice-list");
   const t = v.querySelector(".sh-hist-t"); if (t && t.firstChild && t.firstChild.nodeType === 3) t.firstChild.textContent = t.firstChild.textContent.replace("📒", "").trimStart();
   const fit = () => { const st = v.querySelector(".st2"); if (!st || !v.classList.contains("is-active")) return; st.style.removeProperty("--st-top"); const top = st.getBoundingClientRect().top + window.scrollY; st.style.setProperty("--st-top", Math.round(top) + "px"); };
+  const mb = v.querySelector(".st2-memo b"); if (mb) mb.textContent = mb.textContent.replace("📝", "").trim();
   const sv = document.getElementById("btn-cs-add2"); if (sv && sv.firstChild && sv.firstChild.nodeType === 3) sv.firstChild.textContent = sv.firstChild.textContent.replace("💾", "").trimStart();
   window.addEventListener("resize", fit); new MutationObserver(() => setTimeout(fit, 60)).observe(v, { attributes: true, attributeFilter: ["class"] }); setTimeout(fit, 800); setTimeout(fit, 2500);
   // 바로가기
