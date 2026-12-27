@@ -4,7 +4,7 @@ window.APP_CONFIG = {
   // 로고 이미지 경로 (assets 폴더에 파일을 넣고 이름만 바꾸세요)
   logoSrc: "assets/logo.svg",
   // 기본 스타일: "a" | "b" | "c"
-  defaultTheme: "a",
+  defaultTheme: "d",
   // Supabase 연결 값 (공개용 publishable 키라 공개 저장소에 있어도 됩니다.
   // 데이터는 로그인한 본인 계정 것만 보이도록 DB 보안 규칙으로 막아 두었습니다.)
   supabaseUrl: "https://edtkhjtqgrkkgvrnewsg.supabase.co",
