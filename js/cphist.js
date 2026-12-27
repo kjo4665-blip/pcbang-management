@@ -103,6 +103,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const r = range(), bad = r && r.bad;
     const vend = `<div class="cph-malls">${Object.keys(VB).map((v) => `<button data-v="${v}" class="cph-mall${S.all || S.vendor === v ? " on" : ""}"${S.busy ? " disabled" : ""} aria-pressed="${S.vendor === v}"><span class="lg">${logoSvg(v)}</span><span class="nm">${VB[v]}</span></button>`).join("")}</div>`;
     const allBtn = `<div style="margin:-4px 0 10px"><button class="cph-chip${S.all ? " on" : ""}" data-all="1"${S.busy ? " disabled" : ""}>${S.all ? "☑" : "☐"} 모든 구매처 한 번에 가져오기 (쿠팡 → 네이버페이 → G마켓 → 11번가 → 빅푸드 → 식봄 차례로)</button></div>`;
+    const forceChip = `<div style="margin:-2px 0 10px"><button class="cph-chip${S.force ? " on" : ""}" data-force="1"${S.busy ? " disabled" : ""}>${S.force ? "☑" : "☐"} 저장된 값 쓰지 않고 처음부터 다시 읽기</button></div>`;
     const modeSeg = `<div class="cph-seg"><button data-m="range" class="${S.mode === "range" ? "on" : ""}">기간 지정</button><button data-m="month" class="${S.mode === "month" ? "on" : ""}">월 선택</button></div>`;
     const chips = `<div class="cph-chips">${[["this", "이번 달"], ["last", "지난달"], ["3m", "최근 3개월"], ["year", "올해 전체"], ["lyear", "작년 전체"]].map(([k, t]) => `<button class="cph-chip${S.q === k ? " on" : ""}" data-q="${k}"${S.busy ? " disabled" : ""}>${t}</button>`).join("")}</div>`;
     let pick;
@@ -122,7 +123,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const err = S.err ? `<div class="cph-note bad">${esc(S.err)}</div>` : "";
     const btn = S.busy ? `<button class="cph-go cph-stop" id="cph-stop">멈추기</button>` : `<button class="cph-go" id="cph-go"${r && !bad ? "" : " disabled"}>${S.all ? "모든 구매처에서 한 번에 가져오기" : VN[S.vendor] + "에서 가져오기"}</button>`;
     const keep = S.busy ? document.getElementById("cph-out") : null;
-    root.innerHTML = `<div class="card">${vend}${allBtn}${modeSeg}${chips}${pick}${sel}${ext}${how}${!S.all && S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${!S.all && S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>${guideHtml()}`;
+    root.innerHTML = `<div class="card">${vend}${allBtn}${forceChip}${modeSeg}${chips}${pick}${sel}${ext}${how}${!S.all && S.vendor === "naver" ? `<div class="cph-note">네이버페이 결제내역을 읽어요. 수량·옵션은 네이버가 주지 않아 금액과 상품명 위주로 보여요.</div>` : ""}${!S.all && S.vendor === "st11" ? `<div class="cph-note">11번가는 주문이 많으면 시간이 더 걸려요. 결제수단·할인 상세는 가져오지 않고 상품 줄 위주로 보여요.</div>` : ""}${prog}${err}${btn}</div><div id="cph-out">${resultHtml()}</div>${guideHtml()}`;
     if (keep) { const n = document.getElementById("cph-out"); if (n) n.replaceWith(keep); }
   }
 
@@ -183,7 +184,7 @@ const VN = { coupang: "쿠팡", naver: "네이버", gmarket: "G마켓", st11: "1
     const st = stats(res), max = Math.max(1, ...st.months.map((x) => x[1])), top = st.months.reduce((p, c) => (c[1] > p[1] ? c : p), ["", -1])[0];
     const imgOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && imgHost.test(x.hostname); } catch (e) { return false; } };
     const list = res.rows.filter((r) => !S.onlyChk || chkOf(r)).map((r) => `<div class="cph-item${r.cancel ? " off" : ""}">${imgOk(r.img) ? `<img class="cph-ph" src="${esc(r.img)}" referrerpolicy="no-referrer" alt="">` : `<div class="cph-ph"></div>`}<div class="t">${chkOf(r) ? `<span class="cph-warn" title="${esc(chkOf(r))}">⚠ ${esc(chkOf(r))}</span> ` : ""}${esc(r.name)}${r.opt ? " · " + esc(r.opt) : ""}<small>${dstr(r.date)} · ${r.qty === null ? "" : r.qty + "개 · "}${esc(r.status || "")}${r.seller ? " · " + esc(r.seller) : ""}</small></div><select class="cph-cat" data-ck="${esc(nk(r.name))}" title="분류 바꾸기">${CATS.map((c) => `<option${c === catOf(r) ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="__new">＋ 새 분류 만들기…</option></select><div class="p">${won(r.amount)}</div></div>`).join("");
-    return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
+    return `<div class="card"><div class="cph-ok">${res.partial ? "⏳ 읽는 중… (읽은 만큼 먼저 보여 드려요)" : "✔ 가져오기 " + (res.stopped ? "중단 (여기까지)" : "완료")}<small>${esc(S.resLabel || "")}${res.cacheNote ? " · " + esc(res.cacheNote) : ""}${res.truncated ? " · 쪽 수 한도에 닿아 일부만 읽었을 수 있어요" : ""}</small></div>
 ${shopHtml(res)}<div class="cph-kpi"><div><small>주문</small><b>${st.orders}건</b></div><div><small>합계(취소 제외)</small><b>${won(st.sum)}</b></div>${st.canc ? `<div><small>취소·반품</small><b>${st.canc}건</b></div>` : ""}${chkCount(res) ? `<div><button class="cph-chip${S.onlyChk ? " on" : ""}" data-chk="1" style="border-color:#e0a000"><small style="display:block">⚠ 확인 필요</small><b>${chkCount(res)}건${S.onlyChk ? " (전체 보기)" : " (눌러서 보기)"}</b></button></div>` : ""}</div>
 ${res.partial ? "" : catHtml(res)}
 ${st.months.length > 1 && st.months.length <= 36 ? barsHtml(st, res, top, max) + monthTable(st, res) : ""}
@@ -595,14 +596,57 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
       S.saved = true;
     } catch (e) { S.saved = false; }
   }
-  function finishRun(d) { liveSync(d.rows || []); saveSnap(d.rows ? { ...d, rows: d.rows } : d); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
+  // ---- 월별 저장: 지난 달은 한 번 읽어 두면 다음부터 저장된 값을 보여줍니다 (끝난 지 45일 넘은 달만 확정으로 봄) ----
+  const CACHE_DAYS = 45;
+  const mStart = (k) => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).getTime();
+  const mEnd = (k) => new Date(+k.slice(0, 4), +k.slice(5), 1).getTime();
+  function monthsIn(t0, t1) { const out = []; let d = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth(), 1); while (d.getTime() < t1) { out.push(d.getFullYear() + "-" + pad(d.getMonth() + 1)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); } return out; }
+  async function cacheLoad(vendor, ks) {
+    const m = new Map(); if (S.force || !ks.length) return m;
+    try {
+      const { data, error } = await window.Store.client().from("cph_months").select("month,rows,fetched_at").eq("vendor", vendor).in("month", ks);
+      if (error || !data) return m;
+      data.forEach((x) => { if (Array.isArray(x.rows) && Date.parse(x.fetched_at) >= mEnd(x.month) + CACHE_DAYS * 864e5) m.set(x.month, x.rows); });
+    } catch (e) {}
+    return m;
+  }
+  async function cphGo(vendor, t0, t1, runId) {   // 확장에게 읽으라고 시키기 전에, 저장된 달은 빼고 나머지 기간만 요청
+    const ks = monthsIn(t0, t1), cm = await cacheLoad(vendor, ks); let i = 0; while (i < ks.length && cm.has(ks[i])) i++;
+    const rows = []; for (let j = 0; j < i; j++) cm.get(ks[j]).forEach((r) => { if (r.date === null || (r.date >= t0 && r.date < t1)) rows.push(r); });
+    const ft0 = i >= ks.length ? t1 : Math.max(t0, mStart(ks[i]));
+    S.cache = { vendor, rows, n: i, ft0 };
+    if (i >= ks.length) { S.cache.all = true; window.postMessage({ src: "pcb-ext", type: "cph-result", vendor, rows: [], orders: 0, t0, t1, stopped: false, truncated: false, run: runId }, location.origin); return; }
+    if (i > 0) { S.msg = (S.pre || "") + VN[vendor] + " 저장된 " + i + "개월은 그대로 쓰고, 나머지만 읽어요…"; const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg; }
+    window.postMessage({ src: "pcb-app", type: "cph-start", vendor, t0: ft0, t1, run: runId }, location.origin);
+  }
+  function withCache(d) {   // 새로 읽은 줄 + 저장된 달 줄을 합치고, 새로 읽은 '끝난 달'은 저장
+    const c = S.cache; if (!c || c.vendor !== d.vendor) return d; S.cache = null;
+    if (c.n > 0 || c.all) { S.cacheLog = S.cacheLog || {}; S.cacheLog[d.vendor] = c.n; }
+    if (!c.all && !d.stopped && !d.truncated) saveMonths(d, c.ft0);
+    const orders = new Set(c.rows.map((r) => r.order)).size;
+    return c.rows.length ? { ...d, rows: (d.rows || []).concat(c.rows).sort((a, b) => (b.date === null ? -1 : a.date === null ? 1 : 0) || ((b.date || 0) - (a.date || 0))), orders: (d.orders || 0) + orders } : d;
+  }
+  async function saveMonths(d, ft0) {
+    try {
+      const now = Date.now(), by = new Map();
+      monthsIn(ft0, d.t1).forEach((k) => { if (mStart(k) >= ft0 && mEnd(k) <= Math.min(d.t1, now)) by.set(k, []); });
+      (d.rows || []).forEach((r) => { if (r.date === null) return; const k = monthKey(r.date); if (by.has(k)) by.get(k).push(JSON.parse(JSON.stringify(r))); });
+      const list = [...by].map(([month, rows]) => ({ vendor: d.vendor, month, rows, fetched_at: new Date(now).toISOString() }));
+      if (list.length) await window.Store.client().from("cph_months").upsert(list, { onConflict: "user_id,vendor,month" });
+    } catch (e) {}
+  }
+  function cacheNote() {
+    const g = S.cacheLog || {}, ks = Object.keys(g).filter((v) => g[v] > 0 || S.cacheAll); S.cacheLog = null;
+    return ks.length ? "저장된 값 사용: " + ks.map((v) => VN[v] + " " + g[v] + "개월").join(", ") : "";
+  }
+  function finishRun(d) { const nt = cacheNote(); if (nt) d = { ...d, cacheNote: nt }; liveSync(d.rows || []); saveSnap(d.rows ? { ...d, rows: d.rows } : d); setTimeout(() => { S.busy = false; S.err = ""; S.res = d; S.live = []; view(); }, L.shown ? 600 : 0); }
 
   // ---- 모든 구매처 한 번에: 쿠팡 → 네이버 → G마켓 → 11번가 → 빅푸드 → 식봄 차례로 읽어 한 결과로 합친다 (한 곳이 실패해도 다음으로 계속) ----
   function runTick() { clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000); }
   function startAll() {
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 12) { S.err = "모든 구매처 한 번에는 12개월까지만 가져올 수 있어요. (오래 걸려요)"; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.dmsg = ""; S.durl = ""; S.t0s = Date.now(); S.resLabel = r.label;
+    S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.dmsg = ""; S.durl = ""; S.t0s = Date.now(); S.resLabel = r.label; S.cacheLog = null; S.cache = null;
     S.ar = { i: 0, rows: [], parts: {}, stopped: false, trunc: false, stopReq: false, t0: r.t0, t1: r.t1, orders: 0 };
     S.run = { t0: r.t0, t1: r.t1, vendor: ORDER[0], id: "" };
     view(); liveInit(); runTick(); allStep();
@@ -612,7 +656,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     S.run = { t0: A.t0, t1: A.t1, vendor: v, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
     S.pre = "[" + (A.i + 1) + "/4 " + VN[v] + "] "; S.msg = S.pre + VN[v] + " 주문내역에 연결하는 중…";
     const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg;
-    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: v, t0: A.t0, t1: A.t1, run: S.run.id }, location.origin);
+    cphGo(v, A.t0, A.t1, S.run.id);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.ar = null; S.busy = false; S.ext = false; view(); } }, 4000);
   }
   function allNext() {
@@ -650,8 +694,8 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (S.all) return startAll();
     const r = range(); if (!r || r.bad) return;
     if (r.months && r.months > 36) { S.err = "한 번에 36개월까지만 가져올 수 있어요."; return view(); }
-    S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }; S.dmsg = ""; S.durl = ""; S.msg = VN[S.vendor] + " 주문내역에 연결하는 중…"; S.t0s = Date.now(); S.resLabel = r.label; view(); liveInit(); clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000);
-    window.postMessage({ src: "pcb-app", type: "cph-start", vendor: S.vendor, t0: r.t0, t1: r.t1, run: S.run.id }, location.origin);
+    S.cacheLog = null; S.cache = null; S.busy = true; S.err = ""; S.res = null; S.onlyChk = false; S.live = []; S.run = { t0: r.t0, t1: r.t1, vendor: S.vendor, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }; S.dmsg = ""; S.durl = ""; S.msg = VN[S.vendor] + " 주문내역에 연결하는 중…"; S.t0s = Date.now(); S.resLabel = r.label; view(); liveInit(); clearInterval(S.tick); S.tick = setInterval(() => { const n = document.getElementById("cph-prog"); if (!S.busy) { clearInterval(S.tick); return; } if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - S.t0s) / 1000) + "초)"; }, 1000);
+    cphGo(S.vendor, r.t0, r.t1, S.run.id);
     clearTimeout(S.wd); S.wd = setTimeout(() => { if (S.busy && S.ext !== true) { S.busy = false; S.ext = false; view(); } }, 4000);
   }
 
@@ -661,6 +705,7 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (t.id === "cph-cadd") { const c = catName(S.cn); if (c.err) { S.cerr = c.err; return keepScroll(); } saveCats([...myCats(), { n: c.n, kw: (S.ck || "").trim().slice(0, 80) }]); S.cn = ""; S.ck = ""; S.cerr = ""; return keepScroll(); }
     if (t.dataset.cdel !== undefined) { const a = myCats(), x = a[Number(t.dataset.cdel)]; if (x && window.confirm("'" + x.n + "' 분류를 지울까요? 이 분류였던 상품은 '분류 못함'으로 돌아가요.")) { a.splice(Number(t.dataset.cdel), 1); saveCats(a); } return keepScroll(); }
     if (t.dataset.cren !== undefined) { const a = myCats(), x = a[Number(t.dataset.cren)]; if (!x) return; const c = catName(window.prompt("새 이름 (12글자까지)", x.n)); if (c.err) { if (c.err !== "이름을 적어 주세요.") window.alert(c.err); return; } const mp = lsGet("cph_cat_map", {}); Object.keys(mp).forEach((k) => { if (mp[k] === x.n) mp[k] = c.n; }); try { localStorage.setItem("cph_cat_map", JSON.stringify(mp)); } catch (er) {} x.n = c.n; saveCats(a); return keepScroll(); }
+    if (t.dataset.force) { S.force = !S.force; return view(); }
     if (t.dataset.chk) { S.onlyChk = !S.onlyChk; return keepScroll(); }
     if (t.dataset.star) { const a = new Set(lsGet("cph_star", [])); if (a.has(t.dataset.star)) a.delete(t.dataset.star); else a.add(t.dataset.star); try { localStorage.setItem("cph_star", JSON.stringify([...a])); } catch (er) {} return keepScroll(); }
     if (t.dataset.all) { if (!S.busy) { S.all = !S.all; S.res = null; S.err = ""; S.dmsg = ""; S.durl = ""; view(); } return; }
@@ -697,10 +742,10 @@ ${st.months.length > 1 && st.months.length <= 36 ? `<div class="cph-bars" id="cp
     if (d.type === "cph-progress") { S.ext = true; S.msg = (S.pre || "") + (d.text || ""); const n = document.getElementById("cph-prog"); if (n) n.textContent = "⏳ " + S.msg + " (" + Math.round((Date.now() - (S.t0s || Date.now())) / 1000) + "초)"; else view(); return; }
     if (d.type === "cph-rows") { S.ext = true; liveFeed(d.rows || []); return; }
     if (S.ar && d.type === "cph-result" && d.vendor !== S.run.vendor) return allFail("확장이 옛 버전");
-    if (S.ar && d.type === "cph-result") { S.ext = true; return allGot(d); }
+    if (S.ar && d.type === "cph-result") { S.ext = true; return allGot(withCache(d)); }
     if (S.ar && d.type === "cph-error") return allFail(d.note);
     if (d.type === "cph-result" && S.run && d.vendor !== S.run.vendor) { S.busy = false; S.err = "확장 프로그램이 옛 버전이라 " + VN[S.run.vendor] + "를 읽지 못하고 " + (d.vendor ? VN[d.vendor] : "쿠팡") + " 내용을 가져왔어요. chrome://extensions 에서 확장의 🔄를 누르고 버전이 1.9.23 이상인지 확인한 뒤 이 페이지를 새로고침(F5) 해 주세요."; return view(); }
-    if (d.type === "cph-result") { S.ext = true; finishRun(d); return; }
+    if (d.type === "cph-result") { S.ext = true; finishRun(withCache(d)); return; }
     if (d.type === "cph-error") { clearTimeout(L.tm); L.tm = 0; L.q = []; S.busy = false; S.err = d.note || "가져오지 못했어요."; return view(); }
   });
 
