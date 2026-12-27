@@ -37,9 +37,23 @@
   function add(cls, html) { const m = $("#ask-sheet .msgs"); const d = document.createElement("div"); d.className = cls; d.innerHTML = html; m.appendChild(d); m.scrollTop = m.scrollHeight; return d; }
   const kv = () => (TTS ? TTS.getVoices() : []).filter((x) => /^ko/i.test(x.lang));
   const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  let unlocked = false;
+  function unlock() {   // 폰은 "누른 순간"에 한 번 소리를 열어 둬야, 나중에(답이 온 뒤) 읽어 줄 수 있어요
+    if (unlocked || !TTS) return; unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; TTS.speak(u); } catch (e) {}
+  }
   function speak(t, force) {
     if ((!voice && !force) || !TTS) return;
-    try { TTS.cancel(); setTimeout(() => { const u = new SpeechSynthesisUtterance(String(t).replace(/[*#_`]/g, "")); u.lang = "ko-KR"; const list = kv(), want = pref("pcb_ask_vname", ""); const v = list.find((x) => x.name === want) || list[0]; if (v) u.voice = v; u.rate = Number(pref("pcb_ask_rate", "1")) || 1; TTS.speak(u); }, 80); } catch (e) {}
+    const text = String(t).replace(/[*#_`]/g, "");
+    const go = (useSaved) => {
+      const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR";
+      const list = kv(), want = useSaved ? pref("pcb_ask_vname", "") : ""; const v = list.find((x) => x.name === want) || list[0]; if (v) u.voice = v;
+      u.rate = Number(pref("pcb_ask_rate", "1")) || 1;
+      u.onerror = (e) => { if (useSaved && e.error !== "canceled" && e.error !== "interrupted") go(false); };   // 고른 목소리가 안 나오면 기본 목소리로
+      try { TTS.resume(); } catch (x) {}
+      TTS.speak(u);
+    };
+    try { TTS.cancel(); setTimeout(() => go(true), 120); } catch (e) {}
   }
   function setListen(on) { listening = on; const m = $("#ask-sheet .mic"); if (m) m.classList.toggle("on", on); const l = $("#ask-listen"); if (l) l.hidden = !on; }
 
@@ -122,7 +136,7 @@
 <div class="inb"><input id="ask-in" placeholder="질문을 입력하세요…" autocomplete="off"><button class="mic" id="ask-mic">🎤</button><button class="send" id="ask-send">보내기</button></div>`;
     document.body.append(bg, sh);
     sh.addEventListener("click", (e) => {
-      const t = e.target;
+      const t = e.target; unlock();
       if (t.id === "ask-x") return close();
       if (t.id === "ask-mic") return mic();
       if (t.id === "ask-send") { const v = $("#ask-in").value; $("#ask-in").value = ""; return send(v); }
