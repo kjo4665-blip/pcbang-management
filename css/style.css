@@ -3443,3 +3443,6 @@ body #pend-list .pcs .stp.none .stp-i i { background: #fff !important; border-co
 body .oc-box .prod.xr .prod-actions { flex-wrap: wrap !important; }
 body .oc-box .prod.xr .prod-actions select { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; }
 body .oc-box .prod.xr .prod-actions .btn { flex: 1 1 0 !important; min-width: 0; }
+
+/* 왼쪽 메뉴 「입고 확인」: 일반 PC 모드에는 이미 「상품 입고」 복사본이 있어 숨김 */
+body.pc-normal #tabs #tab-ipgo { display: none !important; }

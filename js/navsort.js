@@ -24,6 +24,16 @@
       }
       seq.splice(at, 0, el);
     });
+    if (!list.includes("t:tab-ipgo")) {   // 「입고 확인」 새 메뉴: 재고·구매 묶음을 통째로 맨 위 묶음 바로 아래로 올리고, 입고 확인을 그 묶음 맨 위에 둠
+      const ip = map.get("t:tab-ipgo"), gi = seq.findIndex((e) => keyOf(e) === "g:30");
+      if (ip && gi >= 0) {
+        let ge = seq.findIndex((e, i) => i > gi && e.classList.contains("tab-grp")); if (ge < 0) ge = seq.length;
+        const blk = seq.splice(gi, ge - gi), bi = blk.indexOf(ip);
+        if (bi > 1) { blk.splice(bi, 1); blk.splice(1, 0, ip); }
+        const first = seq.findIndex((e) => e.classList.contains("tab-grp"));
+        seq.splice(first < 0 ? seq.length : first, 0, ...blk);
+      }
+    }
     renumber(seq);
   }
   function reset() { items().forEach((el) => el.style.setProperty("--o", el.dataset.o0)); }

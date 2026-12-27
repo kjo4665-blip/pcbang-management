@@ -6,7 +6,7 @@
   <title>PC방관리 - 까치산점</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#f4a300" />
-  <link rel="stylesheet" href="css/style.css?v=368" />
+  <link rel="stylesheet" href="css/style.css?v=369" />
   <link rel="stylesheet" href="css/lookf.css?v=8" />
   <link rel="stylesheet" href="css/lookd.css?v=24" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -143,8 +143,9 @@
       <button data-tab="attendance" class="tab" style="--o:21"><span class="ti">⏱️</span><span class="tl">출퇴근</span></button>
       <button data-tab="staff" class="tab" style="--o:61"><span class="ti">👥</span><span class="tl">직원관리</span></button>
       <button data-tab="admin" class="tab" style="--o:62"><span class="ti">🛠</span><span class="tl">관리자 설정</span></button>
-      <button data-tab="stock" class="tab" style="--o:31"><span class="ti">📦</span><span class="tl">재고</span></button>
-      <button data-tab="order" class="tab" style="--o:32"><span class="ti">🛒</span><span class="tl">발주</span></button>
+      <button type="button" id="tab-ipgo" class="tab sm-ok" style="--o:31"><span class="ti">✅</span><span class="tl">입고 확인</span> <span class="tb" hidden></span></button>
+      <button data-tab="stock" class="tab" style="--o:32"><span class="ti">📦</span><span class="tl">재고</span></button>
+      <button data-tab="order" class="tab" style="--o:33"><span class="ti">🛒</span><span class="tl">발주</span></button>
       <button data-tab="repair" class="tab" style="--o:24"><span class="ti">🖥️</span><span class="tl">컴퓨터 유지보수</span></button>
       <button data-tab="monthly" class="tab" style="--o:42"><span class="ti">📅</span><span class="tl">월 정산</span></button>
       <button data-tab="cphist" class="tab" style="--o:43"><span class="ti">🧾</span><span class="tl">구매내역확인</span></button>
@@ -928,7 +929,8 @@
   <script defer src="js/staffpin.js?v=9"></script>
   <script defer src="js/brand.js?v=4"></script>
   <script defer src="js/brandset.js?v=3"></script>
-  <script defer src="js/navsort.js?v=3"></script>
+  <script defer src="js/navsort.js?v=4"></script>
+  <script defer src="js/ipgonav.js?v=1"></script>
   <script defer src="js/noticegate.js?v=4"></script>
   <script defer src="js/backup.js?v=1"></script>
   <script defer src="js/pcmode.js?v=13"></script>
