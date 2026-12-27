@@ -3438,3 +3438,8 @@ body #pend-list .pcs .stp-i.cur.done i { width: 30px !important; height: 30px !i
 body #pend-list .pcs .stp.none .stp-i i { background: #fff !important; border-color: #ccc !important; }
 .stp-tm { font-size: 12px; margin: 8px 0 0; }
 .stp-tm .muted { color: #777; }
+
+/* 입고확인 '앱에 없는 주문': 상품 선택칸을 한 줄 전체로 넓히고 버튼은 그 아래 한 줄 */
+body .oc-box .prod.xr .prod-actions { flex-wrap: wrap !important; }
+body .oc-box .prod.xr .prod-actions select { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; }
+body .oc-box .prod.xr .prod-actions .btn { flex: 1 1 0 !important; min-width: 0; }
