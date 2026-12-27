@@ -186,7 +186,7 @@
     const { cache, orders } = window.StockData.get();
     const pmap = new Map(cache.map((p) => [p.id, p]));
     const items = []; VL.forEach((v) => ((scan[v] && scan[v].items) || []).forEach((it, i) => items.push(Object.assign({ vendor: v, uid: v + i }, it))));
-    const pend = orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0) && (mode === "all" || (mode === "paid") === !!o.paid)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const pend = orders.filter((o) => !o.cancelled && Number(o.amount) > Number(o.received_qty || 0) && (mode !== "unpaid" || !o.paid)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     const used = new Set(), rows = [], miss = [];
     pend.forEach((o) => {
       const p = pmap.get(o.product_id); if (!p) return;
@@ -309,8 +309,8 @@
     if (!window.StockData) return;
     const { rows, miss, items } = match();
     // 자동 넘기기: 업체가 '결제됨'으로 확인한 주문은 선택 없이 바로 결제 완료로 바꿉니다 (입금확인중처럼 아직 결제 전인 건 상태가 바뀔 때까지 기다림)
-    if (mode !== "paid") {
-      const auto = rows.filter((r) => !r.o.paid && !autoBusy.has(r.o.id));
+    {   // 입고 확인에서도 결제 전 주문이 사이트에서 결제됨으로 확인되면 자동으로 결제 완료로 넘김
+      const auto = rows.filter((r) => !r.o.paid && !autoBusy.has(r.o.id) && (mode !== "paid" || r.it.paid !== false));
       if (auto.length) {
         auto.forEach((r) => autoBusy.add(r.o.id));
         (async () => {
