@@ -227,6 +227,7 @@
   // 재고조사 화면에서만 버튼을 보여줍니다 (조사 저장 버튼과 같은 때)
   // 폰에서는 큰 시작 버튼 + 분류별 바로가기 + 부족 재고 바로가기를 보여줍니다 (사진 전용 버튼은 없앰: 이제 사진이 기본으로 같이 나옴)
   const isPhone = () => window.matchMedia("(max-width: 900px)").matches;
+  const staleRow = (days, nStale) => `<div class="mch-stale-row"><button type="button" class="mch-low mch-stale${nStale ? " has" : ""}" data-mc-stale><span>🕒 ${days}일 넘게 안 센 품목 <b>${nStale}</b>개</span><span>조사하기 ›</span></button><button type="button" class="mch-cfg" data-mc-stale-cfg aria-label="기준 일수 바꾸기">⚙</button></div>`;
   async function paintHome(box) {
     const prs = window.StockChange ? window.StockChange.products() : [];
     const cats = [...new Set(prs.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
@@ -234,7 +235,7 @@
     let low = badge();
     if (low === null) { low = 0; try { if (window.LowCount) low = (await window.LowCount.list(prs)).length; } catch (e) {} }
     const days = await loadDays(), nStale = staleOf(prs, days).length;
-    box.innerHTML = `<div class="mch-stale-row"><button type="button" class="mch-low mch-stale${nStale ? " has" : ""}" data-mc-stale><span>🕒 ${days}일 넘게 안 센 품목 <b>${nStale}</b>개</span><span>조사하기 ›</span></button><button type="button" class="mch-cfg" data-mc-stale-cfg aria-label="기준 일수 바꾸기">⚙</button></div><div class="mch-t">분류별로 골라서 조사</div><div class="mch-grid">${cats.map((c) => `<button type="button" class="mch-c" data-mc-cat="${esc(c)}"><span>${esc(window.UI.icon(c) + " " + c)}</span><i>${prs.filter((p) => p.cat === c).length}</i></button>`).join("")}</div>` +
+    box.innerHTML = `${staleRow(days, nStale)}<div class="mch-t">분류별로 골라서 조사</div><div class="mch-grid">${cats.map((c) => `<button type="button" class="mch-c" data-mc-cat="${esc(c)}"><span>${esc(window.UI.icon(c) + " " + c)}</span><i>${prs.filter((p) => p.cat === c).length}</i></button>`).join("")}</div>` +
       `<button type="button" class="mch-low" data-mc-low><span>⚠️ 부족 재고 <b>${low}</b>개</span><span>발주 목록 ›</span></button>`;
   }
   function mount() {
@@ -244,8 +245,18 @@
     const home = document.createElement("div"); home.id = "mc-home"; home.className = "mc-home"; home.hidden = true;
     const hbody = document.createElement("div"); home.appendChild(hbody);
     a.after(b); b.addEventListener("click", () => open(false));
+    // PC: 재고조사 화면 버튼 줄 바로 아래에 '며칠 넘게 안 센 품목' 줄
+    const pc = document.createElement("div"); pc.id = "mc-stale-pc"; pc.hidden = true;
+    const paintPc = () => { if (!pc.hidden && window.StockChange) pc.innerHTML = staleRow(staleDays, staleOf(window.StockChange.products(), staleDays).length); };
+    pc.addEventListener("click", (e) => {
+      if (e.target.closest("[data-mc-stale-cfg]")) { daysPopup(paintPc); return; }
+      if (e.target.closest("[data-mc-stale]")) open(false, "", staleDays);
+    });
     const card = document.getElementById("sv-list"); const sib = head.nextElementSibling;
     head.after(home);
+    head.after(pc);
+    const list = document.getElementById("stock-list");   // 목록을 다시 그릴 때(저장·조사 후) 숫자도 새로
+    if (list) new MutationObserver(paintPc).observe(list, { childList: true });
     home.addEventListener("click", (e) => {
       const c = e.target.closest("[data-mc-cat]"); if (c) { open(false, c.dataset.mcCat); return; }
       if (e.target.closest("[data-mc-stale-cfg]")) { daysPopup(() => paintHome(hbody)); return; }
@@ -258,12 +269,15 @@
       b.hidden = a.hidden;
       const ph = isPhone() && !a.hidden;
       b.classList.toggle("mc-big", ph); home.hidden = !ph;
+      pc.hidden = isPhone() || a.hidden;
+      if (!pc.hidden) loadDays().then(paintPc);
       if (ph) home.prepend(b); else if (b.parentNode === home) a.after(b);
       const mg = document.getElementById("stock-msg"); if (mg) mg.style.display = ph ? "none" : "";
       b.textContent = ph ? "📱 재고조사 시작하기" : "📱 모바일재고조사";
       if (ph) { try { window.StockChange && window.StockChange.reload().catch(() => {}).then(() => paintHome(hbody)); } catch (e) { paintHome(hbody); } }
     };
     new MutationObserver(sync).observe(a, { attributes: true, attributeFilter: ["hidden"] });
+    window.matchMedia("(max-width: 900px)").addEventListener("change", sync);
     sync();
   }
   mount();

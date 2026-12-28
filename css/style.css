@@ -2713,6 +2713,7 @@ body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
 /* 오래 안 센 품목 줄 + 기준 일수 팝업 */
 .mch-stale-row { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .mch-stale-row .mch-stale { margin-top: 0; flex: 1; }
+#mc-stale-pc .mch-stale-row { margin: 0 0 10px; }
 .mch-stale.has { border-color: #f5a600; background: rgba(245,166,0,.12); }
 .mch-cfg { display: none; width: 52px; border-radius: 12px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 20px; }
 body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
