@@ -2714,6 +2714,12 @@ body:not(.role-owner):not(.role-master) .sc-hidden-open { display: none; }
 .mch-stale-row { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
 .mch-stale-row .mch-stale { margin-top: 0; flex: 1; }
 #mc-stale-pc .mch-stale-row { margin: 0 0 10px; }
+/* PC: 안 센 품목이 있으면 검정 테두리, 안쪽이 원래 배경 ↔ 빨강으로 천천히(2초) 바뀜. 테마의 !important 배경 위에 빨간 겹을 올립니다 */
+body:not(#x):not(#y):not(#z) #mc-stale-pc .mch-stale.has { position: relative; isolation: isolate; border: 3px solid #111 !important; font-weight: 700; }
+#mc-stale-pc .mch-stale.has::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9px; background: #e0302c; animation: mcStaleBg 2s ease-in-out infinite; }
+#mc-stale-pc .mch-stale.has span, #mc-stale-pc .mch-stale.has b { animation: mcStaleTx 2s ease-in-out infinite; }
+@keyframes mcStaleBg { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes mcStaleTx { 0%, 100% { color: #111; } 50% { color: #fff; } }
 .mch-stale.has { border-color: #f5a600; background: rgba(245,166,0,.12); }
 .mch-cfg { display: none; width: 52px; border-radius: 12px; border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; font-size: 20px; }
 body.role-owner .mch-cfg, body.role-master .mch-cfg { display: block; }
