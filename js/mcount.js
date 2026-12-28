@@ -1,7 +1,8 @@
 // 모바일 재고조사: 전체화면 · 검색 · 카테고리 · +/- · 저장(재고에 바로 반영)
 (function () {
   const { esc } = window.UI;
-  const T = "products";
+  const saving = new Set(); // 응답 대기 중인 품목은 기존 수량으로 되돌린 입력도 보존
+  let bulk = false;
   let ov = null, prods = [], cat = "", q = "", photo = false, staleMode = 0;   // staleMode: 0 = 일반, N = "N일 넘게 안 센 품목"만
   const LK = "pcbang.mc.layout";
   const getLay = () => { try { return localStorage.getItem(LK) === "rail" ? "rail" : "btn"; } catch (e) { return "btn"; } };
@@ -102,6 +103,7 @@
     paintCats(); paintList();
   }
   function close() {
+    if (bulk || saving.size) return;
     if (pend.size && !confirm("저장하지 않은 수량이 " + pend.size + "개 있어요. 닫을까요?")) return;
     window.Common && window.Common.say && window.Common.say("재고조사를 종료합니다", { force: true });
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
@@ -132,11 +134,11 @@
   const catLast = (list) => { let m = 0; list.forEach((p) => { const t = p.audited_at ? new Date(p.audited_at).getTime() : 0; if (t > m) m = t; }); if (!m) return "조사 전"; const d = new Date(m); return (d.getMonth() + 1) + "/" + d.getDate(); };   // 분류에서 가장 최근 조사일
   function row(p) {
     const cur = pend.has(p.id) ? pend.get(p.id) : Number(p.qty);
-    const dirty = pend.has(p.id) && pend.get(p.id) !== Number(p.qty);
+    const dirty = pend.has(p.id);
     const th = photo || !thumbOn() ? "" : (p.photo_url ? `<img class="mc-th" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="mc-th none">${esc(window.UI.icon(p.cat))}</span>`);
     const info = `<div class="mc-nm${th ? " has-th" : ""}">${th}<div class="mc-nt"><b>${esc(p.name)}</b><small>현재 ${p.qty}${esc(p.unit || "개")} · ${esc(p.cat || "분류 없음")}</small></div><span class="mc-au${p.audited_at ? "" : " none"}">${audTxt(p)}</span></div>`;
     const ctl = `<div class="mc-q"><button data-d="-1" aria-label="빼기">−</button><input type="number" inputmode="numeric" min="0" value="${cur}" /><button data-d="1" aria-label="더하기">+</button></div>`;
-    const sv = `<button class="mc-sv${dirty ? " on" : ""}" data-save>저장</button>`;
+    const sv = `<button class="mc-sv${dirty ? " on" : ""}" data-save ${bulk || saving.has(p.id) ? "disabled" : ""}>${saving.has(p.id) ? "저장 중…" : "저장"}</button>`;
     if (!photo) return `<div class="mc-row" data-id="${p.id}">${info}${ctl}${sv}</div>`;
     const img = p.photo_url ? `<img class="mc-ph" src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<div class="mc-ph none">${esc(window.UI.icon(p.cat))}</div>`;
     return `<div class="mc-row mc-prow" data-id="${p.id}">${img}<div class="mc-pr">${info}<div class="mc-pl">${ctl}${sv}</div></div></div>`;
@@ -156,34 +158,80 @@
     const el = ov && ov.querySelector("#mc-sum"); if (el) el.textContent = pend.size ? `미저장 ${pend.size}` : "";
     const b = ov && ov.querySelector("#mc-all"); if (b && !b.dataset.busy) { b.textContent = pend.size ? `일괄 저장 (${pend.size}개)` : "일괄 저장"; b.classList.toggle("on", pend.size > 0); }
   }
+  function syncLocks() {
+    ov.querySelector("#mc-x").disabled = bulk || saving.size > 0;
+    ov.querySelector("#mc-all").disabled = bulk || saving.size > 0;
+    for (const r of ov.querySelectorAll(".mc-row")) {
+      r.querySelector("[data-save]").disabled = bulk || saving.has(r.dataset.id);
+    }
+  }
   async function saveOne(p, v) {
-    await window.StockChange.changeQty(p, v, "재고조사");
-    await Store.update(T, p.id, { audited_at: new Date().toISOString() });
-    pend.delete(p.id);
+    const id = p.id;
+    if (saving.has(id) || !Number.isFinite(v)) return false;
+    saving.add(id);
+    if (!bulk) syncLocks();
+    const currentRow = () => ov.querySelector('.mc-row[data-id="' + CSS.escape(id) + '"]');
+    const initial = currentRow();
+    if (initial) initial.querySelector(".mc-sv").textContent = "저장 중…";
+    let ok = false;
+    try {
+      // changeQty가 조사자와 조사 시각도 함께 기록한다.
+      await window.StockChange.changeQty(p, v, "재고조사");
+      if (pend.get(id) === v) pend.delete(id);
+      ok = true;
+    } catch (err) {
+      if (!pend.has(id)) pend.set(id, v);
+    } finally {
+      saving.delete(id);
+      if (!bulk) syncLocks();
+      sum();
+    }
+    const r = currentRow();
+    if (r) {
+      const btn = r.querySelector(".mc-sv");
+      const dirty = pend.has(id);
+      btn.className = "mc-sv " + (dirty ? "on" : "done");
+      btn.textContent = !ok ? "실패 · 다시" : dirty ? "미저장" : "저장됨";
+      if (ok) {
+        r.querySelector(".mc-nm small").textContent = `현재 ${p.qty}${p.unit || "개"} · ${p.cat || "분류 없음"}`;
+        const au = r.querySelector(".mc-au");
+        if (au) { au.innerHTML = audTxt(p); au.classList.remove("none"); }
+      }
+    }
+    return ok;
   }
   async function saveAll() {
+    if (bulk || saving.size) return;
     const b = ov.querySelector("#mc-all");
     if (!pend.size) { b.textContent = "저장할 변경이 없어요"; setTimeout(sum, 1500); return; }
     window.Common && window.Common.say && window.Common.say("재고조사를 일괄 저장합니다", { force: true });
-    b.dataset.busy = "1"; b.disabled = true;
-    const ids = [...pend.keys()]; let ok = 0, fail = 0;
-    for (const id of ids) {
-      const p = prods.find((x) => x.id === id); if (!p) continue;
-      b.textContent = `저장 중… ${ok + fail}/${ids.length}`;
-      try { await saveOne(p, pend.get(id)); ok++; } catch (e) { fail++; }
+    const batch = [...pend];
+    bulk = true; b.dataset.busy = "1"; syncLocks();
+    let ok = 0, fail = 0, index = 0;
+    try {
+      for (const [id, v] of batch) {
+        b.textContent = `저장 중… ${++index}/${batch.length}`;
+        // 대기 중 수정되거나 취소한 품목은 다음 저장으로 넘긴다.
+        if (pend.get(id) !== v) continue;
+        const p = prods.find((x) => x.id === id);
+        if (p && await saveOne(p, v)) ok++; else fail++;
+      }
+    } finally {
+      bulk = false; delete b.dataset.busy; syncLocks(); sum();
     }
-    delete b.dataset.busy; b.disabled = false;
-    paintList();
-    b.textContent = fail ? `${ok}개 저장, ${fail}개 실패 · 다시 누르세요` : `${ok}개 저장 완료`;
+    b.textContent = fail ? `${ok}개 저장, ${fail}개 실패 · 다시 누르세요` :
+      pend.size ? `${ok}개 저장 · 미저장 ${pend.size}개` : `${ok}개 저장 완료`;
     setTimeout(sum, 2500);
-    if (ok && !fail) showDone(ok);
+    if (ok && !fail && !pend.size) showDone(ok);
   }
   // 저장 완료 화면: 다음 분류로 / 메인으로
   function catList() { return [...new Set(prods.map((p) => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko")); }
   async function showDone(n) {
     if (!ov) return;
+    const owner = ov;
     const bt = document.getElementById("sb-low"), bn = bt ? parseInt(bt.textContent, 10) : NaN;
     let low = Number.isFinite(bn) ? bn : 0; if (!Number.isFinite(bn)) { try { if (window.LowCount) low = (await window.LowCount.list(prods)).length; } catch (e) {} }
+    if (ov !== owner || pend.size || bulk || saving.size) return;
     const cl = catList(), i = cl.indexOf(cat), nx = cat && i >= 0 && i < cl.length - 1 ? cl[i + 1] : "";
     const d = document.createElement("div"); d.className = "mc-done"; d.id = "mc-done";
     d.innerHTML = `<div class="mc-done-box"><div class="mc-done-ic">✅</div><b>${n}개 저장했어요</b><p>${cat && cat !== "__none" ? esc(cat) + " · " : ""}부족 재고 ${low}개</p><div class="mc-done-btns">${nx ? `<button class="mc-go" data-next>다음 분류로<small>${esc(nx)}</small></button>` : ""}<button class="${nx ? "mc-bk" : "mc-go"}" data-back>${nx ? "계속 조사하기" : "계속 조사하기"}</button><button class="mc-bk" data-home>메인으로</button></div></div>`;
@@ -197,9 +245,11 @@
   function setQ(r, v) {
     const p = prods.find((x) => x.id === r.dataset.id); if (!p) return;
     v = Math.max(0, Math.floor(Number(v) || 0));
-    if (v === Number(p.qty)) pend.delete(p.id); else pend.set(p.id, v);
+    if (!saving.has(p.id) && v === Number(p.qty)) pend.delete(p.id); else pend.set(p.id, v);
     const inp = r.querySelector("input"); if (document.activeElement !== inp) inp.value = v;
-    r.querySelector(".mc-sv").classList.toggle("on", pend.has(p.id)); r.querySelector(".mc-sv").textContent = "저장";
+    const btn = r.querySelector(".mc-sv");
+    btn.className = pend.has(p.id) ? "mc-sv on" : "mc-sv";
+    btn.textContent = saving.has(p.id) ? "저장 중…" : "저장";
     sum();
   }
   function onInput(e) { if (e.target.tagName === "INPUT") setQ(e.target.closest(".mc-row"), e.target.value); }
@@ -210,17 +260,14 @@
     if (e.target.closest("[data-save]")) {
       const p = prods.find((x) => x.id === r.dataset.id); if (!p) return;
       const v = pend.has(p.id) ? pend.get(p.id) : Number(p.qty);
-      const btn = r.querySelector(".mc-sv"); btn.disabled = true; btn.textContent = "저장 중…";
-      try {
-        await saveOne(p, v);
-        btn.className = "mc-sv done"; btn.textContent = "저장됨";
-        r.querySelector(".mc-nm small").textContent = `현재 ${p.qty}${p.unit || "개"} · ${p.cat || "분류 없음"}`;
-        { const au = r.querySelector(".mc-au"); if (au) { au.innerHTML = audTxt(p); au.classList.remove("none"); } }
-        sum();
-        { const nx = r.nextElementSibling;   // 저장하면 다음 품목으로 화면만 내려가고 살짝 표시 (키패드는 띄우지 않음 — 수량 칸을 직접 눌러야 키패드)
-          if (nx && nx.classList.contains("mc-row")) { try { nx.scrollIntoView({ block: "nearest", behavior: "smooth" }); nx.classList.add("mc-next"); setTimeout(() => nx.classList.remove("mc-next"), 1600); } catch (x) {} } }
-      } catch (err) { btn.textContent = "실패 · 다시"; btn.classList.add("on"); }
-      btn.disabled = false;
+      if (bulk || saving.has(p.id)) return;
+      if (!await saveOne(p, v) || pend.has(p.id) || !r.isConnected) return;
+      if (document.activeElement && document.activeElement.matches("#mc-ov input") && !r.contains(document.activeElement)) return;
+      const nx = r.nextElementSibling;
+      if (nx && nx.classList.contains("mc-row")) {
+        nx.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        nx.classList.add("mc-next"); setTimeout(() => nx.classList.remove("mc-next"), 1600);
+      }
     }
   }
 
