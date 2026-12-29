@@ -1,0 +1,17 @@
+/* ── C 만의 색 채우기: 옅은 파랑 바탕, 파란 요약, 구매처 고유색 ── */
+body[data-tone="c"] :is([data-lowv="쿠팡"], [data-lfv="쿠팡"]) { --v: #2563EB; --vt: #EAF1FF; }
+body[data-tone="c"] :is([data-lowv="네이버"], [data-lfv="네이버"]) { --v: #03A94D; --vt: #E6F7EE; }
+body[data-tone="c"] :is([data-lowv="식봄"], [data-lfv="식봄"]) { --v: #F97316; --vt: #FFF1E6; }
+body[data-tone="c"] :is([data-lowv="삼마유통"], [data-lfv="삼마유통"]) { --v: #8B5CF6; --vt: #F1EDFF; }
+body[data-tone="c"] :is([data-lowv="빅푸드"], [data-lfv="빅푸드"]) { --v: #0891B2; --vt: #E5F7FA; }
+body[data-tone="c"] :is([data-lowv="동원홈푸드"], [data-lfv="동원홈푸드"]) { --v: #C2255C; --vt: #FFEEF4; }
+body[data-tone="c"] :is([data-lowv="삼마몰"], [data-lfv="삼마몰"]) { --v: #5B42C2; --vt: #EFECFC; }
+body[data-tone="c"] :is([data-lowv="커피존"], [data-lfv="커피존"]) { --v: #92603A; --vt: #F8EFE7; }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards > .vcard:not([data-lowv="전체"]) { background: var(--vt, #F2F4F6) !important; border-color: transparent !important; box-shadow: inset 5px 0 0 var(--v, #64748B), 0 6px 16px rgba(25,70,150,.08) !important; }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards > .vcard.sel:not([data-lowv="전체"]) { border-color: var(--v, #3182F6) !important; }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards > .vcard[data-lowv="전체"] { background: #E8F3FF !important; border-color: #BFDCFF !important; }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards .ld-bars button:not(.on) i { background: var(--v, #90C2FF); }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards .ld-bars button.on i { background: var(--v, #1B64DA); }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #low-cards .ld-bars button.on em { background: var(--v, #1B64DA); color: #fff !important; }
+body[data-skin="d"][data-tone="c"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low .lh-n { color: #1B64DA !important; }
+body[data-tone="c"] #nav-edit { background: linear-gradient(#EAF2FF, #D9E8FF) !important; }

@@ -99,6 +99,7 @@
     try { const st = w.document.createElement("style"); st.textContent = [...document.styleSheets].map((ss) => { try { return [...ss.cssRules].map((r) => r.cssText).join("\n"); } catch (e) { return ""; } }).join("\n"); w.document.head.appendChild(st); } catch (e) {}
     try { const cs = getComputedStyle(document.body); w.document.body.style.cssText = `margin:0;padding:16px;background:${cs.backgroundColor};font-family:${cs.fontFamily};color:${cs.color}`; } catch (e) {}
     try { if (document.body.dataset.skin) w.document.body.dataset.skin = document.body.dataset.skin; } catch (e) {}
+    try { if (document.body.dataset.tone) w.document.body.dataset.tone = document.body.dataset.tone; } catch (e) {}
     try { w.document.body.dataset.theme = document.body.dataset.theme || ""; } catch (e) {}   // 색 변수(--accent 등)가 테마에 걸려 있어서 같이 맞춤
     pw = w;
     w.document.body.appendChild(w.document.adoptNode(root));   // 같은 화면 조각을 그대로 새 창으로 옮김 (입력한 내용·사진 유지)

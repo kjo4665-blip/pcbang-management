@@ -29,7 +29,8 @@
   // ---- 스타일(테마) 전환, 기기별 저장 ----
   const THEME_KEY = "pcbang.theme";
   function setTheme(name) {
-    const skin = name === "c" || name === "d" ? name : "";
+    const skin = name === "c" || name === "d" ? "d" : "";   // C 는 A(노랑)의 배치·동작을 그대로 쓰고 색만 css/lookc.css 로 바꿈
+    if (name === "c") document.body.dataset.tone = "c"; else delete document.body.dataset.tone;
     if (name === "f") document.body.dataset.look = "f"; else delete document.body.dataset.look;   // F 는 A 배치에 색·모양·아이콘만 덧입힘 (css/lookf.css)   // C(토스 느낌)·D(국민 느낌)는 A 화면 위에 덧입히는 스타일
     document.body.dataset.theme = skin || name === "f" ? "a" : name;
     if (skin) document.body.dataset.skin = skin; else delete document.body.dataset.skin;
