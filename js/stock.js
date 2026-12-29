@@ -389,7 +389,8 @@
       return;
     }
     const c = e.target.closest("[data-lowv]"); if (!c) return;
-    lowV = c.dataset.lowv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {} render();
+    lowV = c.dataset.lowv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {}
+    Promise.resolve(render()).then(() => { if (lowV !== "전체") $("#stock-list").scrollIntoView({ behavior: "smooth", block: "start" }); });   // 구매처 줄을 누르면 아래 품목 카드까지 내려감
   });
   $("#pend-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-pview]"); if (!b) return; pendView = b.dataset.pview; try { localStorage.setItem("pcb_pendview", pendView); } catch (x) {} render(); });
   $("#miss-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-mview]"); if (!b) return; missView = b.dataset.mview; try { localStorage.setItem("pcb_missview", missView); } catch (x) {} render(); });
