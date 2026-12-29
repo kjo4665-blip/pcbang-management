@@ -817,3 +817,18 @@ body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) :is(#tabs, #view-home) [data
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) :is(#tabs, #view-home) [data-lf]::before { display: none !important; }
 /* 메뉴 묶음 제목(정산·재고구매 등)도 같은 컬러 아이콘으로 맞춤 */
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #tabs:not(.ml-on) .tab-grp[data-ic]::before { content: attr(data-ic) !important; -webkit-mask: none !important; mask: none !important; background: none !important; width: auto !important; height: auto !important; font-size: 18px; line-height: 1.2; vertical-align: -1px !important; }
+
+/* 부족재고: 구매처 칸을 한 줄에 3~4개씩 (「전체」 칸과 그래프는 한 줄 전체, 폰은 그대로) */
+@media (min-width: 701px) {
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > :is(.ld-chart, .vcard[data-lowv="전체"]) { grid-column: 1 / -1; }
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px 8px; align-items: center; }
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-t { min-width: 0; }
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-n { margin: 0; justify-self: end; }
+  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .cbtn { width: 100%; min-width: 0; padding-inline: 6px; white-space: nowrap; }
+}
+@media (min-width: 950px) { body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 구매처 칸의 자동/수동 담기 버튼은 조금 작게 */
+body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-list.is-low #low-cards .vcard .cbtn { min-height: 38px; padding-block: 4px; font-size: 13px; gap: 6px; border-radius: 12px !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-list.is-low #low-cards .vcard .cbtn .ci { width: 22px; height: 22px; font-size: 13px; }
