@@ -112,11 +112,12 @@
     const card = [...document.querySelectorAll("#low-cards .vcard")].find((c) => c.dataset.lowv === lowV); if (!card) return;
     const t = card.querySelector(b.dataset.vproxy === "man" ? ".cbtn.man" : ".cbtn:not(.man)"); if (t) t.click();
   });
+  const lfVendors = (lows) => vKeys().filter((v) => !vOff(v) && (lows.some((p) => lowKey(p) === v) || v === lowV));
   function lfLow(rows) {
     const lows = cache.filter((p) => isLow(p) && vOn(p) && !cjHide(p));
-    const vs = vKeys().filter((v) => !vOff(v) && (lows.some((p) => lowKey(p) === v) || v === lowV));
+    const vs = lfVendors(lows);
     lfShown = rows.map((p) => p.id);
-    const chips = ldChart(lows, vs) + lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV) + vendBar(lows);
+    const chips = lfChips("data-lfv", [["전체", "전체"], ...vs.map((v) => [v, v])], lowV) + vendBar(lows);
     if (!rows.length) return chips + `<p class="muted">보여줄 부족 품목이 없습니다. 아래 "먼저 확인"에 있는 품목은 세어 주면 여기에 나옵니다.</p>`;
     return chips + `<ul class="lf-list${curView() === "frame" ? " frame" : ""}">${rows.slice().sort((a, b) => a.name.localeCompare(b.name, "ko")).map((p) => `<li class="lf-card">
       <div class="lf-top"><button type="button" class="lf-ic${lfSel.has(p.id) ? " on" : ""}" data-lfsel="${p.id}" aria-pressed="${lfSel.has(p.id)}" title="눌러서 선택">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : `<span class="sc-photo none">📦</span>`}</button>
@@ -147,7 +148,11 @@
     }
     if (e.target.closest("[data-lfbulk]")) return lfBulk();
     const v = e.target.closest("[data-lfv]");
-    if (v) { lowV = v.dataset.lfv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {} return render(); }
+    if (v) {
+      const fromChart = !!v.closest(".ld-chart");   // 그래프를 누르면 아래 품목 카드까지 내려감
+      lowV = v.dataset.lfv; try { localStorage.setItem("pcb_lowv", lowV); } catch (x) {}
+      return Promise.resolve(render()).then(() => { if (fromChart) $("#stock-list").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    }
     const pv = e.target.closest("[data-lfpv]");
     if (pv) { lfPend = pv.dataset.lfpv; render(); }
   });
@@ -366,7 +371,8 @@
     { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
     const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 삼마유통: ["sm", "🧊", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
     el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t"><b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1">${n}<small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2]}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동 담기</span></button>`}</div>`).join("");
-    el.dataset.n = String(el.children.length - 1); el.classList.toggle("many", el.children.length > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
+    const n = el.children.length; el.dataset.n = String(n - 1); el.classList.toggle("many", n > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
+    const chart = ldChart(lows, lfVendors(lows)); if (chart && n) el.firstElementChild.insertAdjacentHTML("afterend", chart);   // 그래프는 「전체」 칸 바로 아래
     const cats = catList(cache.filter(isLow).map((p) => p.cat).filter(Boolean));
     const sel = $("#low-cat"); if (sel) { sel.innerHTML = `<option value="">분류 전체</option>` + cats.map((c) => `<option value="${esc(c)}"${catFilter === c ? " selected" : ""}>${esc(c)}</option>`).join(""); }
     $$("#low-seg [data-lview]").forEach((b) => b.classList.toggle("on", b.dataset.lview === curView()));
