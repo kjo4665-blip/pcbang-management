@@ -818,17 +818,24 @@ body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) :is(#tabs, #view-home) [data
 /* 메뉴 묶음 제목(정산·재고구매 등)도 같은 컬러 아이콘으로 맞춤 */
 body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #tabs:not(.ml-on) .tab-grp[data-ic]::before { content: attr(data-ic) !important; -webkit-mask: none !important; mask: none !important; background: none !important; width: auto !important; height: auto !important; font-size: 18px; line-height: 1.2; vertical-align: -1px !important; }
 
-/* 부족재고: 구매처 칸을 한 줄에 3~4개씩 (「전체」 칸과 그래프는 한 줄 전체, 폰은 그대로) */
+/* 부족재고: 구매처 칸은 한 줄(이름 · 종수 · 버튼), 여러 칸을 나란히. 「전체」 칸과 그래프는 한 줄 전체 */
+.w-more { font-style: normal; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards .w-more { display: none; }
 @media (min-width: 701px) {
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > :is(.ld-chart, .vcard[data-lowv="전체"]) { grid-column: 1 / -1; }
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px 8px; align-items: center; }
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-t { min-width: 0; }
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-n { margin: 0; justify-self: end; }
-  body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .cbtn { width: 100%; min-width: 0; padding-inline: 6px; white-space: nowrap; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > :is(.ld-chart, .vcard[data-lowv="전체"]) { grid-column: 1 / -1; }
 }
-@media (min-width: 950px) { body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { body[data-skin="d"]:not(#x):not(#y) #sv-list.is-low #low-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* 구매처 칸의 자동/수동 담기 버튼은 조금 작게 */
-body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-list.is-low #low-cards .vcard .cbtn { min-height: 38px; padding-block: 4px; font-size: 13px; gap: 6px; border-radius: 12px !important; }
-body[data-skin="d"]:not(#x):not(#y):not(#z) #sv-list.is-low #low-cards .vcard .cbtn .ci { width: 22px; height: 22px; font-size: 13px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-t { min-width: 0; font-size: 16px; white-space: nowrap; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-n { flex: none; margin: 0 auto 0 0; font-size: 15px; color: #E5484D !important; white-space: nowrap; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .vc-n small { color: #E5484D !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .cbtn { flex: none; width: auto; min-width: 0; min-height: 38px; padding: 4px 9px; gap: 6px; font-size: 13px; white-space: nowrap; border-radius: 12px !important; }
+body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #low-cards > .vcard:not([data-lowv="전체"]) .cbtn .ci { width: 22px; height: 22px; font-size: 13px; }
+/* 품목 카드도 넓은 화면에서는 한 줄: 품목 · − 숫자 + · 담기 (폰과 액자형은 그대로) */
+@media (min-width: 701px) {
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #stock-list .lf-list:not(.frame) { grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 10px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #stock-list .lf-list:not(.frame) .lf-card { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #stock-list .lf-list:not(.frame) .lf-top { flex: 1; min-width: 0; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #stock-list .lf-list:not(.frame) .lf-act { flex: none; align-items: center; gap: 8px; }
+  body[data-skin="d"]:not(#x):not(#y):not(#z):not(#w) #sv-list.is-low #stock-list .lf-list:not(.frame) .lf-act .sc-one { flex: none; min-width: 96px; max-width: 160px; }
+}
