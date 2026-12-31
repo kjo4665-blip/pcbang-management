@@ -3490,3 +3490,11 @@ body.pc-normal #tabs #tab-ipgo { display: none !important; }
   #low-head .vu-row .vu-n { background: #e8590c !important; color: #fff !important; font-weight: 800; border-radius: 999px; padding: 2px 10px; }
   #low-head .vu-row .vu-t::after { background: #2563eb !important; color: #fff !important; font-weight: 800; border-radius: 999px; padding: 5px 12px; }
 }
+
+/* 휴대폰 구매처 칸: 이름 왼쪽 아이콘 */
+.vc-ic { display: none; }
+@media (max-width: 700px) {
+  #low-cards .vc-t { display: inline-flex; align-items: center; gap: 8px; }
+  #low-cards .vc-ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; font-size: 22px; line-height: 1; }
+  #low-cards .vc-ic img { width: 26px; height: 26px; border-radius: 6px; object-fit: contain; }
+}
