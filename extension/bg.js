@@ -19,14 +19,30 @@ const hms = () => new Date().toLocaleTimeString("ko-KR", { hour12: false });
 // ---- 로그인 정보(재고 앱을 열 때마다 앱이 보내 줌) ----
 const getS = async () => (await chrome.storage.local.get("sess")).sess || null;
 const setS = (sess) => chrome.storage.local.set({ sess });
-async function refreshTok(S) {
-  const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: S.refresh }) });
-  if (!r.ok) { chrome.action.setBadgeText({ text: "!" }); throw new Error("NEEDLOGIN"); }
+// 갱신이 거절된 로그인 정보는 dead 표시를 해 두고, 앱이 새 로그인 정보를 보내 주기 전까지 서버를 부르지 않습니다 (몇 초마다 재시도하던 문제 방지)
+const needLogin = () => { chrome.action.setBadgeText({ text: "!" }); return new Error("NEEDLOGIN"); };
+let refreshing = null;   // 여러 작업이 동시에 갱신하지 않게 한 번만 요청
+function refreshTok(S) {
+  if (!refreshing) refreshing = doRefresh(S).finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function doRefresh(S) {
+  const cur = await getS(); if (!cur) throw new Error("NOSESSION");
+  if (cur.dead) throw needLogin();
+  if (cur.refresh !== S.refresh) return cur;   // 그사이 새 로그인 정보가 들어온 경우
+  const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: cur.refresh }) });
+  if (!r.ok) {
+    const now = await getS();
+    if (now && now.refresh !== cur.refresh) return now;
+    if (now && [400, 401, 403].includes(r.status)) await setS(Object.assign({}, now, { dead: true }));   // 서버 장애(5xx)·429는 다음에 다시 시도
+    throw needLogin();
+  }
   const j = await r.json(); const n = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
   await setS(n); paintBadge(); return n;
 }
 async function api(path, opt = {}, retry = true) {
   let S = await getS(); if (!S) throw new Error("NOSESSION");
+  if (S.dead) throw needLogin();
   if (S.exp && S.exp - Date.now() < 120000) S = await refreshTok(S);
   const r = await fetch(SB + path, Object.assign({}, opt, { headers: Object.assign({ apikey: KEY, Authorization: "Bearer " + S.access, "Content-Type": "application/json" }, opt.headers || {}) }));
   if (r.status === 401 && retry) { await refreshTok(S); return api(path, opt, false); }
