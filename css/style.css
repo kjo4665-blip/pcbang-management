@@ -3516,3 +3516,9 @@ body[data-skin=""] #cat-bar button, body:not([data-skin]) #cat-bar button { back
 #sv-list.pc-audit #stock-vendors .vtab.is-active { background: #333 !important; border-color: #333 !important; color: #ffd84d !important; }
 #sv-list.pc-audit #stock-vendors .vtab.is-active * { color: inherit !important; }
 body[data-tone="c"] #sv-list.pc-audit #stock-vendors .vtab.is-active { background: #3182f6 !important; border-color: #3182f6 !important; color: #fff !important; }
+
+/* PC 재고조사 구매처 알약의 아이콘 (고른 알약에서도 잘 보이게 흰 바탕) */
+@media (min-width: 701px) {
+  #sv-list.pc-audit #stock-vendors .vc-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; background: #fff; border-radius: 6px; font-size: 14px; line-height: 1; }
+  #sv-list.pc-audit #stock-vendors .vc-ic img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+}
