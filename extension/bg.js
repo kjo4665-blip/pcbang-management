@@ -458,7 +458,7 @@ async function notifyApp(p) {
 // 같은 계정으로 로그인한 크롬이 둘이면 서로 나눠 담아 두 쇼핑몰 계정의 장바구니에 흩어지기 때문입니다. 매장이 하나면 그대로 담습니다.
 async function storeGate() {
   let stores;
-  try { stores = await api("/rest/v1/rpc/my_stores", { method: "POST", body: "{}" }); } catch (e) { return { ok: false }; }   // 확인 못 하면 담지 않고 다음 차례에 다시
+  try { stores = await api("/rest/v1/rpc/my_stores", { method: "POST", body: "{}" }); } catch (e) { if (["NEEDLOGIN", "NOSESSION"].includes(String(e.message))) throw e; return { ok: false }; }   // 확인 못 하면 담지 않고 다음 차례에 다시 (로그인 만료는 바깥에서 안내)
   if (!Array.isArray(stores) || !stores.length) return { ok: false };
   if (stores.length === 1) return { ok: true };
   const norm = (s) => String(s || "").replace(/[\s·.\-_]/g, "").toLowerCase();
