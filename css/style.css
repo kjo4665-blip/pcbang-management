@@ -3472,3 +3472,21 @@ body.pc-normal #tabs #tab-ipgo { display: none !important; }
   .vu-row.open .vu-t::after { content: "접기 ▴"; }
   .vu-row:not(.open) .vu-c { display: none; }
 }
+
+/* 장바구니 가기 칸의 구매처 아이콘 */
+.cg-n { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.cg-ic { width: 18px; height: 18px; border-radius: 4px; flex: none; object-fit: contain; }
+@media (max-width: 700px) {
+  /* 검색 아래 한 줄: 분류 고르기(좁게) + 액자형·리스트형. 「분류 추가」는 PC에서만 */
+  #sv-list.is-low #cat-add.low-only, #sv-list.is-all #cat-add.low-only { display: none; }
+  #sv-list.is-low #stock-search, #sv-list.is-all #stock-search { flex: 1 1 100%; width: 100%; }
+  #sv-list.is-low select#low-cat.low-only, #sv-list.is-all select#low-cat.low-only { flex: 1 1 0; width: auto; min-width: 108px; }
+  #sv-list.is-low #low-seg.seg.low-only, #sv-list.is-all #low-seg.seg.low-only { flex: none; margin: 0; }
+  #sv-list #low-seg button { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+  /* 「장바구니 바로가기」는 전체 칸 오른쪽 */
+  body #sv-list.is-low #low-cards .vcard[data-lowv="전체"] .vc-n { flex: 0 0 auto; width: auto; margin: 0; }
+  body #sv-list.is-low #low-cards .vcard[data-lowv="전체"] .vc-sub { flex: 0 0 auto; margin-left: auto !important; padding: 0; }
+  /* 구매처 개수와 펼치기를 눈에 띄게 */
+  #low-head .vu-row .vu-n { background: #e8590c !important; color: #fff !important; font-weight: 800; border-radius: 999px; padding: 2px 10px; }
+  #low-head .vu-row .vu-t::after { background: #2563eb !important; color: #fff !important; font-weight: 800; border-radius: 999px; padding: 5px 12px; }
+}
