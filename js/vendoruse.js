@@ -4,7 +4,7 @@
   let ALL = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드"];   // 화면에 보이는 구매처 전부 (품목에 있는 구매처로 늘어남)
   const KEY = { coupang: "쿠팡", naver: "네이버", bigfood: "빅푸드", sikbom: "식봄" };
   const sb = () => window.Store.client();
-  let off = [], loaded = false, loading = null;
+  let off = [], loaded = false, loading = null, open = false;   // open: 휴대폰에서 구매처 체크칸을 펼쳤는지 (기본은 접힘)
   async function load(force) {
     if (loaded && !force) return off;
     if (loading && !force) return loading;
@@ -29,7 +29,7 @@
   }
   // 부족재고/발주 맨 위 체크칸 (사장·마스터에게만 보임: hide-adm)
   function boxHtml() {
-    return `<div class="vu-row hide-adm"><span class="vu-t">이 매장에서 쓰는 구매처</span>${ALL.map((n) => `<label class="vu-c${isOff(n) ? "" : " on"}"><input type="checkbox" data-vu="${n}"${isOff(n) ? "" : " checked"}> ${n}</label>`).join("")}<span class="vu-m muted"></span></div>`;
+    return `<div class="vu-row hide-adm${open ? " open" : ""}"><span class="vu-t" role="button" tabindex="0" aria-expanded="${open}">이 매장에서 쓰는 구매처<span class="vu-n"> ${ALL.filter((n) => !isOff(n)).length}/${ALL.length}</span></span>${ALL.map((n) => `<label class="vu-c${isOff(n) ? "" : " on"}"><input type="checkbox" data-vu="${n}"${isOff(n) ? "" : " checked"}> ${n}</label>`).join("")}<span class="vu-m muted"></span></div>`;
   }
   function setList(names) { const base = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드"]; ALL = [...base, ...(names || []).filter((n) => n && !base.includes(n))]; }
   document.addEventListener("change", async (e) => {
@@ -40,5 +40,12 @@
     try { await save(next); const m2 = document.querySelector(".vu-m"); if (m2) m2.textContent = "✅ 저장했어요"; }
     catch (err) { c.checked = !c.checked; const m2 = row.querySelector(".vu-m"); if (m2) m2.textContent = "저장 실패: " + (err.message || err); }
   });
+  function toggle(e) {
+    const t = e.target.closest && e.target.closest(".vu-t"); if (!t || !window.matchMedia("(max-width: 700px)").matches) return;
+    if (e.type === "keydown") { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); }
+    open = t.closest(".vu-row").classList.toggle("open"); t.setAttribute("aria-expanded", open);
+  }
+  document.addEventListener("click", toggle);
+  document.addEventListener("keydown", toggle);
   window.VendorUse = { get ALL() { return ALL; }, setList, load, isOff, off: () => off.slice(), boxHtml };
 })();

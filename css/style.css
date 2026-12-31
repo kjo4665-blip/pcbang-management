@@ -3456,3 +3456,19 @@ body.pc-normal #tabs #tab-ipgo { display: none !important; }
 
 /* 휴대폰: 구매처 「수동 담기」 버튼은 숨기고 자동 담기(링크 구매처는 링크 열기)만 남김 */
 @media (max-width: 700px) { #low-cards .cbtn.man, #stock-list .ld-vbar .ld-vman { display: none !important; } }
+
+/* 휴대폰 부족재고/발주: 음성 안내·다시 담기는 「종 보충 필요」 옆에 작게, 구매처 체크칸은 접어 둠 */
+.vu-n { display: none; }
+@media (max-width: 700px) {
+  #low-head .low-top { align-items: center; column-gap: 6px; }
+  #low-head #low-opts { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-left: auto; }
+  #low-head #low-opts .voice-opt { align-self: flex-start; gap: 3px; padding: 0; margin: 0; font-size: 11px; white-space: nowrap; }
+  #low-head #low-opts .voice-opt input { width: 13px; height: 13px; min-height: 0; margin: 0; flex: none; }
+  #low-head #low-opts .voice-opt small { display: none; }
+  #low-head .low-top .lh-r { flex-basis: 100%; }
+  .vu-n { display: inline; font-weight: 400; color: #888; }
+  .vu-row .vu-t { flex-basis: 100%; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .vu-row .vu-t::after { content: "펼치기 ▾"; margin-left: auto; font-size: 12px; font-weight: 400; color: #888; }
+  .vu-row.open .vu-t::after { content: "접기 ▴"; }
+  .vu-row:not(.open) .vu-c { display: none; }
+}
