@@ -454,6 +454,23 @@ async function notifyApp(p) {
   tabs.forEach((t) => chrome.tabs.sendMessage(t.id, { pcb: p }).catch(() => {}));
 }
 
+// 담기 작업은 「앱에 켜져 있는 매장」과 「이 크롬의 프로필 이름」이 맞을 때만 가져갑니다.
+// 같은 계정으로 로그인한 크롬이 둘이면 서로 나눠 담아 두 쇼핑몰 계정의 장바구니에 흩어지기 때문입니다. 매장이 하나면 그대로 담습니다.
+async function storeGate() {
+  let stores;
+  try { stores = await api("/rest/v1/rpc/my_stores", { method: "POST", body: "{}" }); } catch (e) { return { ok: false }; }   // 확인 못 하면 담지 않고 다음 차례에 다시
+  if (!Array.isArray(stores) || !stores.length) return { ok: false };
+  if (stores.length === 1) return { ok: true };
+  const norm = (s) => String(s || "").replace(/[\s·.\-_]/g, "").toLowerCase();
+  const nm = norm((await chrome.storage.local.get("profileName")).profileName);
+  const key = (s) => norm(String(s.name || "").trim().split(/\s+/)[0]);   // 「까치산 관리자」 → 까치산
+  const mine = nm ? stores.filter((s) => norm(s.name) === nm || (key(s) && nm.includes(key(s)))) : [];
+  const active = stores.find((s) => s.is_active) || {};
+  if (mine.length === 1) return { ok: mine[0].id === active.id };   // 다른 매장용 크롬은 조용히 지나갑니다
+  const names = stores.map((s) => key(s)).join(" / ");
+  return { ok: false, why: `이 크롬은 어느 매장용인지 몰라 담지 않았어요. 확장 프로그램 아이콘에서 프로필 이름을 ${names} 중 이 크롬의 매장으로 저장해 주세요.` };
+}
+
 // 서버에 쌓인 '대기' 작업을 하나씩 가져와(선점) 처리합니다. 폰에서 만든 작업도 여기서 처리됩니다.
 // 담기에 성공하면 입고 대기 주문(결제 전)을 만들어 줍니다. 이미 입고 대기 중인 같은 상품이 있으면 새로 만들지 않습니다.
 async function makePendingOrder(j) {
@@ -472,6 +489,12 @@ async function pollAndRun() {
   running = true; directFails = 0; Object.keys(acctDone).forEach((k) => delete acctDone[k]);
   const keep = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
+    const gate = await storeGate();
+    if (!gate.ok) {
+      await chrome.storage.local.remove("stop");   // 이 크롬에서 눌린 중지가 남아 다음 담기를 건너뛰지 않게
+      if (gate.why) { const w = await api(`/rest/v1/cart_jobs?status=eq.pending&select=id&limit=1`).catch(() => []); if (w && w.length) await notifyApp({ type: "error", note: gate.why }); }
+      return;
+    }
     const old = new Date(Date.now() - 10 * 60000).toISOString();
     try {   // 멈춘 작업은 다시 대기로 돌리되, 「예전 방식」 표시는 지우지 않습니다
       const stuck = await api(`/rest/v1/cart_jobs?status=eq.running&updated_at=lt.${old}&select=id,note`);
@@ -484,6 +507,7 @@ async function pollAndRun() {
         await chrome.storage.local.set({ stop: false }); break;
       }
       if (slow >= MAX_PER_RUN) { await chrome.storage.local.set({ cooldownUntil: Date.now() + COOLDOWN_MS }); await notifyApp({ type: "progress", name: `한 번에 ${MAX_PER_RUN}개까지 담았습니다. 3분 쉰 뒤 남은 상품을 이어서 담습니다.`, n }); break; }
+      if (n && !(await storeGate()).ok) break;   // 담는 도중 앱에서 매장을 바꾸면 멈춥니다
       const next = await api(`/rest/v1/cart_jobs?status=eq.pending&order=created_at&limit=1`);
       if (!next.length) break;
       const claimed = await api(`/rest/v1/cart_jobs?id=eq.${next[0].id}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });

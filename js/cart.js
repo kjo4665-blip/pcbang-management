@@ -105,7 +105,7 @@
     const waitSec = Math.round((Date.now() - startedAt) / 1000);
     const allDone = total > 0 && done === total;
     let head = `${vendor} ${total}건 · 담음 ${c("added")} · 품절 ${c("soldout")} · 실패 ${c("failed")} · 확인 필요 ${c("review")} · 건너뜀·중복확인 ${c("skipped")} · 남음 ${total - done}`;
-    if (!allDone && !rows.some((r) => r.status !== "pending") && waitSec > 60) head += `\n⚠️ ${waitSec}초째 시작되지 않았습니다. PC가 켜져 있는지, 크롬에 '자동 담기' 확장 프로그램이 설치돼 있는지 확인하세요.`;
+    if (!allDone && !rows.some((r) => r.status !== "pending") && waitSec > 60) head += `\n⚠️ ${waitSec}초째 시작되지 않았습니다. PC가 켜져 있는지, 크롬에 '자동 담기' 확장 프로그램이 설치돼 있는지, 확장 아이콘의 프로필 이름이 이 매장(까치산/천안)으로 저장돼 있는지 확인하세요.`;
     if (noLink.length) head += `\n링크가 없어 제외: ${noLink.join(", ")}`;
     $("#cart-text").style.whiteSpace = "pre-line";
     $("#cart-text").textContent = head;
