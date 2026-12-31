@@ -480,7 +480,8 @@
     $("#stock-cats").innerHTML = cats.length ? [`<button class="cat-tile${catFilter ? "" : " is-active"}" data-cat=""><span class="ci">🗂️</span><span class="cn">전체</span><span class="cc">${cache.length}</span></button>`, ...cats.map((c) => `<button class="cat-tile${catFilter === c ? " is-active" : ""}" data-cat="${esc(c)}"><span class="ci">${window.UI.icon(c)}</span><span class="cn">${esc(c)}</span><span class="cc">${cache.filter((p) => p.cat === c).length}</span></button>`)].join("") : "";
     // 구매처 책갈피 탭
     const vl = vendorList();
-    $("#stock-vendors").innerHTML = [`<button class="vtab${vendorTab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체</button>`, ...vl.map((v, i) => `<button class="vtab${vendorTab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}">${i + 1}. ${esc(v)}</button>`)].join("");
+    $("#stock-vendors").innerHTML = [`<button class="vtab${vendorTab ? "" : " is-active"}" data-vt="" style="--vc:#5b2a86">전체<span class="vt-c">${cache.length}</span></button>`, ...vl.map((v, i) => `<button class="vtab${vendorTab === v ? " is-active" : ""}" data-vt="${esc(v)}" style="--vc:${VCOL[i % VCOL.length]}"><span class="vt-i">${i + 1}. </span>${esc(v)}<span class="vt-c">${cache.filter((p) => vOf(p) === v).length}</span></button>`)].join("");
+    placePcAudit();
     { const mp = $("#mg-photos"); if (mp) mp.innerHTML = vl.filter((v) => v !== "미지정").slice(0, 3).map((v) => `<button class="btn tool" data-photo-vendor="${esc(v)}">🖼️ ${esc(v)} 사진 가져오기</button>`).join("") + `<button class="btn tool primary" data-photo-vendor="*">🖼️ 링크 등록된 사진 모두 가져오기</button>`; }
     refreshCombos();
     if (sub === "all") renderAllPills();
@@ -728,6 +729,24 @@
     set("#sb-unpaid", ordersLoaded ? pending().filter((o) => !o.paid).length : 0);
     set("#sb-paid", ordersLoaded ? pending().length : 0);
     set("#sb-missing", missing().length);
+  }
+  // PC 재고조사: 구매처 알약을 검색창 바로 아래에 두고, 그 아래 분류 카드는 접어 둡니다 (펼친 상태는 이 PC에 기억). 폰은 그대로.
+  let catOpen = false;
+  try { catOpen = localStorage.getItem("pcb_catopen") === "1"; } catch (e) {}
+  function placePcAudit() {
+    const sl = $("#sv-list"), v = $("#stock-vendors"), c = $("#stock-cats"); if (!sl || !v || !c) return;
+    const pc = !sl.classList.contains("is-low") && !sl.classList.contains("is-all") && !window.matchMedia("(max-width: 900px)").matches;
+    let bar = $("#cat-bar");
+    if (!bar) {
+      bar = document.createElement("div"); bar.id = "cat-bar"; c.before(bar);
+      bar.addEventListener("click", (e) => { if (!e.target.closest("button")) return; catOpen = !catOpen; try { localStorage.setItem("pcb_catopen", catOpen ? "1" : "0"); } catch (x) {} placePcAudit(); $("#cat-bar button").focus(); });
+    }
+    if (pc) { if (v.nextElementSibling !== bar) bar.before(v); } else if (c.nextElementSibling !== v) c.after(v);
+    sl.classList.toggle("pc-audit", pc);
+    sl.classList.toggle("cat-closed", pc && !catOpen);
+    bar.hidden = !pc || !c.innerHTML;
+    const n = catFilter ? cache.filter((p) => p.cat === catFilter).length : cache.length;
+    bar.innerHTML = `<b>분류</b><span class="cb-now">${esc(catFilter || "전체")} ${n}</span><button type="button" aria-expanded="${catOpen}">${catOpen ? "분류 접기 ▴" : "분류 펼치기 ▾"}</button>`;
   }
   const TITLES = { audit: "재고조사", all: "재고현황", low: "부족재고/발주" };
   // 🛒 자동 담기 버튼 줄: 부족 재고·결제 전 입고 대기 화면 맨 위로 옮겨 보여 주고, 다른 화면에서는 원래 자리(발주)로 돌려놓습니다.

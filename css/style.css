@@ -3498,3 +3498,21 @@ body.pc-normal #tabs #tab-ipgo { display: none !important; }
   #low-cards .vc-ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; font-size: 22px; line-height: 1; }
   #low-cards .vc-ic img { width: 26px; height: 26px; border-radius: 6px; object-fit: contain; }
 }
+
+/* PC 재고조사: 구매처 알약 + 접는 분류 카드 (placePcAudit) */
+.vt-c { display: none; }
+#cat-bar[hidden] { display: none; }
+#sv-list.pc-audit.cat-closed #stock-cats { display: none !important; }
+#sv-list.pc-audit #cat-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+#sv-list.pc-audit #cat-bar[hidden] { display: none; }
+#cat-bar .cb-now { border-radius: 999px; padding: 3px 12px; background: #fff; border: 1px solid #e5e8eb; color: #333d4b; font-weight: 700; font-size: 13px; }
+#cat-bar button { margin-left: auto; border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 800; cursor: pointer; background: #333; color: #ffd84d; }
+body[data-tone="c"] #cat-bar button { background: #3182f6; color: #fff; }
+body[data-skin=""] #cat-bar button, body:not([data-skin]) #cat-bar button { background: var(--brand, #333); color: var(--brand-on, #fff); }
+#sv-list.pc-audit #stock-vendors { border: 0; padding: 0; margin: 4px 0 14px; gap: 8px; align-items: center; }
+#sv-list.pc-audit #stock-vendors .vtab { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e5e8eb !important; border-radius: 999px; padding: 8px 16px; font-size: 15px; background: #fff; color: #4e5968; box-shadow: none; }
+#sv-list.pc-audit #stock-vendors .vt-i { display: none; }
+#sv-list.pc-audit #stock-vendors .vt-c { display: inline; font-size: 12px; font-weight: 600; opacity: .7; }
+#sv-list.pc-audit #stock-vendors .vtab.is-active { background: #333 !important; border-color: #333 !important; color: #ffd84d !important; }
+#sv-list.pc-audit #stock-vendors .vtab.is-active * { color: inherit !important; }
+body[data-tone="c"] #sv-list.pc-audit #stock-vendors .vtab.is-active { background: #3182f6 !important; border-color: #3182f6 !important; color: #fff !important; }
