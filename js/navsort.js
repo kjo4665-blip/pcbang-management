@@ -74,12 +74,12 @@
       }
       seq.splice(at, 0, el);
     });
-    if (!list.includes("t:tab-ipgo") && !hidden.has("t:tab-ipgo")) {   // 「입고 확인」 새 메뉴: 재고·구매 묶음을 통째로 맨 위 묶음 바로 아래로 올리고, 입고 확인을 그 묶음 맨 위에 둠
+    if (!list.includes("t:tab-ipgo") && !hidden.has("t:tab-ipgo")) {   // 「입고 확인」 새 메뉴: 재고·구매 묶음을 통째로 맨 위 묶음 바로 아래로 올리고, 입고 확인은 발주 다음(재고 → 발주 → 입고 확인)에 둠
       const ip = map.get("t:tab-ipgo"), gi = seq.findIndex((e) => keyOf(e) === "g:30");
       if (ip && gi >= 0) {
         let ge = seq.findIndex((e, i) => i > gi && isGrp(e)); if (ge < 0) ge = seq.length;
         const blk = seq.splice(gi, ge - gi), bi = blk.indexOf(ip);
-        if (bi > 1) { blk.splice(bi, 1); blk.splice(1, 0, ip); }
+        if (bi >= 0) { blk.splice(bi, 1); const oi = blk.indexOf(map.get("t:order")); blk.splice(oi >= 0 ? oi + 1 : blk.length, 0, ip); }
         const first = seq.findIndex((e) => isGrp(e));
         seq.splice(first < 0 ? seq.length : first, 0, ...blk);
       }

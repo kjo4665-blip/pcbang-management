@@ -4,6 +4,12 @@
   if (!b) return;
   const tb = b.querySelector(".tb");
   const stockTab = () => document.querySelector('#tabs .tab[data-tab="stock"]');
+  // 「재고」를 누르면 입고 확인 화면에 머물지 않고 재고현황으로 (입고 확인 메뉴는 누른 뒤 아래에서 다시 바꿈)
+  const s0 = stockTab();
+  if (s0) s0.addEventListener("click", () => {
+    const paid = document.querySelector('#stock-sub [data-sub="paid"]'), all = document.querySelector('#stock-sub [data-sub="all"]');
+    if (paid && all && paid.classList.contains("is-active")) all.click();
+  });
   b.addEventListener("click", () => {
     const t = stockTab(); if (t) t.click();
     setTimeout(() => { const s = document.querySelector('#stock-sub [data-sub="paid"]'); if (s) s.click(); }, 40);

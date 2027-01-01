@@ -44,6 +44,8 @@
     const g = e.target.closest(".tab-grp");
     if (!g || !document.body.dataset.skin || !wide.matches) return;
     open = g; run();
+    const s = nav.querySelector('.tab[data-tab="stock"]');   // 「재고·구매」를 누르면 「재고」를 바로 보여줌
+    if (s && !s.hidden && !s.classList.contains("ml-locked") && s.classList.contains("skin-sub") && !s.classList.contains("skin-off")) s.click();
   });
   wide.addEventListener("change", run);
   window.addEventListener("skinchange", run);
