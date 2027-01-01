@@ -3525,3 +3525,12 @@ body[data-tone="c"] #sv-list.pc-audit #stock-vendors .vtab.is-active { backgroun
 /* 주문내역 확인 실행 버튼: 선택칸(검정)과 헷갈리지 않게 파랑 */
 body .oc-box #oc-run, body .oc-box #oc-run.btn.primary { background: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important; box-shadow: 0 6px 16px rgba(37,99,235,.35) !important; }
 body .oc-box #oc-run:disabled { background: #9db6ee !important; box-shadow: none !important; }
+
+/* PC 미입력 품목 카드: 최소·목표 칸을 똑같이 반반 (현재 수량 줄은 따로) */
+@media (min-width: 701px) {
+  .mgrid .mc-in { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mgrid .mc-in > * { grid-column: span 3; }
+  .mgrid .mc-in > .muted { grid-column: span 1; align-self: center; white-space: nowrap; }
+  .mgrid .mc-in > .muted + * { grid-column: span 5; min-width: 0; justify-content: flex-end; }
+  .mgrid .mc-in input[data-ms-min], .mgrid .mc-in input[data-ms-tg] { width: 100% !important; max-width: none !important; min-width: 0; box-sizing: border-box; text-align: center; }
+}
