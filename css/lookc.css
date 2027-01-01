@@ -402,7 +402,7 @@ body[data-skin="d"][data-tone="c"].stone:not(#x):not(#y):not(#z) #view-settle .s
 body[data-tone="c"] :is([data-lowv="쿠팡"], [data-lfv="쿠팡"]) { --v: #2563EB; --vt: #EAF1FF; }
 body[data-tone="c"] :is([data-lowv="네이버"], [data-lfv="네이버"]) { --v: #03A94D; --vt: #E6F7EE; }
 body[data-tone="c"] :is([data-lowv="식봄"], [data-lfv="식봄"]) { --v: #F97316; --vt: #FFF1E6; }
-body[data-tone="c"] :is([data-lowv="삼마유통"], [data-lfv="삼마유통"]) { --v: #8B5CF6; --vt: #F1EDFF; }
+body[data-tone="c"] :is([data-lowv="삼마몰"], [data-lfv="삼마몰"]) { --v: #8B5CF6; --vt: #F1EDFF; }
 body[data-tone="c"] :is([data-lowv="빅푸드"], [data-lfv="빅푸드"]) { --v: #0891B2; --vt: #E5F7FA; }
 body[data-tone="c"] :is([data-lowv="동원홈푸드"], [data-lfv="동원홈푸드"]) { --v: #C2255C; --vt: #FFEEF4; }
 body[data-tone="c"] :is([data-lowv="삼마몰"], [data-lfv="삼마몰"]) { --v: #5B42C2; --vt: #EFECFC; }
