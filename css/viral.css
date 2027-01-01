@@ -1,0 +1,8 @@
+/* 바이럴 마케팅 화면 */
+#view-viral h3 { margin-top: 0; }
+.vm-post { border-top: 1px solid rgba(128,128,128,.25); padding: 10px 0; }
+.vm-post > summary { cursor: pointer; font-weight: 600; }
+.vm-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(255,111,15,.16); font-size: .85em; }
+.vm-text { white-space: pre-wrap; word-break: keep-all; font: inherit; background: rgba(128,128,128,.08); border-radius: 10px; padding: 12px; }
+.vm-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; }
+#view-viral li { margin: 4px 0; word-break: keep-all; }
