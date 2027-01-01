@@ -3522,3 +3522,6 @@ body[data-tone="c"] #sv-list.pc-audit #stock-vendors .vtab.is-active { backgroun
   #sv-list.pc-audit #stock-vendors .vc-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; background: #fff; border-radius: 6px; font-size: 14px; line-height: 1; }
   #sv-list.pc-audit #stock-vendors .vc-ic img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
 }
+/* 주문내역 확인 실행 버튼: 선택칸(검정)과 헷갈리지 않게 파랑 */
+body .oc-box #oc-run, body .oc-box #oc-run.btn.primary { background: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important; box-shadow: 0 6px 16px rgba(37,99,235,.35) !important; }
+body .oc-box #oc-run:disabled { background: #9db6ee !important; box-shadow: none !important; }
