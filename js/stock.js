@@ -252,7 +252,7 @@
   let lowV = "전체", lowView = "", allV = "전체", allView = "frame", pendView = "frame", missView = "frame";
   try { lowV = localStorage.getItem("pcb_lowv") || "전체"; lowView = ["list", "frame"].includes(localStorage.getItem("pcb_lowview")) ? localStorage.getItem("pcb_lowview") : ""; allV = localStorage.getItem("pcb_allv") || "전체"; allView = localStorage.getItem("pcb_allview") === "list" ? "list" : "frame"; pendView = ["list", "text"].includes(localStorage.getItem("pcb_pendview")) ? localStorage.getItem("pcb_pendview") : "frame"; missView = localStorage.getItem("pcb_missview") === "list" ? "list" : "frame"; } catch (e) {}
   const curV = () => (sub === "low" ? lowV : allV), curView = () => (sub === "low" ? lowView || (isF() ? "list" : "frame") : allView), newUI = () => sub === "low" || sub === "all";
-  const MAIN3 = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 삼마유통: "#3f6fb5", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
+  const MAIN3 = ["쿠팡", "네이버", "식봄", "삼마몰", "빅푸드", "동원홈푸드"], LOWCOL = { 쿠팡: "#d9822b", 네이버: "#2e9e5b", 식봄: "#d6455d", 삼마몰: "#3f6fb5", 빅푸드: "#7b4fb3", 기타: "#777", 전체: "#e8741c" };
   const lowKey = (p) => vOf(p);   // 구매처마다 따로 (쿠팡·네이버·식봄·빅푸드 말고도 동원홈푸드·롯데칠성·지마켓 등 전부)
   const vKeys = () => [...MAIN3, ...vendorList().filter((v) => !MAIN3.includes(v))];   // 화면에 보일 구매처 전부
   const vColor = (k) => LOWCOL[k] || VCOL[Math.max(0, vKeys().indexOf(k)) % VCOL.length];
@@ -319,11 +319,11 @@
     cache.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
     el.innerHTML = ["전체", ...vKeys()].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
   }
-  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["삼마유통", "https://www.sammamall.com/mypage/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
+  const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["삼마몰", "https://www.sammamall.com/mypage/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // 장바구니 가기 칸의 구매처 아이콘 (각 사이트의 파비콘, 못 불러오면 글자만 남음)
-  const CART_ICON = { 쿠팡: "https://image7.coupangcdn.com/image/coupang/favicon/v2/favicon.ico", 네이버: "https://www.naver.com/favicon.ico", 식봄: "https://www.foodspring.co.kr/favicon.ico", 삼마유통: "https://www.google.com/s2/favicons?domain=sammamall.com&sz=64", 빅푸드: "https://www.google.com/s2/favicons?domain=100woon.com&sz=64" };
+  const CART_ICON = { 쿠팡: "https://image7.coupangcdn.com/image/coupang/favicon/v2/favicon.ico", 네이버: "https://www.naver.com/favicon.ico", 식봄: "https://www.foodspring.co.kr/favicon.ico", 삼마몰: "https://www.google.com/s2/favicons?domain=sammamall.com&sz=64", 빅푸드: "https://www.google.com/s2/favicons?domain=100woon.com&sz=64" };
   // 휴대폰 구매처 칸의 이름 왼쪽 아이콘: 사이트 파비콘이 있으면 그것, 없으면 그림글자
-  const V_ICON = Object.assign({ 동원홈푸드: "https://www.google.com/s2/favicons?domain=dongwon.com&sz=64", 삼마몰: CART_ICON.삼마유통, 식자재왕마트: "https://www.google.com/s2/favicons?domain=ewangmart.com&sz=64", 롯데칠성: "https://www.google.com/s2/favicons?domain=lottechilsung.co.kr&sz=64" }, CART_ICON);
+  const V_ICON = Object.assign({ 동원홈푸드: "https://www.google.com/s2/favicons?domain=dongwon.com&sz=64", 삼마몰: CART_ICON.삼마몰, 식자재왕마트: "https://www.google.com/s2/favicons?domain=ewangmart.com&sz=64", 롯데칠성: "https://www.google.com/s2/favicons?domain=lottechilsung.co.kr&sz=64" }, CART_ICON);
   const V_EMOJI = { 커피존: "☕", 기타: "📦", 미지정: "❔" };
   const vIcon = (k) => `<span class="vc-ic" aria-hidden="true">${V_ICON[k] ? `<img src="${V_ICON[k]}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('🏪')">` : V_EMOJI[k] || "🏪"}</span>`;
   // ✋ 수동 담기: 새 창에 부족 품목 정보와 상품 링크를 보여 줍니다 (사람이 직접 눌러 담기)
@@ -375,7 +375,7 @@
     $("#low-n").textContent = lows.length;
     $("#low-meta").textContent = `전체 ${cache.length}종 · 미확인 ${missing().length}종` + (window.VendorUse ? window.VendorUse.off().map((v) => { const n = offLows.filter((p) => vOf(p) === v).length; return ` · ${v} 꺼짐${n ? ` (${n}종 숨김)` : ""}`; }).join("") : "");
     { const vb = $("#vu-box"); if (vb && window.VendorUse) vb.innerHTML = window.VendorUse.boxHtml(); }
-    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 삼마유통: ["sm", "🧊", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
+    const btn = { 쿠팡: ["cp", "📦", "자동 담기"], 네이버: ["nv", "🛍️", "자동 담기"], 식봄: ["fs", "🥘", "자동 담기"], 삼마몰: ["sm", "🧊", "자동 담기"], 빅푸드: ["bf", "🚚", "자동 담기"], 동원홈푸드: ["dw", "🏭", "자동 담기"], 기타: ["gy", "🔗", "링크 열기"] };
     el.innerHTML = ["전체", ...vKeys()].filter((k) => !vOff(k)).map((k) => `<div class="vcard${lowV === k ? " sel" : ""}" data-lowv="${k}" style="--vc:${vColor(k)}"><div class="vc-t">${k === "전체" ? "" : vIcon(k)}<b>${k}</b></div><div class="vc-n">${cnt[k]}<small>종</small></div>${k === "전체" ? `<div class="vc-sub">장바구니 바로가기</div><div class="cartgo">${CART_GO.filter((c) => !vOff(c[0])).map(([n, u]) => `<a class="cg" href="${u}" target="_blank" rel="noopener" data-cg="1"><span class="cg-n">${CART_ICON[n] ? `<img class="cg-ic" src="${CART_ICON[n]}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}${n}</span><small>장바구니 가기</small></a>`).join("")}</div>` : `<button type="button" class="cbtn ${(btn[k] || btn.기타)[0]} mini" ${!MAIN3.includes(k) ? `data-lowlinks="${esc(k)}"` : `data-cart="${k}"`}><i class="ci">${(btn[k] || btn.기타)[1]}</i><span>${(btn[k] || btn.기타)[2].replace(/ (담기|열기)$/, `<em class="w-more"> $1</em>`)}</span></button><button type="button" class="cbtn gy mini man" data-manual="${esc(k)}"><i class="ci">✋</i><span>수동<em class="w-more"> 담기</em></span></button>`}</div>`).join("");
     const n = el.children.length; el.dataset.n = String(n - 1); el.classList.toggle("many", n > 5);   // 꺼 둔 구매처만큼 칸 수를 줄임
     const chart = ldChart(lows, lfVendors(lows)); if (chart && n) el.firstElementChild.insertAdjacentHTML("afterend", chart);   // 그래프는 「전체」 칸 바로 아래
@@ -507,7 +507,7 @@
   // 🔗 링크로 상품 추가: 링크만 붙여 넣으면 상품명·사진·구매처를 채워 줍니다 (분류는 팝업에서 선택)
   let addPhoto = "";
   function setAddPhoto(u) { addPhoto = u || ""; const b = $("#pl-photo"); b.hidden = !addPhoto; b.innerHTML = addPhoto ? `<img src="${esc(addPhoto)}" alt="" referrerpolicy="no-referrer" />` : ""; }
-  const VENDOR_BY_HOST = [[/sammamall\.com/i, "삼마유통"], [/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/foodspring/i, "식봄"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
+  const VENDOR_BY_HOST = [[/sammamall\.com/i, "삼마몰"], [/coupang\.com|coupa\.ng/i, "쿠팡"], [/naver\.com|naver\.me/i, "네이버"], [/foodspring/i, "식봄"], [/bigfood|bfmall/i, "빅푸드"], [/gmarket\.co/i, "지마켓"], [/dongwonmall|dongwon/i, "동원홈푸드"], [/lottechilsung|lotte/i, "롯데칠성"], [/sikbom|식봄/i, "식봄"]];
   const vendorOf = (u) => { try { const h = new URL(u).hostname; const f = VENDOR_BY_HOST.find((x) => x[0].test(h)); return f ? f[1] : ""; } catch (e) { return ""; } };
   const cleanTitle = (t) => String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s*[|:\-–]\s*(쿠팡!?|네이버.*|.*스마트스토어.*|G?마켓.*|지마켓.*)$/i, "").trim();
   function setPlMode(m) {
@@ -920,7 +920,7 @@
   });
 
   // 구매처·분류·단위: 이미 있는 값을 목록에서 고르고, 없으면 "새로 입력"
-  const DEFAULT_VENDORS = ["쿠팡", "네이버", "식봄", "삼마유통", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
+  const DEFAULT_VENDORS = ["쿠팡", "네이버", "식봄", "삼마몰", "빅푸드", "동원홈푸드", "롯데칠성", "지마켓"];
   const COMBO_IDS = ["pe-vendor", "pe-cat", "pe-unit", "prod-vendor", "prod-cat"];
   function comboValues(id) {
     const field = id.endsWith("vendor") ? "vendor" : id.endsWith("cat") ? "cat" : "unit";
