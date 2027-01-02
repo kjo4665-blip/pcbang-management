@@ -175,13 +175,15 @@
       <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><span class="cj-st st-${cj[p.id].status}">${CJ_L[cj[p.id].status]}</span><small class="muted">${esc(/^FGPICK:/.test(cj[p.id].note || "") ? "푸드가이드 후보가 여러 개예요 — 「목록에 다시 올리기」 후 자동 담기를 다시 눌러 고르세요" : (cj[p.id].note || "").slice(0, 40))}</small><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">목록에 다시 올리기</button><button type="button" class="btn small danger hide-adm" data-cjdel="${p.id}">🗑 목록에서 지우기</button></span></div>`).join("")}</div></details>`;
   }
   // 📥 주문하고 입고를 기다리는 중인 부족 품목: 부족 목록에서 빠져 있던 것을 따로 보여 주고, 잘못 빠진 건 다시 올릴 수 있게 합니다
+  // 🔁 다시 담을 수 있는 것: 결제 전이고, 자동 담기가 되는 구매처이고, 링크가 있는 품목(동원은 링크 없어도 됨)
+  const againList = (list) => list.filter((p) => !(ordInfo[p.id] || {}).paid && MAIN3.includes(p.vendor) && (p.link || p.vendor === "동원홈푸드"));
   function renderOrd() {
     const box = $("#ord-box"); if (!box) return;
     const list = sub === "low" ? cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && cj[p.id].status === "ordered" && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV)).sort((a, b) => String((ordInfo[a.id] || {}).at || "").localeCompare(String((ordInfo[b.id] || {}).at || ""))) : [];
     box.hidden = !list.length; if (!list.length) { box.innerHTML = ""; return; }
     const age = (id) => { const at = (ordInfo[id] || {}).at; if (!at) return "주문 기록 있음"; const d = Math.floor((Date.now() - new Date(at)) / 864e5); return d < 1 ? "오늘 주문" : `${d}일 전 주문`; };
     box.innerHTML = `<details><summary>📥 주문하고 입고 기다리는 중 <b class="cj-n">${list.length}</b>품목 <span class="muted">(입고 확인을 하면 사라져요 · 잘못 빠진 건 「다시 올리기」)</span></summary>
-      <div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><small class="muted">${esc(p.vendor || "미지정")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small><span class="cj-st st-ordered">${esc(age(p.id))} · ${(ordInfo[p.id] || {}).paid ? "결제 완료" : "결제 전"}</span><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">다시 부족 목록에 올리기</button></span></div>`).join("")}</div></details>`;
+      ${againList(list).length ? `<button type="button" class="btn primary" data-cartagain style="width:100%;margin:10px 0">🛒 전체 품목 다시 담기 (${againList(list).length}개)</button>` : ""}<div class="cj-list">${list.map((p) => `<div class="cj-row"><b>${esc(p.name)}</b><small class="muted">${esc(p.vendor || "미지정")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small><span class="cj-st st-ordered">${esc(age(p.id))} · ${(ordInfo[p.id] || {}).paid ? "결제 완료" : "결제 전"}</span><span class="cj-btns"><button type="button" class="btn small" data-cjback="${p.id}">다시 부족 목록에 올리기</button></span></div>`).join("")}</div></details>`;
   }
   // 🙈 숨기기 / 꺼내기 — 이 매장에서 안 쓰는 상품. 숨기면 재고 체크·부족 알림·발주·재고조사에서 빠지고, 수량은 그대로 둡니다.
   const isAdm = () => document.body.classList.contains("role-owner") || document.body.classList.contains("role-master");
@@ -234,6 +236,15 @@
       const list = cache.filter((p) => isLow(p) && vOn(p) && cj[p.id] && !cjShow.has(p.id) && !oneOf(p.id) && (lowV === "전체" || lowKey(p) === lowV));
       clearCj(list.map((p) => p.id), `자동 담기 처리된 ${list.length}품목을 모두 지울까요?`);
     }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-cartagain]") || !window.CartAgain) return;
+    const ids = new Set([...document.querySelectorAll("#ord-box [data-cjback]")].map((b) => b.dataset.cjback));
+    const go = againList(cache.filter((p) => ids.has(String(p.id))));
+    if (!go.length) return alert("다시 담을 수 있는 품목이 없어요.");
+    const names = go.slice(0, 10).map((p) => `· ${p.name}`).join("\n") + (go.length > 10 ? `\n… 외 ${go.length - 10}개` : "");
+    if (!confirm(`${go.length}개 품목을 1개씩 장바구니에 다시 담을까요?\n장바구니에 아직 남아 있으면 수량이 두 배가 됩니다. (결제는 하지 않아요)\n\n${names}${ids.size > go.length ? `\n\n결제 완료·링크 없음 등 ${ids.size - go.length}개는 뺍니다.` : ""}`)) return;
+    window.CartAgain(go);
   });
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-cjback]"); if (!b) return; cjShow.add(b.dataset.cjback); render(); });
   window.addEventListener("pcb-cart-change", async () => { await loadCj(); if (typeof render === "function") render(); });

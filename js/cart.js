@@ -169,6 +169,30 @@
     else $("#cart-text").textContent += "\n📱 이 기기에는 확장 프로그램이 없습니다. 켜져 있는 PC 크롬이 이어받아 담습니다 (최대 30초 후 시작).";
   }
 
+  // 🔁 「주문하고 입고 기다리는 중」 품목을 장바구니에 한 번에 다시 담기 (구매처가 섞여 있어도 작업 하나로 묶고, 1개씩)
+  window.CartAgain = async function (items) {
+    vendor = "다시 담기"; batch = null; rows = []; finished = false; noLink = []; startedAt = Date.now(); askGen++; { const ob = document.getElementById("cart-old"); if (ob) ob.hidden = true; }
+    $("#cart-title").textContent = "🛒 전체 품목 다시 담기"; $("#cart-close").textContent = "닫기"; $("#cart-stop").hidden = false;
+    $("#cart-text").textContent = "작업을 만드는 중…"; $("#cart-list").innerHTML = ""; $("#cart-bar2 i").style.width = "0";
+    $("#cart-redo").hidden = true; $("#cart-dialog").classList.remove("mini"); if (!$("#cart-dialog").open) $("#cart-dialog").show();
+    speak("전체 품목 다시 담기를 시작합니다.");
+    const sb = Store.client();
+    // 방금(30분 안) 눌러서 아직 담는 중인 품목은 또 만들지 않습니다
+    const ex = await sb.from("cart_jobs").select("batch_id,product_id").in("status", ["pending", "running"]).gte("created_at", new Date(Date.now() - 30 * 60000).toISOString()).limit(1000);
+    const busy = new Set(((ex.data) || []).map((j) => j.product_id)), go = items.filter((p) => !busy.has(p.id));
+    if (!go.length) batch = ex.data[0].batch_id;   // 전부 담는 중이면 그 작업을 이어서 보여 줍니다
+    else {
+      batch = crypto.randomUUID();
+      const { error } = await sb.from("cart_jobs").insert(go.map((p) => ({ batch_id: batch, vendor: p.vendor, product_id: p.id, product_name: p.name, link: p.link || FGHOME, qty: 1, status: "pending", force: true, option_hint: p.option_hint || (/몬스터/.test(p.name) ? "단품" : "") })));
+      if (error) { $("#cart-text").textContent = "작업 생성 실패: " + error.message; return; }
+    }
+    await refresh();
+    clearInterval(timer); timer = setInterval(() => { if (Date.now() - startedAt > 90 * 60000) return clearInterval(timer); refresh(); }, 3000);
+    post({ type: "ping" }); await new Promise((r) => setTimeout(r, 600));
+    if (extReady) { await sendSession(); post({ type: "cart-start" }); }
+    else $("#cart-text").textContent += "\n📱 이 기기에는 확장 프로그램이 없습니다. 켜져 있는 PC 크롬이 이어받아 담습니다 (최대 30초 후 시작).";
+  };
+
   // ✋ 수동 담기 창의 「장바구니 담기」: 한 품목만 담기 작업으로 만들어 확장 프로그램에 맡깁니다 (폰이면 켜져 있는 PC가 이어받음)
   const ONE_LABEL = { pending: "⏳ 대기 중", running: "🔄 담는 중", added: "✅ 담음", soldout: "🚫 품절", failed: "⚠️ 실패", review: "🔍 확인 필요", skipped: "⏭️ 건너뜀" };
   window.CartOne = async function (p, onStatus) {
