@@ -10,6 +10,7 @@
   // 폰 브라우저는 오래 둔 탭을 다시 열 때 페이지를 새로 불러오면서 예전 주소(#stock 등)와 세션을 그대로 살려 둡니다.
   // 그래서 "15초 넘게 화면을 안 본 뒤 새로 불러온 경우"도 새로 연 것으로 보고 첫 화면으로 보냅니다.
   const HID = "pcb_hidden_at";
+  window.__ipgoLink = location.hash === "#ipgo";   // 입고 확인 바로가기 주소로 들어오면 첫 화면으로 옮기지 않음 (ipgonav.js)
   let startedTab = "", startedAt = 0;
   // 폰에서 상품·채팅 링크로 잠깐 나갔다가 뒤로 가기로 돌아온 경우는 첫 화면으로 보내지 않음 (mobilelinks.js가 표시)
   const cameBack = () => { try { const t = Number(sessionStorage.getItem("pcb_nav_out") || 0); sessionStorage.removeItem("pcb_nav_out"); return t && Date.now() - t < 3 * 3600000; } catch (e) { return false; } };
@@ -18,7 +19,7 @@
     if (!sessionStorage.getItem(SS) || stale) {
       sessionStorage.setItem(SS, "1"); if (!document.hidden) sessionStorage.removeItem(HID);
       const k = cached(); startedTab = k; startedAt = Date.now();
-      if (k && (location.hash || "#home") !== "#" + k) setTimeout(() => goTab(k), 0);
+      if (k && !window.__ipgoLink && (location.hash || "#home") !== "#" + k) setTimeout(() => goTab(k), 0);
     }
   } catch (e) {}
   // 앱을 오래(15초 넘게) 닫아 뒀다가 다시 열 때도 첫 화면으로 (브라우저·설치한 앱 모두)
@@ -36,7 +37,7 @@
     try { localStorage.setItem(LS, o.startTab); } catch (e) {}
     // 이 기기에 저장돼 있던 첫 화면이 예전 값이었으면, 방금 새로 연 경우에 한해 서버에 저장된 첫 화면으로 바로 옮김 (그사이 다른 메뉴를 눌렀으면 그대로 둠)
     const cur = document.querySelector(".tab.is-active");
-    if (startedAt && Date.now() - startedAt < 15000 && o.startTab !== startedTab && cur && cur.dataset.tab === (startedTab || "home")) goTab(o.startTab);
+    if (!window.__ipgoLink && startedAt && Date.now() - startedAt < 15000 && o.startTab !== startedTab && cur && cur.dataset.tab === (startedTab || "home")) goTab(o.startTab);
   }, 3000);
   async function render() {
     const box = document.getElementById("st-card"); if (!box) return;

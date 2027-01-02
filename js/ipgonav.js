@@ -14,6 +14,15 @@
     const t = stockTab(); if (t) t.click();
     setTimeout(() => { const s = document.querySelector('#stock-sub [data-sub="paid"]'); if (s) s.click(); }, 40);
   });
+  // 주소 끝에 #ipgo 를 붙여 들어오면(관제센터 「입고」 버튼) 로그인된 화면이 뜨는 대로 입고 확인을 연다
+  if (window.__ipgoLink) {
+    const app = document.getElementById("app");
+    let n = 0;
+    const tm = setInterval(() => {
+      if (app && !app.hidden) { clearInterval(tm); setTimeout(() => b.click(), 300); }
+      else if (++n > 600) clearInterval(tm);   // 2분 동안 로그인하지 않으면 그만둠
+    }, 200);
+  }
   const count = () => {
     const S = window.StockData; if (!S) return null;
     const d = S.get(); if (!d.ordersLoaded) return null;
