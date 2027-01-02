@@ -313,11 +313,16 @@
     }
     return `<div class="lr">${ph}${name}<span class="lq">${p.qty}${esc(unit)}</span><span class="lm">최소 ${p.min_qty || 0} / 목표 ${p.target_qty || 0}</span><span class="ld">${need ? need + esc(unit) + " 필요" : "-"}</span><button type="button" class="sc-ed" data-edit="${p.id}">✏️ 수정</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈 숨기기</button></div>`;
   }
+  let allOpen = false;
+  try { allOpen = localStorage.getItem("pcb_allopen") === "1"; } catch (e) {}
   function renderAllPills() {
     const el = $("#stock-vendors"); if (!el) return;
     const cnt = { 전체: cache.length }; vKeys().forEach((k) => (cnt[k] = 0));
     cache.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
-    el.innerHTML = ["전체", ...vKeys()].filter((k) => k === "전체" || !vOff(k) || cnt[k] || allV === k).map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
+    const keys = ["전체", ...vKeys()].filter((k) => k === "전체" || !vOff(k) || cnt[k] || allV === k);
+    // 📱 휴대폰: 접으면 고른 구매처 하나만 보이고, 「펼쳐 보기」로 전부 봅니다 (펼친 상태는 이 폰에 기억)
+    const phone = window.matchMedia("(max-width: 700px)").matches;
+    el.innerHTML = (phone && !allOpen ? [allV] : keys).map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("") + (phone ? `<button type="button" class="pill" data-allfold aria-expanded="${allOpen}">${allOpen ? "접기 ▴" : "펼쳐 보기 ▾"}</button>` : "");
   }
   const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["삼마몰", "https://www.sammamall.com/mypage/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // 장바구니 가기 칸의 구매처 아이콘 (각 사이트의 파비콘, 못 불러오면 글자만 남음)
@@ -400,7 +405,7 @@
   });
   $("#pend-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-pview]"); if (!b) return; pendView = b.dataset.pview; try { localStorage.setItem("pcb_pendview", pendView); } catch (x) {} render(); });
   $("#miss-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-mview]"); if (!b) return; missView = b.dataset.mview; try { localStorage.setItem("pcb_missview", missView); } catch (x) {} render(); });
-  $("#stock-vendors").addEventListener("click", (e) => { const b = e.target.closest("[data-allv]"); if (!b) return; allV = b.dataset.allv; try { localStorage.setItem("pcb_allv", allV); } catch (x) {} render(); });
+  $("#stock-vendors").addEventListener("click", (e) => { if (e.target.closest("[data-allfold]")) { allOpen = !allOpen; try { localStorage.setItem("pcb_allopen", allOpen ? "1" : "0"); } catch (x) {} renderAllPills(); return; } const b = e.target.closest("[data-allv]"); if (!b) return; allV = b.dataset.allv; try { localStorage.setItem("pcb_allv", allV); } catch (x) {} render(); });
   $("#btn-mgtools").addEventListener("click", () => { const t = $("#mg-tools"); t.hidden = !t.hidden; $("#btn-mgtools").textContent = t.hidden ? "⚙️ 관리 도구 ▾" : "⚙️ 관리 도구 ▴"; });
   $("#low-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-lview]"); if (!b) return; if (sub === "low") { lowView = b.dataset.lview; try { localStorage.setItem("pcb_lowview", lowView); } catch (x) {} } else { allView = b.dataset.lview; try { localStorage.setItem("pcb_allview", allView); } catch (x) {} } render(); });
   // ＋ 분류 추가: 상품이 없어도 분류를 미리 만들어 둡니다 (매장별로 저장)
