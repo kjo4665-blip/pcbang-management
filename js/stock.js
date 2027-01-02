@@ -124,14 +124,20 @@
         <div class="lf-nm"><b>${esc(p.name)}</b><small>${esc(p.cat || "분류 없음")} · 현재 ${p.qty} / 최소 ${p.min_qty || 0}</small></div>
         <span class="lf-sub"><button type="button" class="sc-ed" data-edit="${p.id}" title="품목 수정">✏️</button><button type="button" class="sc-ed hide-adm" data-hide="${p.id}" data-hname="${esc(p.name)}" title="이 매장에서 안 쓰는 상품 숨기기">🙈</button></span></div>
       <div class="lf-act"><span class="lf-q"><button type="button" data-lfq="-1" data-id="${p.id}" aria-label="줄이기">−</button><b>${lfQty.get(p.id) || 1}</b><button type="button" data-lfq="1" data-id="${p.id}" aria-label="늘리기">+</button></span>${oneHtml(p)}</div></li>`).join("")}</ul>
-      <button type="button" class="lf-bulk" data-lfbulk${lfCount() ? "" : " disabled"}>${lfBulkText()}</button>`;
+      <button type="button" class="lf-bulk" data-lfbulk${lfCount() ? "" : " disabled"}>${lfBulkText()}</button>${lfAllHtml()}`;
   }
   const lfCount = () => lfShown.filter((id) => lfSel.has(id)).length;
   const lfBulkText = () => (lfCount() ? `선택한 ${lfCount()}개 장바구니에 담기` : "아이콘을 눌러 담을 품목을 고르세요");
-  async function lfBulk() {
-    const picked = lfShown.filter((id) => lfSel.has(id)).map((id) => cache.find((p) => p.id === id)).filter(Boolean);
-    const skip = (p) => (!p.link && p.vendor !== "동원홈푸드") || (oneRun[p.id] || {}).busy || (oneOf(p.id) || {}).n || (cj[p.id] && ["added", "ordered"].includes(cj[p.id].status));
-    const go = picked.filter((p) => !skip(p));
+  // 담을 수 없는 것: 링크 없음(동원 제외)·담는 중·이미 담았거나 주문함
+  const lfSkip = (p) => (!p.link && p.vendor !== "동원홈푸드") || (oneRun[p.id] || {}).busy || (oneOf(p.id) || {}).n || (cj[p.id] && ["added", "ordered"].includes(cj[p.id].status));
+  // 🛒 지금 화면에 보이는 품목 전부를 고르지 않고 한 번에 담기
+  function lfAllHtml() {
+    const n = lfShown.map((id) => cache.find((p) => p.id === id)).filter((p) => p && !lfSkip(p)).length;
+    return `<button type="button" class="lf-bulk" data-lfall${n ? "" : " disabled"}>🛒 전체 품목 담기 (${n}개)</button>`;
+  }
+  async function lfBulk(all) {
+    const picked = lfShown.filter((id) => all || lfSel.has(id)).map((id) => cache.find((p) => p.id === id)).filter(Boolean);
+    const go = picked.filter((p) => !lfSkip(p));
     if (!go.length) return alert("담을 수 있는 품목이 없어요. (링크가 없거나 이미 담은 품목)");
     if (!confirm(`${go.length}개 품목을 장바구니에 담을까요?\n\n${go.map((p) => `· ${p.name} × ${lfQty.get(p.id) || 1}`).join("\n")}${go.length < picked.length ? `\n\n링크가 없거나 이미 담은 ${picked.length - go.length}개는 뺍니다.` : ""}`)) return;
     for (const p of go) { await addOne(String(p.id)); lfSel.delete(p.id); }
@@ -147,6 +153,7 @@
       const b = $("[data-lfbulk]"); if (b) { b.textContent = lfBulkText(); b.disabled = !lfCount(); } return;
     }
     if (e.target.closest("[data-lfbulk]")) return lfBulk();
+    if (e.target.closest("[data-lfall]")) return lfBulk(true);
     const v = e.target.closest("[data-lfv]");
     if (v) {
       const fromChart = !!v.closest(".ld-chart");   // 그래프를 누르면 아래 품목 카드까지 내려감
