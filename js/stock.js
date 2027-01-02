@@ -317,7 +317,7 @@
     const el = $("#stock-vendors"); if (!el) return;
     const cnt = { 전체: cache.length }; vKeys().forEach((k) => (cnt[k] = 0));
     cache.forEach((p) => { cnt[lowKey(p)] = (cnt[lowKey(p)] || 0) + 1; });
-    el.innerHTML = ["전체", ...vKeys()].map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
+    el.innerHTML = ["전체", ...vKeys()].filter((k) => k === "전체" || !vOff(k) || cnt[k] || allV === k).map((k) => `<button type="button" class="pill${allV === k ? " sel" : ""}" data-allv="${k}" style="--vc:${vColor(k)}">${k} <b>${cnt[k] || 0}</b></button>`).join("");
   }
   const CART_GO = [["쿠팡", "https://cart.coupang.com/cartView.pang"], ["네이버", "https://shopping.naver.com/cart"], ["식봄", "https://www.foodspring.co.kr/cart"], ["삼마몰", "https://www.sammamall.com/mypage/cart"], ["빅푸드", "https://www.100woon.com/shop/cart.php"]];
   // 장바구니 가기 칸의 구매처 아이콘 (각 사이트의 파비콘, 못 불러오면 글자만 남음)
